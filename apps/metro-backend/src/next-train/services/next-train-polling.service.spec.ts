@@ -411,6 +411,62 @@ describe('NextTrainPollingService', () => {
     expect(externalRailProvider.fetchNextTrains).not.toHaveBeenCalled();
   });
 
+  it('broadcasts L4 occupancy when it arrives on a later poll with the same arrival time', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-06-06T12:00:00-03:00'));
+    const train: NextTrainArrivalDto = {
+      destinationCode: 'LUZ',
+      destinationName: 'Luz',
+      trainCurrentStationName: '',
+      arrivalTime: '2026-06-06T12:05:00-03:00',
+      isAtPlatform: null,
+      isTrainStopped: null,
+    };
+    const enrichedTrain: NextTrainArrivalDto = {
+      ...train,
+      cars: [{ position: 1, loadLevel: 3, wheelchairAccessible: true }],
+    };
+    externalRailProvider.getStationName.mockResolvedValue('Butantã');
+    externalRailProvider.fetchNextTrains
+      .mockResolvedValueOnce({ success: true, trains: [train], isApiError: false })
+      .mockResolvedValue({ success: true, trains: [enrichedTrain], isApiError: false });
+    const listener = jest.fn();
+    service.onPollComplete(listener);
+    service.subscribe('client', 'L4', 'BUT');
+    await flushMicrotasks();
+
+    expect(listener).toHaveBeenLastCalledWith([
+      expect.objectContaining({ trains: [train] }),
+    ]);
+
+    service.subscribe('other-client', 'L4', 'PIN');
+    await flushMicrotasks();
+    listener.mockClear();
+    let resolveOtherStation!: () => void;
+    const otherStation = new Promise<void>((resolve) => {
+      resolveOtherStation = resolve;
+    });
+    externalRailProvider.fetchNextTrains.mockImplementation(async (_lineCode, stationCode) => {
+      if (stationCode === 'PIN') {
+        await otherStation;
+      }
+      return { success: true, trains: [enrichedTrain], isApiError: false };
+    });
+
+    await jest.advanceTimersByTimeAsync(30_000);
+
+    expect(externalRailProvider.fetchNextTrains).toHaveBeenLastCalledWith(
+      'L4',
+      'PIN',
+    );
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenLastCalledWith([
+      expect.objectContaining({ stationCode: 'BUT', trains: [enrichedTrain] }),
+    ]);
+    resolveOtherStation();
+    await flushMicrotasks();
+  });
+
   it('marks operation closed at 01:30 without polling upstream when no cached trains remain', async () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2026-06-06T01:30:00-03:00'));

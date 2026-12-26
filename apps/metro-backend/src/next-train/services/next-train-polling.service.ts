@@ -316,8 +316,10 @@ export class NextTrainPollingService implements OnModuleDestroy {
     const keys = this.getKeysByBucket(bucket);
     if (keys.length === 0) return;
 
-    const activePoll = this.pollKeys(keys, (hasErrors) =>
-      this.adjustInterval(bucket, hasErrors),
+    const activePoll = this.pollKeys(
+      keys,
+      (hasErrors) => this.adjustInterval(bucket, hasErrors),
+      bucket === 'line4',
     );
     this.activeBucketPolls.set(bucket, activePoll);
     try {
@@ -359,6 +361,7 @@ export class NextTrainPollingService implements OnModuleDestroy {
   private async pollKeys(
     keys: string[],
     adjustInterval: (hasErrors: boolean) => void,
+    publishAsReady: boolean,
   ): Promise<void> {
     const timestamp = Date.now();
 
@@ -376,7 +379,12 @@ export class NextTrainPollingService implements OnModuleDestroy {
       const outcomes = await Promise.all(
         batch.map(async (key) => {
           try {
-            return await this.fetchAndCacheKey(key, timestamp);
+            const result = await this.fetchAndCacheKey(key, timestamp);
+            if (publishAsReady && result.delta) {
+              this.notifyPollComplete([result.delta]);
+              return { delta: null, hasError: result.hasError };
+            }
+            return result;
           } catch (error) {
             this.logger.error(`Error polling next trains for ${key}`, error);
             return { delta: null, hasError: true };

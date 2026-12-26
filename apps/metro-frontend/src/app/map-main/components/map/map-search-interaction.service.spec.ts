@@ -12,21 +12,25 @@ import { MapPanelService } from './map-panel/map-panel.service';
 import { MapSelectionService } from './map-selection.service';
 import { MapStateService } from './map-state.service';
 import { BUS_TERMINAL_SUMMARY_FIXTURE } from '@metro/shared/bus-terminal-contracts';
+import { AnalyticsService } from '../../../shared/services/analytics.service';
 
 describe('MapSearchInteractionService', () => {
   let service: MapSearchInteractionService;
   let openDialog: jest.Mock;
   let addRouteToSelection: jest.Mock;
   let showBusTerminalDetails: jest.Mock;
+  let track: jest.Mock;
 
   beforeEach(() => {
     openDialog = jest.fn(() => ({ componentInstance: { focusSearch: jest.fn() }, afterClosed: () => of(null) }));
     addRouteToSelection = jest.fn();
     showBusTerminalDetails = jest.fn();
+    track = jest.fn();
 
     TestBed.configureTestingModule({
       providers: [
         MapSearchInteractionService,
+        { provide: AnalyticsService, useValue: { track } },
         { provide: MatDialog, useValue: { open: openDialog } },
         { provide: MatSnackBar, useValue: { open: jest.fn() } },
         { provide: LoggerService, useValue: { debug: jest.fn(), error: jest.fn() } },
@@ -82,6 +86,10 @@ describe('MapSearchInteractionService', () => {
     await service.openSearchModal();
 
     expect(addRouteToSelection).toHaveBeenCalledWith(favoriteCode, true);
+    expect(track.mock.calls).toEqual([
+      ['map-transit-search-opened'],
+      ['map-transit-search-result-selected', { kind: 'bus-route' }],
+    ]);
   });
 
   it('opens one terminal panel for a terminal search result', async () => {
@@ -132,6 +140,7 @@ describe('MapSearchInteractionService', () => {
     closed.next(undefined);
     expect(service.searchOpen()).toBe(false);
     expect(restoreFocus).toHaveBeenCalledTimes(1);
+    expect(track.mock.calls).toEqual([['map-transit-search-opened']]);
     subscription.unsubscribe();
   });
 
@@ -140,6 +149,7 @@ describe('MapSearchInteractionService', () => {
     service.cancelSearch();
     await opening;
     expect(openDialog).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled();
   });
 
 });

@@ -17,6 +17,8 @@ import { MapRealtimeStatusService } from './realtime/map-realtime-status.service
 import { RealtimeVehicleLayerService } from './realtime/realtime-vehicle-layer.service';
 import { CptmVehicleLayerService } from './realtime/cptm-vehicle-layer.service';
 import { UserLocationLayerService } from './components/map/user-location-layer.service';
+import { RoutingAvailabilityService } from './routing/routing-availability.service';
+import { AnalyticsService } from '../shared/services/analytics.service';
 
 describe('Bus', () => {
   let component: MapMainComponent;
@@ -38,6 +40,7 @@ describe('Bus', () => {
           },
         },
         { provide: ActivatedRoute, useValue: activatedRouteStub },
+        { provide: RoutingAvailabilityService, useValue: { fetchEnabled: () => of(false) } },
         {
           provide: BikeStationsService,
           useValue: {
@@ -119,5 +122,25 @@ describe('Bus', () => {
   });
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('tracks the map layer settings and the visibility chosen by the user', () => {
+    const track = jest.spyOn(TestBed.inject(AnalyticsService), 'track');
+    const map: HTMLElement = fixture.nativeElement;
+    map.querySelector<HTMLButtonElement>('button[aria-label="Camadas"]')?.click();
+    fixture.detectChanges();
+
+    const railRoutes = Array.from(map.querySelectorAll('mat-checkbox'))
+      .find((checkbox) => checkbox.textContent?.includes('Linhas de trem'));
+    const toggle = railRoutes?.querySelector<HTMLInputElement>('input');
+    toggle?.click();
+    fixture.detectChanges();
+    toggle?.click();
+
+    expect(track.mock.calls).toEqual([
+      ['map-layer-settings-opened'],
+      ['map-layer-toggled', { layer: 'rail-routes', visible: true }],
+      ['map-layer-toggled', { layer: 'rail-routes', visible: false }],
+    ]);
   });
 });

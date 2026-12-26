@@ -14,16 +14,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MapService } from '.././map.service';
 import { VectorTileLayerType } from '../vector-tiles/vector-tile-layer.service';
 import { MAP_PANEL_REF } from '../map-panel/map-panel-ref';
-
-/**
- * Unified layer configuration for the settings dialog
- */
-interface LayerToggleConfig {
-  id: string;
-  name: string;
-  visible: boolean;
-  toggleable: boolean;
-}
+import { AnalyticsService } from '../../../../shared/services/analytics.service';
 
 @Component({
   selector: 'app-layer-settings-dialog',
@@ -41,17 +32,23 @@ interface LayerToggleConfig {
 })
 export class LayerSettingsDialogComponent {
   private mapService = inject(MapService);
+  private readonly analytics = inject(AnalyticsService);
   protected readonly panelRef = inject(MAP_PANEL_REF, { optional: true });
   private readonly dialogRef =
     this.panelRef ?? inject(MatDialogRef<LayerSettingsDialogComponent>);
   private vectorTileLayerService = this.mapService.getVectorTileLayerService();
 
-  readonly toggleableLayers = computed<LayerToggleConfig[]>(() =>
+  readonly toggleableLayers = computed(() =>
     this.vectorTileLayerService.layerConfigs().filter((layer) => layer.toggleable),
   );
 
-  onLayerToggle(layerId: string): void {
-    this.vectorTileLayerService.toggleLayer(layerId as VectorTileLayerType);
+  onLayerToggle(layerId: VectorTileLayerType): void {
+    const wasVisible = this.vectorTileLayerService.isLayerVisible(layerId);
+    this.vectorTileLayerService.toggleLayer(layerId);
+    const visible = this.vectorTileLayerService.isLayerVisible(layerId);
+    if (visible !== wasVisible) {
+      this.analytics.track('map-layer-toggled', { layer: layerId, visible });
+    }
   }
 
   /**

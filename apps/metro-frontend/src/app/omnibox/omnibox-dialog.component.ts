@@ -48,6 +48,7 @@ import {
   mergeSubwayStationResults,
 } from '../map-main/components/search-dialog/search-dialog.utils';
 import { resultKind, resultQueryParams } from './omnibox-result-link';
+import { AnalyticsService } from '../shared/services/analytics.service';
 
 export interface OmniboxDialogData {
   queryChanges?: Observable<string>;
@@ -103,6 +104,7 @@ export class OmniboxDialogComponent {
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly searchField = viewChild(TransitSearchFieldComponent);
   private readonly router = inject(Router);
+  private readonly analytics = inject(AnalyticsService);
   private readonly requests = new BehaviorSubject<SearchRequest>({
     query: '',
     filter: 'all',
@@ -260,8 +262,10 @@ export class OmniboxDialogComponent {
   selectResult(result: SearchResult): void {
     const id = result.type === 'route' ? (result.routeData?.favoriteCode ?? result.routeData?.route_id) : result.id;
     if (!id) return;
+    const kind = resultKind(result);
+    this.analytics.track('site-search-result-selected', { kind, nearby: this.nearby() });
     void this.router.navigate(
-      [this.cityContext.path('/busca'), resultKind(result), id],
+      [this.cityContext.path('/busca'), kind, id],
       { queryParams: resultQueryParams(result, this.query()) },
     );
   }

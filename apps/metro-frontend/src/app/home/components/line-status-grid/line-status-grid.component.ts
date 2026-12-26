@@ -23,6 +23,7 @@ import {
   isStatusClickable,
 } from '@metro/shared/utils';
 import { DatePipe } from '@angular/common';
+import { AnalyticsService } from '../../../shared/services/analytics.service';
 
 const CPTM_TRANSFER_INTERVALS_URL =
   'https://www.cptm.sp.gov.br/cptm/sua-viagem/transferencias-e-intervalos';
@@ -107,6 +108,7 @@ const SPECIAL_LINE_DIALOG_INFO: Record<
 export class LineStatusGridComponent {
   private readonly apiService = inject(ApiService);
   private readonly dialog = inject(MatDialog);
+  private readonly analytics = inject(AnalyticsService);
   private readonly nbsp = '\u00A0';
 
   readonly lineCodes = input<readonly number[] | null>(null);
@@ -245,6 +247,7 @@ export class LineStatusGridComponent {
       return;
     }
 
+    this.analytics.track('rail-status-details-opened', { line: line.code });
     this.dialog.open(LineDescriptionDialogComponent, {
       data: {
         title: `${line.code} - ${line.colorName}`,
@@ -260,6 +263,7 @@ export class LineStatusGridComponent {
       return;
     }
 
+    this.analytics.track('rail-status-details-opened', { line: line.code });
     if (line.code === SPECIAL_RAIL_LINE_CODES.AEROMOVEL_GRU) {
       this.dialog.open(LineDescriptionDialogComponent, {
         data: {

@@ -15,6 +15,7 @@ import { JourneyPlannerComponent } from './journey-planner.component';
 import { JourneyPlanningService } from './journey-planning.service';
 import { JourneyRouteLayerService } from './journey-route-layer.service';
 import { MapPanelService } from '../components/map/map-panel/map-panel.service';
+import { AnalyticsService } from '../../shared/services/analytics.service';
 import {
   JOURNEY_STORY_ADDRESSES,
   JOURNEY_STORY_DESTINATION,
@@ -67,6 +68,7 @@ describe('JourneyPlannerComponent', () => {
   let requestLocation: jest.Mock;
   let setSnap: jest.Mock;
   let showItinerary: jest.Mock;
+  let track: jest.Mock;
 
   beforeEach(async () => {
     jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-16T16:59:00Z'));
@@ -76,6 +78,7 @@ describe('JourneyPlannerComponent', () => {
     showItinerary = jest.fn();
     requestLocation = jest.fn(async () => null);
     setSnap = jest.fn();
+    track = jest.fn();
 
     await TestBed.configureTestingModule({
       imports: [JourneyPlannerComponent],
@@ -102,6 +105,7 @@ describe('JourneyPlannerComponent', () => {
           },
         },
         { provide: JourneyPlanningService, useValue: { plan } },
+        { provide: AnalyticsService, useValue: { track } },
         { provide: MapPanelService, useValue: { setSnap } },
         {
           provide: JourneyRouteLayerService,
@@ -276,6 +280,7 @@ describe('JourneyPlannerComponent', () => {
     expect(component.originControl.value).toEqual(JOURNEY_STORY_ORIGIN);
     expect(component.destinationControl.value).toEqual(JOURNEY_STORY_DESTINATION);
     expect(fixture.nativeElement.textContent).toContain('Busca cancelada');
+    expect(track.mock.calls.map(([event]) => event)).toEqual(['map-journey-search-started']);
   });
 
   it('explains a slow search and stops that feedback when cancelled', () => {
@@ -819,6 +824,18 @@ describe('JourneyPlannerComponent', () => {
     component.submitRoutes();
 
     expect(setSnap).toHaveBeenLastCalledWith('expanded');
+    expect(track.mock.calls).toEqual([
+      ['map-journey-search-started', {
+        bus: true,
+        rail: true,
+        scheduled: false,
+        preference: 'EARLIEST_ARRIVAL',
+      }],
+      ['map-journey-search-finished', {
+        outcome: 'OK',
+        itineraryCount: JOURNEY_STORY_PLAN.itineraries.length,
+      }],
+    ]);
     matchMedia.mockRestore();
   });
 

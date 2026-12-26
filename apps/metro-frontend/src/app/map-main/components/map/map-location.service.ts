@@ -9,6 +9,7 @@ import {
 } from '../address-search-dialog/address-search-dialog.component';
 import { MapDisplayService } from './map-display.service';
 import { UserLocationLayerService } from './user-location-layer.service';
+import { AnalyticsService } from '../../../shared/services/analytics.service';
 
 /** Map navigation by address or current location, independent of stop loading. */
 @Service()
@@ -18,6 +19,7 @@ export class MapLocationService {
   private readonly display = inject(MapDisplayService);
   private readonly geolocation = inject(GeolocationService);
   private readonly userLocation = inject(UserLocationLayerService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly destroyRef = inject(DestroyRef);
   private locationRequest = 0;
 
@@ -30,7 +32,7 @@ export class MapLocationService {
 
   openAddressSearch(): void {
     this.locationRequest++;
-    this.dialog.open<
+    const dialogRef = this.dialog.open<
       AddressSearchDialogComponent,
       undefined,
       AddressSearchDialogResult | undefined
@@ -39,10 +41,13 @@ export class MapLocationService {
       maxWidth: '90vw',
       maxHeight: '80vh',
       panelClass: 'search-dialog-panel',
-    }).afterClosed()
+    });
+    this.analytics.track('map-address-search-opened');
+    dialogRef.afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
         if (!result) return;
+        this.analytics.track('map-address-search-result-selected');
         this.locationRequest++;
         this.display.showAddressLocation(
           result.latitude, result.longitude, result.label,
@@ -55,11 +60,13 @@ export class MapLocationService {
     const request = ++this.locationRequest;
     if (this.userLocation.isVisible()) {
       this.userLocation.stopTracking();
+      this.analytics.track('map-location-toggled', { outcome: 'hidden' });
       return;
     }
     const focus = this.display.createFocusRequest();
     const success = await this.userLocation.show();
     if (request !== this.locationRequest) return;
+    this.analytics.track('map-location-toggled', { outcome: success ? 'shown' : 'failed' });
     if (!success) {
       const permission = this.geolocation.permission();
       const message = permission === 'denied' || permission === 'unavailable'

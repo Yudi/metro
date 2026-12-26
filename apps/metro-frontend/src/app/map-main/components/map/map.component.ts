@@ -42,6 +42,7 @@ import { MapRouteStateService } from './map-route-state.service';
 import { JourneyPlannerSessionService } from '../../routing/journey-planner-session.service';
 import { RoutingAvailabilityService } from '../../routing/routing-availability.service';
 import { JourneyRouteLayerService } from '../../routing/journey-route-layer.service';
+import { AnalyticsService } from '../../../shared/services/analytics.service';
 
 @Component({
   selector: 'app-map',
@@ -62,6 +63,7 @@ export class MapComponent implements OnDestroy {
   readonly cityContext = inject(CityContextService);
 
   private readonly logger = inject(LoggerService);
+  private readonly analytics = inject(AnalyticsService);
   private mapService = inject(MapService);
   private mapState = inject(MapStateService);
   private displayService = inject(MapDisplayService);
@@ -251,10 +253,12 @@ export class MapComponent implements OnDestroy {
   // Map navigation controls
   fitToAllFeatures(): void {
     this.displayService.fitToAllFeatures();
+    this.analytics.track('map-viewport-action', { action: 'fit-features' });
   }
 
   centerOnCity(): void {
     this.displayService.centerOnCity();
+    this.analytics.track('map-viewport-action', { action: 'center-city' });
   }
 
   toggleUserLocation(): void {
@@ -298,6 +302,7 @@ export class MapComponent implements OnDestroy {
       showPrimaryControls: false,
       icon: 'directions',
     });
+    this.analytics.track('map-journey-planner-opened');
   }
 
   addRouteToSelection(routeId: string, shouldDisplaySnackbar: boolean): void {
@@ -325,7 +330,9 @@ export class MapComponent implements OnDestroy {
   }
 
   clearAllSelections(): void {
+    const hadSelections = this.hasSelections();
     this.interactionService.clearAllSelections();
+    if (hadSelections) this.analytics.track('map-selections-cleared');
   }
 
   onStopClicked(stopId: string): void {
@@ -352,5 +359,6 @@ export class MapComponent implements OnDestroy {
       summary: '',
       initialSnap: 'expanded',
     });
+    this.analytics.track('map-layer-settings-opened');
   }
 }

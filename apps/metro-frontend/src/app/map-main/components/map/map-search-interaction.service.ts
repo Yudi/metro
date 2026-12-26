@@ -14,6 +14,7 @@ import { MapSelectionService } from './map-selection.service';
 import { MapStateService } from './map-state.service';
 import { SearchResult, SelectedStop } from './map.types';
 import { MapPanelService } from './map-panel/map-panel.service';
+import { AnalyticsService } from '../../../shared/services/analytics.service';
 
 @Service()
 export class MapSearchInteractionService {
@@ -26,6 +27,7 @@ export class MapSearchInteractionService {
   private readonly selectionService = inject(MapSelectionService);
   private readonly detailsService = inject(MapDetailsDialogService);
   private readonly panelService = inject(MapPanelService);
+  private readonly analytics = inject(AnalyticsService);
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly searchQueries = new BehaviorSubject('');
@@ -77,6 +79,7 @@ export class MapSearchInteractionService {
       // Focus before hiding the launcher so the next keystroke reaches the dialog.
       dialogRef.componentInstance.focusSearch();
       this.searchOpen.set(true);
+      this.analytics.track('map-transit-search-opened');
       dialogRef.afterClosed()
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe((result) => {
@@ -108,6 +111,12 @@ export class MapSearchInteractionService {
   }
 
   private handleSearchResult(result: SearchResult): void {
+    let kind = result.type.replace(/_/g, '-');
+    if (result.type === 'route') {
+      const isRail = result.specialService || result.routeData?.source === 'rail';
+      kind = isRail ? 'rail-line' : 'bus-route';
+    }
+    this.analytics.track('map-transit-search-result-selected', { kind });
     if (
       result.type === 'stop' ||
       result.type === 'bus_stop' ||

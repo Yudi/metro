@@ -21,6 +21,7 @@ import { MapSelectionService } from './map-selection.service';
 import { MapStateService } from './map-state.service';
 import { GeographyGraphQLService } from '../../geography/geography-graphql.service';
 import { MapPanelService } from './map-panel/map-panel.service';
+import { AnalyticsService } from '../../../shared/services/analytics.service';
 import {
   BusVehicleDetailsComponent,
   BusVehicleDetails,
@@ -38,6 +39,7 @@ export class MapFeatureInteractionService {
   private readonly detailsService = inject(MapDetailsDialogService);
   private readonly panelService = inject(MapPanelService);
   private readonly selectionService = inject(MapSelectionService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly geographyService = inject(GeographyGraphQLService, {
     optional: true,
   });
@@ -56,6 +58,7 @@ export class MapFeatureInteractionService {
     const clusterMembers = this.getClusterMembers(feature as Feature);
 
     if (clusterMembers && clusterMembers.length > 1) {
+      this.trackFeatureActivation('cluster');
       this.mapService.zoomToFeatures(clusterMembers);
       return;
     }
@@ -69,28 +72,39 @@ export class MapFeatureInteractionService {
     this.mapService.focusFeature(targetFeature);
 
     if (properties['estimatedPosition'] === true) {
+      this.trackFeatureActivation('estimated-rail-vehicle');
       this.showEstimatedVehicleInfo(properties);
     } else if (this.vectorTileService.isVectorTileFeature(feature)) {
       this.handleVectorTileFeatureSelection(feature);
       return;
     } else if (properties['vehicleId']) {
+      this.trackFeatureActivation(
+        typeof properties['lineCode'] === 'string' ? 'rail-vehicle' : 'bus-vehicle',
+      );
       this.showVehicleInfo(properties);
     } else if (properties['stopId']) {
+      this.trackFeatureActivation(
+        properties['isSubwayStation'] === true ? 'rail-stations' : 'bus-stops',
+      );
       this.detailsService.showRoutesForStop(properties['stopId'] as string);
     } else if (properties['type'] === 'bike_station') {
       const stationId = properties['stationId'] as string | undefined;
       if (stationId) {
+        this.trackFeatureActivation('bike-stations');
         this.detailsService.showBikeStationDetails(stationId);
       }
     } else if (properties['routeId']) {
+      this.trackFeatureActivation('bus-routes');
       this.showRouteDetails(properties['routeId'] as string, properties);
     } else if (properties['shapeId']) {
+      this.trackFeatureActivation('route-shape');
       this.showShapeDetails(properties['shapeId'] as string);
     }
   }
 
   private handleVectorTileFeatureSelection(feature: FeatureLike): void {
     const layerType = this.vectorTileService.getFeatureLayerType(feature);
+    if (layerType) this.trackFeatureActivation(layerType);
 
     switch (layerType) {
       case VectorTileLayerType.RAIL_STATIONS:
@@ -114,6 +128,10 @@ export class MapFeatureInteractionService {
           feature.getProperties(),
         );
     }
+  }
+
+  private trackFeatureActivation(kind: string): void {
+    this.analytics.track('map-feature-activated', { kind });
   }
 
   private handleSubwayStationClick(feature: FeatureLike): void {

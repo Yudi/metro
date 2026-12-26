@@ -33,6 +33,7 @@ import { JourneySearchService } from './journey-search.service';
 import { JourneyPlannerSessionService } from './journey-planner-session.service';
 import { JourneyRouteLayerService } from './journey-route-layer.service';
 import { MapPanelService } from '../components/map/map-panel/map-panel.service';
+import { AnalyticsService } from '../../shared/services/analytics.service';
 import {
   formatRoutingDuration,
   formatRoutingDistance,
@@ -68,6 +69,7 @@ type ItinerarySequenceSegment =
 })
 export class JourneyPlannerComponent {
   private readonly session = inject(JourneyPlannerSessionService);
+  private readonly analytics = inject(AnalyticsService);
   readonly originControl = this.session.originControl;
   readonly destinationControl = this.session.destinationControl;
   readonly departureControl = this.session.departureControl;
@@ -364,6 +366,9 @@ export class JourneyPlannerComponent {
   }
 
   selectItinerary(itinerary: RoutingItinerary): void {
+    this.analytics.track('map-journey-itinerary-selected', {
+      firstOption: this.orderedItineraries()[0]?.id === itinerary.id,
+    });
     this.selectedBusAlternativeIds.set({});
     this.selectedItineraryId.set(itinerary.id);
     if (!this.isPlanStale()) this.routeLayer.showItinerary(this.selectedItinerary() ?? itinerary);
@@ -522,6 +527,7 @@ export class JourneyPlannerComponent {
     const heading = this.hostElement.nativeElement.querySelector<HTMLElement>('#journey-instructions');
     heading?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
     heading?.focus({ preventScroll: true });
+    if (heading) this.analytics.track('map-journey-instructions-opened');
   }
 
   private resetPanelBodyScroll(): void {

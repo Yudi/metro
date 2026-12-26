@@ -15,6 +15,7 @@ FROM oven/bun:1.3.14-alpine@sha256:5acc90a93e91ff07bf72aa90a7c9f0fa189765aec90b4
 FROM node:26-alpine@sha256:aadf416b2cdce311a8811ba3f0608a61b77dbf997500e2eafe781b51f6a0b019 AS base
 ENV BUN_INSTALL=/usr/local
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+RUN ln -s bun /usr/local/bin/bunx
 WORKDIR /workspace
 
 FROM base AS deps
@@ -35,7 +36,7 @@ COPY nx.json tsconfig.base.json ./
 COPY apps/metro-backend ./apps/metro-backend
 COPY libs ./libs
 RUN --mount=type=cache,target=/workspace/.nx/cache \
-    bun x nx build metro-backend --configuration=production
+    NX_NO_CLOUD=true bun x nx build metro-backend --configuration=production
 
 FROM base AS production-deps
 ENV NODE_ENV=production

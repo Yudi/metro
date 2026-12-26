@@ -17,6 +17,7 @@ import { RailIntegrationClientService } from './rail-integration-client.service'
 
 describe('RailIntegrationClientService', () => {
   it('passes stored holiday service dates to scheduled arrival calculations', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-26T12:00:00-03:00'));
     const fetchScheduledService = jest.fn(unarySuccess({ services: [] }));
     const service = createServiceWithClient({ fetchScheduledService });
     await service.fetchScheduledService('L1', 'TUC');
@@ -145,6 +146,7 @@ describe('RailIntegrationClientService', () => {
   });
 
   it('maps only generic scheduled service fields and omits protobuf defaults', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-09-09T12:00:00Z'));
     const fetchScheduledService = jest.fn(
       unarySuccess({
         services: [
@@ -593,6 +595,8 @@ function holidayService(): RailHolidayService {
     getTodayInSaoPaulo: jest.fn((date: Date) => new Intl.DateTimeFormat('en-CA', {
       timeZone: 'America/Sao_Paulo',
     }).format(date)),
-    getHolidaysForYear: jest.fn().mockResolvedValue([{ date: '2026-10-12' }]),
+    getHolidaysForYear: jest.fn(async (year: number) =>
+      year === 2026 ? [{ date: '2026-10-12' }] : [],
+    ),
   } as unknown as RailHolidayService;
 }

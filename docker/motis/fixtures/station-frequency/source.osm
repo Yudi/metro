@@ -1,0 +1,56 @@
+<?xml version='1.0' encoding='utf-8'?>
+<osm version="0.6" generator="motis-test">
+  <node id="1" lat="50.0000000" lon="8.0000000">
+    <tag k="public_transport" v="stop_position" />
+    <tag k="railway" v="stop" />
+    <tag k="subway" v="yes" />
+    <tag k="level" v="-2" />
+    <tag k="access" v="no" />
+    <tag k="name" v="Rail vehicle stop A" />
+    <tag k="ref" v="RAIL_A" />
+  </node>
+  <node id="2" lat="50.0000000" lon="7.9997000" />
+  <node id="3" lat="50.0000000" lon="8.0003000" />
+  <node id="10" lat="50.0001000" lon="7.9995000">
+    <tag k="barrier" v="gate" />
+  </node>
+  <node id="11" lat="50.0001000" lon="8.0000000" />
+  <node id="12" lat="50.0001000" lon="8.0010000">
+    <tag k="barrier" v="gate" />
+  </node>
+  <node id="20" lat="50.0300000" lon="8.0000000">
+    <tag k="public_transport" v="platform" />
+    <tag k="railway" v="platform" />
+    <tag k="level" v="-2" />
+    <tag k="name" v="Passenger Platform B" />
+    <tag k="ref" v="PLATFORM_B" />
+  </node>
+  <node id="21" lat="50.0301000" lon="7.9995000" />
+  <node id="22" lat="50.0301000" lon="8.0010000" />
+  <node id="30" lat="50.0002000" lon="7.9995000" />
+  <node id="31" lat="50.0002000" lon="8.0010000" />
+  <way id="100">
+    <nd ref="2" /><nd ref="1" /><nd ref="3" />
+    <tag k="railway" v="rail" />
+    <tag k="access" v="no" />
+  </way>
+
+  <way id="110">
+    <nd ref="10" /><nd ref="11" /><nd ref="12" />
+    <tag k="highway" v="footway" />
+  </way>
+  
+  <way id="111">
+    <nd ref="10" /><nd ref="30" />
+    <tag k="highway" v="footway" />
+  </way>
+  <way id="112">
+    <nd ref="12" /><nd ref="31" />
+    <tag k="highway" v="footway" />
+  </way>
+
+  <way id="210">
+    <nd ref="21" /><nd ref="20" /><nd ref="22" />
+    <tag k="highway" v="footway" />
+  </way>
+</osm>

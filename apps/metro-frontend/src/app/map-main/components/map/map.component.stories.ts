@@ -32,6 +32,13 @@ import type { SelectedRoute } from './map.types';
 import { PARAISO } from '../subway-station-dialog/subway-station-dialog.stories.fixtures';
 import { TypesenseSearchService } from '../../../search/typesense-search.service';
 import { of } from 'rxjs';
+import { AddressSearchService } from '../../components/address-search-dialog/address-search.service';
+import { RoutingAvailabilityService } from '../../routing/routing-availability.service';
+import { JourneyPlanningService } from '../../routing/journey-planning.service';
+import {
+  JOURNEY_STORY_ADDRESSES,
+  JOURNEY_STORY_PLAN,
+} from '../../routing/routing.fixtures';
 
 const LONG_STATION_NAME_FIXTURE = {
   ...PARAISO,
@@ -115,7 +122,12 @@ const meta: Meta<MapMainComponent> = {
   render: () => renderMapStoryHost(),
   decorators: [
     moduleMetadata({ imports: [MapStoryHostComponent] }),
-    applicationConfig({ providers: MAP_STORY_ROUTER_PROVIDERS }),
+    applicationConfig({
+      providers: [
+        ...MAP_STORY_ROUTER_PROVIDERS,
+        { provide: RoutingAvailabilityService, useValue: { fetchEnabled: () => of(true) } },
+      ],
+    }),
   ],
   parameters: {
     layout: 'fullscreen',
@@ -349,6 +361,64 @@ export const SearchInputHandoff: Story = {
       if (launcher.value !== 'Pinheiros') throw new Error('The launcher did not retain the dialog query');
     }, { timeout: 5000 });
   },
+};
+
+export const IntermodalJourneyPlanner: Story = {
+  decorators: [
+    ...(withMapState({}) ?? []),
+    applicationConfig({
+      providers: [
+        {
+          provide: AddressSearchService,
+          useValue: { search: () => of(JOURNEY_STORY_ADDRESSES) },
+        },
+        {
+          provide: JourneyPlanningService,
+          useValue: { plan: () => of(JOURNEY_STORY_PLAN) },
+        },
+      ],
+    }),
+  ],
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Exercises the real full-map planner and OpenLayers route overlay with synthetic local itinerary data; the sample route is not a published trip.',
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await verifyMapShell(canvasElement);
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole('button', { name: 'Opções' }));
+    await userEvent.click(
+      page.getByRole('menuitem', { name: 'Planejar rota' }),
+    );
+
+    const origin = await page.findByRole('combobox', { name: 'De' });
+    await userEvent.type(origin, 'Praça da');
+    await userEvent.click(await page.findByRole('option', { name: /Praça da Sé/ }));
+
+    const destination = page.getByRole('combobox', { name: 'Para' });
+    await userEvent.type(destination, 'Pinheiros');
+    await userEvent.click(await page.findByRole('option', { name: /Estação Pinheiros/ }));
+    await userEvent.click(page.getByRole('button', { name: 'Buscar rotas' }));
+
+    await waitFor(() => {
+      if (!page.queryByRole('heading', { name: '2 rotas encontradas' })) {
+        throw new Error('The journey alternatives did not appear in the map panel');
+      }
+      if (!canvasElement.querySelector('#ol-map-tab .ol-viewport')) {
+        throw new Error('The OpenLayers map is missing behind the journey panel');
+      }
+    });
+  },
+};
+
+export const IntermodalJourneyPlannerDark: Story = {
+  ...IntermodalJourneyPlanner,
+  render: () => renderMapStoryHost(true),
 };
 
 export const RoutesSelected: Story = {

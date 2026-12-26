@@ -28,6 +28,7 @@ $surface-container-high: var(--mat-sys-surface-container-high, #ede9ee);
 .search-field,
 .location-button-container,
 .location-button,
+.journey-planner-button,
 .icon-action,
 .options-button {
   pointer-events: auto;
@@ -57,6 +58,16 @@ $surface-container-high: var(--mat-sys-surface-container-high, #ede9ee);
   flex: 0 0 48px;
   width: 100%;
   height: 48px;
+  padding: 0;
+}
+
+.journey-planner-button {
+  display: inline-flex;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
   padding: 0;
 }
 

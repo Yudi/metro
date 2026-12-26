@@ -1,0 +1,265 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.journey-legs {
+  position: relative;
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+}
+
+.journey-leg {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 0;
+
+  &::before {
+    position: absolute;
+    top: 40px;
+    bottom: -4px;
+    left: 15px;
+    border-left: 2px solid var(--mat-sys-outline-variant);
+    content: '';
+  }
+
+  &:last-child::before {
+    content: none;
+  }
+}
+
+.journey-leg--walk::before {
+  border-left-style: dashed;
+}
+
+.journey-leg__marker {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--mat-sys-primary);
+
+  mat-icon {
+    width: 22px;
+    height: 22px;
+    font-size: 22px;
+  }
+}
+
+.journey-leg__content {
+  min-width: 0;
+
+  h3 {
+    margin: 3px 0 2px;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+}
+
+.journey-bus-alternatives {
+  margin-top: 7px;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.875rem;
+
+  summary {
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.journey-bus-alternatives__options {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+
+  button {
+    display: inline-flex;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    height: auto;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 18px;
+    padding-inline: 10px;
+    color: var(--mat-sys-on-surface);
+    font-size: 0.875rem;
+    white-space: normal;
+  }
+
+  button.is-selected {
+    border-color: var(--mat-sys-primary);
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+}
+
+.journey-bus-alternatives__time {
+  font-variant-numeric: tabular-nums;
+}
+
+.journey-leg__heading,
+.journey-leg__stops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.journey-leg__times {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.route-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.journey-leg__headsign,
+.journey-leg__platform,
+.journey-leg__note {
+  margin: 4px 0;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.journey-leg__stops {
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+
+  mat-icon {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.journey-leg__metadata {
+  display: grid;
+  gap: 4px;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.875rem;
+}
+
+.walk-instructions {
+  margin-top: 10px;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.875rem;
+
+  summary {
+    width: fit-content;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.walk-steps,
+.journey-stops ol {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding-inline-start: 18px;
+  color: var(--mat-sys-on-surface);
+  font-size: 0.875rem;
+}
+
+.walk-steps li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+}
+
+.walk-steps__levels {
+  grid-column: 1 / -1;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.journey-stops {
+  margin-top: 9px;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.875rem;
+
+  summary {
+    width: fit-content;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.rail-guidance {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container-high);
+
+  h4,
+  p {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  h4 {
+    font-weight: 600;
+  }
+
+  p {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.rail-guidance__suggestion strong {
+  color: var(--mat-sys-on-surface);
+}
+
+.rail-guidance__notice {
+  padding-top: 4px;
+  font-size: 0.875rem !important;
+}
+
+summary {
+  min-height: 48px;
+  align-content: center;
+  padding-block: 6px;
+  box-sizing: border-box;
+}
+
+.rail-guidance__suggestion { display: grid; gap: 4px; }
+
+.journey-live-info {
+  display: grid;
+  gap: 4px;
+  margin-block: 10px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--mat-sys-on-surface-variant);
+  p { margin: 0; }
+  strong { color: var(--mat-sys-on-surface); }
+}

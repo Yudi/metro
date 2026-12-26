@@ -91,4 +91,5 @@ if (isMainModule(import.meta.url)) {
   });
 }
 
-export const reqHandler = createNodeRequestHandler(app);
+export const reqHandler: ReturnType<typeof createNodeRequestHandler> =
+  createNodeRequestHandler(app);

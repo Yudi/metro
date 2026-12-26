@@ -104,6 +104,70 @@ describe('AdminMediaService', () => {
     expect(terminal).toContainEqual(MEDIA_TERMINAL_FIXTURE);
   });
 
+  it('keeps real interchanges shared across separate catalog rows', async () => {
+    const { service, dependencies } = createHarness();
+    dependencies.prisma.mergedRailStation.findMany.mockResolvedValue([
+      { primaryId: 1, name: 'Luz (linha 1)', originalName: 'Luz', lines: ['Azul'] },
+      { primaryId: 4, name: 'Luz (linha 4)', originalName: 'Luz', lines: ['Amarela'] },
+    ]);
+    dependencies.typesenseSearch.mockResolvedValue([
+      { type: 'railStation', document: { station_code: '1' } },
+      { type: 'railStation', document: { station_code: '4' } },
+    ]);
+
+    expect(await service.searchResources('Luz')).toEqual([
+      expect.objectContaining({
+        identity: 'luz',
+        scopes: [
+          expect.objectContaining({ id: '1' }),
+          expect.objectContaining({ id: '4' }),
+        ],
+      }),
+    ]);
+    const entry = await service.uploadImage(validAvif(), imageInput({ lineIds: ['4'] }));
+    expect(await service.listImages('luz')).toEqual([entry]);
+  });
+
+  it.each([
+    ['Lapa', 'Diamante', '8', 'lapa'],
+    ['Água Branca', 'Laranja', '6', 'aguabranca'],
+    ['Mooca', 'Turquesa', '10', 'mooca'],
+  ])('separates %s image resources, scopes, and writes by physical station', async (name, otherLine, otherCode, baseIdentity) => {
+    const { service, dependencies } = createHarness();
+    dependencies.prisma.mergedRailStation.findMany.mockResolvedValue([
+      { primaryId: 7, name, originalName: name, lines: ['Rubi'] },
+      { primaryId: 8, name, originalName: name, lines: [otherLine] },
+    ]);
+    dependencies.typesenseSearch.mockResolvedValue([
+      { type: 'railStation', document: { station_code: '7' } },
+      { type: 'railStation', document: { station_code: '8' } },
+    ]);
+
+    const resources = await service.searchResources(name);
+    expect(resources).toEqual([
+      expect.objectContaining({
+        identity: `${baseIdentity}linha7`,
+        name: `${name} (linha 7)`,
+        scopes: [expect.objectContaining({ id: '7' })],
+      }),
+      expect.objectContaining({
+        identity: `${baseIdentity}linha${otherCode}`,
+        name: `${name} (linha ${otherCode})`,
+        scopes: [expect.objectContaining({ id: otherCode })],
+      }),
+    ]);
+
+    const entry = await service.uploadImage(validAvif(), imageInput({
+      stationIdentity: `${baseIdentity}linha7`, lineIds: ['7'],
+    }));
+    expect(await service.listImages(`${baseIdentity}linha7`)).toEqual([entry]);
+    expect(await service.listImages(`${baseIdentity}linha${otherCode}`)).toEqual([]);
+    await expect(service.uploadImage(validAvif(), imageInput({
+      stationIdentity: `${baseIdentity}linha7`, lineIds: [otherCode],
+    }))).rejects.toThrow(BadRequestException);
+    await expect(service.listImages(baseIdentity)).rejects.toThrow('Media resource not found');
+  });
+
   it('rejects invalid scoped metadata before conversion or storage writes', async () => {
     const { service, dependencies } = createHarness();
     const input = imageInput({

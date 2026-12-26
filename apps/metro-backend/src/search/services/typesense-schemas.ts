@@ -1,3 +1,4 @@
+import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
 export const GTFS_ROUTES_COLLECTION_NAME = 'metro-sptrans-gtfs-routes';
 export const GTFS_STOPS_COLLECTION_NAME = 'metro-sptrans-gtfs-stops';
 export const GPKG_LINES_COLLECTION_NAME = 'metro-rail-lines';
@@ -20,7 +21,7 @@ export const GTFS_ROUTES_SCHEMA = {
     { name: 'route_text_color', type: 'string' },
   ],
   default_sorting_field: 'route_id',
-};
+} satisfies CollectionCreateSchema;
 
 export const GTFS_STOPS_SCHEMA = {
   name: GTFS_STOPS_COLLECTION_NAME,
@@ -39,7 +40,7 @@ export const GTFS_STOPS_SCHEMA = {
     { name: 'agencies', type: 'string[]', optional: true },
   ],
   default_sorting_field: 'stop_id',
-};
+} satisfies CollectionCreateSchema;
 
 export const GPKG_LINES_SCHEMA = {
   name: GPKG_LINES_COLLECTION_NAME,
@@ -49,7 +50,7 @@ export const GPKG_LINES_SCHEMA = {
     { name: 'agency', type: 'string' },
   ],
   default_sorting_field: 'line_code',
-};
+} satisfies CollectionCreateSchema;
 
 export const GPKG_STATIONS_SCHEMA = {
   name: GPKG_STATIONS_COLLECTION_NAME,
@@ -60,7 +61,7 @@ export const GPKG_STATIONS_SCHEMA = {
     { name: 'location', type: 'geopoint', optional: true },
   ],
   default_sorting_field: 'station_code',
-};
+} satisfies CollectionCreateSchema;
 
 export const BIKE_STATIONS_SCHEMA = {
   name: BIKE_STATIONS_COLLECTION_NAME,
@@ -70,9 +71,9 @@ export const BIKE_STATIONS_SCHEMA = {
     { name: 'location', type: 'geopoint' },
   ],
   default_sorting_field: 'station_id',
-};
+} satisfies CollectionCreateSchema;
 
-export const TYPESENSE_COLLECTION_SCHEMAS: Array<[string, unknown]> = [
+export const TYPESENSE_COLLECTION_SCHEMAS: Array<[string, CollectionCreateSchema]> = [
   [GTFS_ROUTES_COLLECTION_NAME, GTFS_ROUTES_SCHEMA],
   [GTFS_STOPS_COLLECTION_NAME, GTFS_STOPS_SCHEMA],
   [GPKG_LINES_COLLECTION_NAME, GPKG_LINES_SCHEMA],

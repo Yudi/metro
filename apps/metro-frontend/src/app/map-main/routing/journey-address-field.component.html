@@ -1,0 +1,61 @@
+<mat-form-field appearance="outline" subscriptSizing="dynamic" class="address-field">
+  <mat-label>{{ label() }}</mat-label>
+  <mat-icon matPrefix aria-hidden="true">{{ icon() }}</mat-icon>
+  <input
+    matInput
+    #searchInput
+    type="text"
+    [formControl]="control()"
+    [matAutocomplete]="addressOptions"
+    autocomplete="off"
+    [attr.aria-invalid]="requiredError() || resolutionError() ? 'true' : null"
+    [attr.aria-describedby]="describedBy()"
+    (input)="onInput($event)"
+  />
+  @if (isSearching()) {
+    <mat-spinner matSuffix diameter="18" aria-hidden="true" />
+  }
+  <mat-autocomplete #addressOptions="matAutocomplete" [displayWith]="displayLocation">
+    @for (result of results(); track result.id) {
+      <mat-option [value]="toLocation(result)">
+        <span class="address-option__title">{{ result.label }}</span>
+        @if (result.description) {
+          <span class="address-option__description">{{ result.description }}</span>
+        }
+      </mat-option>
+    }
+    @if (isSearching() && results().length === 0) {
+      <mat-option disabled>Buscando endereços…</mat-option>
+    } @else if (hasSearchError()) {
+      <mat-option disabled>Não foi possível buscar endereços. Tente novamente.</mat-option>
+    } @else if (showNoResults()) {
+      <mat-option disabled>Nenhum endereço encontrado.</mat-option>
+    }
+  </mat-autocomplete>
+</mat-form-field>
+
+@if (resolutionCandidates().length > 0) {
+  <div class="address-resolution" role="group" [attr.aria-label]="'Escolha ' + label().toLocaleLowerCase('pt-BR')">
+    <p class="address-resolution__prompt">Qual endereço você quis dizer?</p>
+    @for (result of resolutionCandidates(); track result.id) {
+      <button
+        #resolutionChoice
+        matButton
+        type="button"
+        class="address-resolution__option"
+        (click)="selectResolutionCandidate(result)"
+      >
+        <span class="address-option__title">{{ result.label }}</span>
+        @if (result.description) {
+          <span class="address-option__description">{{ result.description }}</span>
+        }
+      </button>
+    }
+  </div>
+}
+
+@if (requiredError(); as error) {
+  <p class="journey-error" [id]="errorId()" role="alert">{{ error }}</p>
+} @else if (resolutionMessage(); as error) {
+  <p class="journey-error" [id]="errorId()" role="alert">{{ error }}</p>
+}

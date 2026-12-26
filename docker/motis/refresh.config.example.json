@@ -1,0 +1,34 @@
+{
+  "stateDirectory": "docker/motis/state",
+  "osmSource": "/srv/metro-routing/source/sao-paulo.osm.pbf",
+  "environmentFile": "docker/.env",
+  "composeFile": "docker/docker-compose.yml",
+  "mappingFile": "/srv/metro-routing/rail-mapping.reviewed.json",
+  "preferredExporter": [
+    "bun",
+    "--env-file=/srv/metro/docker/.env",
+    "private/metro-core-private/tools/routing/refresh-preferred.ts"
+  ],
+  "importMemory": "4g",
+  "candidateMemory": "2g",
+  "retainReleases": 3,
+  "refreshAfterHours": 24,
+  "refreshBeforeExpiryHours": 24,
+  "retryAfterMinutes": 60,
+  "smokeTests": [
+    {
+      "name": "Sé → Corinthians-Itaquera",
+      "origin": { "label": "Sé", "latitude": -23.550503, "longitude": -46.633305 },
+      "destination": { "label": "Corinthians-Itaquera", "latitude": -23.542411, "longitude": -46.471964 },
+      "modes": ["RAIL"],
+      "requiredRoute": "L3"
+    },
+    {
+      "name": "Paraíso → Itaim Bibi",
+      "origin": { "label": "Paraíso", "latitude": -23.5760443, "longitude": -46.6417828 },
+      "destination": { "label": "Itaim Bibi", "latitude": -23.5849541, "longitude": -46.6757294 },
+      "modes": ["BUS"],
+      "requiredRoute": "477A-10"
+    }
+  ]
+}

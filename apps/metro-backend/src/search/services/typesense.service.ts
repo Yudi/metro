@@ -1,3 +1,4 @@
+import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
 import {
   Injectable,
   Logger,
@@ -353,7 +354,7 @@ export class TypesenseService implements OnModuleInit, OnModuleDestroy {
       for (const [baseName, schema] of schemas) {
         const stagingName = `${baseName}__rebuild_${rebuildId}`;
         await this.client.collections().create({
-          ...(schema as Record<string, unknown>),
+          ...schema,
           name: stagingName,
           metadata: {
             metro_rebuild: {
@@ -362,7 +363,7 @@ export class TypesenseService implements OnModuleInit, OnModuleDestroy {
               previous_target: this.previousLiveCollectionTargets.get(baseName),
             },
           },
-        } as never);
+        });
         created.push(stagingName);
         this.rebuildCollectionTargets.set(baseName, stagingName);
         this.rebuildExpectedCounts.set(baseName, 0);
@@ -595,7 +596,7 @@ export class TypesenseService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async ensureCollectionExists(name: string, schema: unknown) {
+  private async ensureCollectionExists(name: string, schema: CollectionCreateSchema) {
     return this.collections.ensureCollectionExists(name, schema);
   }
 
@@ -746,7 +747,7 @@ export class TypesenseService implements OnModuleInit, OnModuleDestroy {
 
   private async recreateCollection(
     name: string,
-    schema: unknown,
+    schema: CollectionCreateSchema,
   ): Promise<void> {
     return this.collections.recreateCollection(name, schema);
   }

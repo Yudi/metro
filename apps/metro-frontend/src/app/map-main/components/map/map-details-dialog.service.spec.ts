@@ -483,10 +483,14 @@ describe('MapDetailsDialogService map-panel lifecycle', () => {
     expect(secondPanel?.id).not.toBe(firstPanelId);
     const title = secondPanel?.title;
     expect(typeof title === 'function' ? title() : title).toBe('Luz');
+    const loadingSummary = secondPanel?.summary;
+    expect(typeof loadingSummary === 'function' ? loadingSummary() : loadingSummary)
+      .toBe('Consultando disponibilidade');
+    expect(secondPanel?.showSummary).toBe(false);
 
     mapState.setBikeStations([
       firstStation,
-      createBikeStation('bike-2', 'Luz', 6, 3),
+      { ...createBikeStation('bike-2', 'Luz', 6, 3), detailsLoaded: true },
     ]);
     const summary = secondPanel?.summary;
 

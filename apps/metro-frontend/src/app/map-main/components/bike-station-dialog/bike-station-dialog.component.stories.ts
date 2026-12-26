@@ -1,3 +1,6 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { MapPanelComponent } from '../map/map-panel/map-panel.component';
+import { MapPanelService } from '../map/map-panel/map-panel.service';
 import {
   Meta,
   StoryObj,
@@ -72,10 +75,10 @@ const meta: Meta<BikeStationDialogComponent> = {
 The BikeStationDialog displays detailed information about a bike-sharing station.
 It shows:
 - Station name, address, and last update time
-- Number of bikes available (with electric indicator)
-- Number of free docks
-- Available vehicle types with pricing info
-- Station status (renting, returning)
+- Confirmed pickup and return availability, with explicit suspension states
+- Conventional and electric bike counts
+- Expandable pricing and trip limits
+- Loading, failed updates, and last-reported timestamps
 
 Users can pin the station to keep track of it.
         `,
@@ -109,6 +112,7 @@ export const WithElectricBikes: Story = {
     applicationConfig({
       providers: createProviders({
         ...BIKE_STATION_FULL,
+        numBikesAvailable: 8,
         electricBikesAvailable: 5,
         hasElectricBikesAvailable: true,
         vehicleAvailability: [
@@ -270,4 +274,64 @@ export const NoAddress: Story = {
       }),
     }),
   ],
+};
+
+export const NotRenting: Story = {
+  decorators: [applicationConfig({
+    providers: createProviders({ ...BIKE_STATION_FULL, isRenting: false }),
+  })],
+};
+
+export const DetailsUnavailable: Story = {
+  decorators: [applicationConfig({
+    providers: createProviders({ ...BIKE_STATION_LOADING, detailsError: true }),
+  })],
+};
+
+export const UpdateFailed: Story = {
+  decorators: [applicationConfig({
+    providers: createProviders({ ...BIKE_STATION_FULL, detailsError: true }),
+  })],
+};
+
+export const LongStationName: Story = {
+  decorators: [applicationConfig({
+    providers: createProviders({
+      ...BIKE_STATION_FULL,
+      name: 'Estação Parque do Ibirapuera — Portão de acesso da Avenida República do Líbano',
+      address: 'Avenida República do Líbano, próximo à entrada do parque, sentido centro',
+    }),
+  })],
+};
+
+export const Embedded: Story = {
+  args: { embedded: true },
+  decorators: [applicationConfig({ providers: createProviders(BIKE_STATION_FULL) })],
+};
+
+
+@Component({
+  selector: 'app-bike-map-panel-story',
+  imports: [MapPanelComponent],
+  providers: [MapPanelService],
+  template: '<app-map-panel />',
+  styles: ':host { display: block; position: relative; height: 720px; }',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class BikeMapPanelStory {
+  private readonly panels = inject(MapPanelService);
+  readonly panel = this.panels.openComponent<BikeStationDialogData>({
+    component: BikeStationDialogComponent,
+    data: { station: BIKE_STATION_FULL },
+    title: BIKE_STATION_FULL.name,
+    summary: '7 bicicletas, 12 vagas para devolver',
+    showSummary: false,
+    showPrimaryControls: false,
+    initialSnap: 'expanded',
+  });
+}
+
+export const InMapPanel: Story = {
+  decorators: [moduleMetadata({ imports: [BikeMapPanelStory] })],
+  render: () => ({ template: '<app-bike-map-panel-story />' }),
 };

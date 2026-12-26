@@ -78,13 +78,14 @@ services:
       - traefik
       - default
     env_file:
-      - .env
+      - ${METRO_ENV_FILE:-.env}
     environment:
       NODE_ENV: production
       RAIL_INTEGRATION_GRPC_URL: ${RAIL_INTEGRATION_GRPC_URL:-metro-core-private-grpc:50051}
       TYPESENSE_HOST: ${TYPESENSE_HOST:-typesense}
       TYPESENSE_PORT: ${TYPESENSE_PORT:-8108}
       TYPESENSE_PROTOCOL: ${TYPESENSE_PROTOCOL:-http}
+      ROUTING_ENABLED: "false"
     labels:
       - "traefik.enable=true"
       - "traefik.scope=public"
@@ -105,6 +106,12 @@ services:
         condition: service_completed_successfully
       metro-core-private:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health/ready').then(response => process.exit(response.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 5
     logging: *default-logging
     restart: unless-stopped
 
@@ -129,7 +136,7 @@ services:
         aliases:
           - metro-core-private-grpc
     env_file:
-      - .env
+      - ${METRO_ENV_FILE:-.env}
     environment:
       NODE_ENV: production
       DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@db:5432/postgres}
@@ -160,7 +167,7 @@ services:
   metro-core-private-migrate:
     image: ghcr.io/yudi/metro-core-private:latest
     env_file:
-      - .env
+      - ${METRO_ENV_FILE:-.env}
     environment:
       NODE_ENV: production
       DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@db:5432/postgres}
@@ -178,7 +185,7 @@ services:
   backend-migrate:
     image: ghcr.io/yudi/metro/metro-backend:latest
     env_file:
-      - .env
+      - ${METRO_ENV_FILE:-.env}
     environment:
       NODE_ENV: production
       DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@db:5432/postgres}

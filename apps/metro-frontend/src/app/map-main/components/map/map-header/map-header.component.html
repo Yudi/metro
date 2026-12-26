@@ -61,6 +61,20 @@
           }
         </button>
       </span>
+
+      @if (routingEnabled()) {
+        <button
+          matIconButton
+          type="button"
+          class="journey-planner-button"
+          aria-label="Planejar rota"
+          matTooltip="Planejar rota"
+          matTooltipPosition="above"
+          (click)="journeyPlannerClick.emit()"
+        >
+          <mat-icon aria-hidden="true">directions</mat-icon>
+        </button>
+      }
     </div>
   }
 
@@ -96,6 +110,13 @@
 </header>
 
 <mat-menu #optionsMenu="matMenu" aria-label="Opções do mapa">
+  @if (routingEnabled()) {
+    <button mat-menu-item type="button" (click)="journeyPlannerClick.emit()">
+      <mat-icon aria-hidden="true">directions</mat-icon>
+      <span>Planejar rota</span>
+    </button>
+  }
+
   <button mat-menu-item type="button" (click)="addressSearchClick.emit()">
     <mat-icon aria-hidden="true">search</mat-icon>
     <span>Buscar endereço</span>

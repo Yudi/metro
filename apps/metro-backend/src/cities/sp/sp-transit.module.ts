@@ -9,6 +9,7 @@ import { RailImportModule } from '../../rail-import/rail-import.module';
 import { RailIntegrationClientModule } from '../../rail-integration/rail-integration-client.module';
 import { RailModule } from '../../rail/rail.module';
 import { RealtimeModule } from '../../realtime/realtime.module';
+import { RoutingModule } from '../../routing/routing.module';
 import { SearchModule } from '../../search/search.module';
 import { TransitDataModule } from '../../transit-data/transit-data.module';
 import { VectorTilesModule } from '../../vector-tiles/vector-tiles.module';
@@ -25,6 +26,7 @@ import { VectorTilesModule } from '../../vector-tiles/vector-tiles.module';
     RailIntegrationClientModule,
     RailModule,
     RealtimeModule,
+    RoutingModule,
     SearchModule,
     TransitDataModule,
     VectorTilesModule,
@@ -40,6 +42,7 @@ import { VectorTilesModule } from '../../vector-tiles/vector-tiles.module';
     RailIntegrationClientModule,
     RailModule,
     RealtimeModule,
+    RoutingModule,
     SearchModule,
     TransitDataModule,
     VectorTilesModule,

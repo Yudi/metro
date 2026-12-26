@@ -1,3 +1,4 @@
+@use '@angular/cdk' as cdk;
 @use "../../../../../../../../libs/shared/styles/rail-line-badge" as
   railLineBadge;
 @use '../../../../../../../../libs/shared/styles/transit-place-photo' as photo;
@@ -335,3 +336,5 @@
     transition: none;
   }
 }
+
+@include cdk.a11y-visually-hidden();

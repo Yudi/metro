@@ -79,6 +79,20 @@ describe('MapPanelComponent', () => {
     expect(panels.panel()?.id).toBe(ref.id);
   });
 
+  it('hides the projected map controls when a panel owns the full task', () => {
+    panels.openComponent({
+      component: PanelContentStub,
+      data: 'journey',
+      title: 'Planejar rota',
+      summary: '',
+      showSummary: false,
+      showPrimaryControls: false,
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.map-panel__footer')).toBeNull();
+  });
+
   function handle(): HTMLButtonElement {
     return fixture.nativeElement.querySelector('.map-panel__handle');
   }

@@ -228,17 +228,7 @@ export class NextTrainCardComponent implements OnInit, OnDestroy {
       // keys headway by destinationName (e.g. "Vila Olímpia") while the
       // frontend groups by terminal (e.g. "Varginha").
       const destinationNames = new Set(dirTrains.map((t) => t.destinationName));
-      const sortedTrains = [...dirTrains].sort((a, b) => {
-        if (this.displayMode() === 'schedule') {
-          const platformPriority =
-            Number(b.isAtPlatform === true) - Number(a.isAtPlatform === true);
-          if (platformPriority !== 0) {
-            return platformPriority;
-          }
-        }
-
-        return compareArrivalTimes(a, b);
-      });
+      const sortedTrains = [...dirTrains].sort(compareArrivalTimes);
       directions.push({
         terminal,
         nextTrain: sortedTrains[0],

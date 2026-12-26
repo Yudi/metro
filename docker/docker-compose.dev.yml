@@ -26,6 +26,50 @@ services:
     restart: unless-stopped
     command: redis-server --appendonly yes
 
+  motis:
+    profiles: ["routing"]
+    image: ghcr.io/motis-project/motis@sha256:deeaf572b8fdf3c0a4fa507115ce879c08e8a5835d8f9a9f3e41051d6293d276
+    entrypoint: ["/bin/sh", "/opt/metro/motis-entrypoint.sh"]
+    command: ["server", "--data", "/data"]
+    environment:
+      MOTIS_TIMING_VERSION_FILE: /opt/metro/import-version
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./motis/entrypoint.sh:/opt/metro/motis-entrypoint.sh:ro
+      - ${MOTIS_VERSION_FILE:-${MOTIS_INPUT_DIR:-/Volumes/Mobile/motis/input}/import-version}:/opt/metro/import-version:ro
+      - ${MOTIS_DATA_DIR:-/Volumes/Mobile/motis/data}:/data
+    networks:
+      - postgis_network
+    healthcheck:
+      # Check the container interface used by the backend, not just loopback.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://$$(hostname -i):8080/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 300s
+      retries: 3
+    restart: unless-stopped
+
+  motis-import:
+    image: ghcr.io/motis-project/motis@sha256:deeaf572b8fdf3c0a4fa507115ce879c08e8a5835d8f9a9f3e41051d6293d276
+    entrypoint: ["/bin/sh", "/opt/metro/motis-entrypoint.sh"]
+    environment:
+      MOTIS_TIMING_VERSION_FILE: /opt/metro/import-version
+      MOTIS_INPUT_VERSION_FILE: /input/.motis-input-version
+    profiles: ["routing-import"]
+    user: "0:0"
+    command: ["import", "--data", "/data", "--config", "/config/config.yml"]
+    working_dir: /config
+    volumes:
+      - ${MOTIS_CONFIG_PATH:-./motis/config.generated.yml}:/config/config.yml:ro
+      - ${MOTIS_INPUT_DIR:-/Volumes/Mobile/motis/input}:/input:ro
+      - ./motis/entrypoint.sh:/opt/metro/motis-entrypoint.sh:ro
+      - ${MOTIS_VERSION_FILE:-${MOTIS_INPUT_DIR:-/Volumes/Mobile/motis/input}/import-version}:/opt/metro/import-version:ro
+      - ${MOTIS_DATA_DIR:-/Volumes/Mobile/motis/data}:/data
+    networks:
+      - postgis_network
+    restart: "no"
+
 networks:
   postgis_network:
     driver: bridge

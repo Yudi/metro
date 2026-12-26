@@ -83,6 +83,27 @@ describe('StationImagesService', () => {
     expect(service.image('constructor')).toBeUndefined();
   });
 
+  it.each([
+    ['Lapa', 'lapa', 7, 8],
+    ['Água Branca', 'aguabranca', 6, 7],
+    ['Mooca', 'mooca', 3, 10],
+  ])('never shares %s photos across merge exceptions', (name, identity, firstLine, secondLine) => {
+    const first = { ...IMAGE_ENTRY_FIXTURE, key: 'station-images/rail/first.avif' };
+    const second = { ...IMAGE_ENTRY_FIXTURE, key: 'station-images/rail/second.avif' };
+    service.load();
+    http.expectOne('/api/media/station-images').flush({ version: 1, stations: {
+      [identity]: [IMAGE_ENTRY_FIXTURE],
+      [`${identity}linha${firstLine}`]: [first],
+      [`${identity}linha${secondLine}`]: [second],
+    } });
+
+    expect(service.image(name, firstLine)?.key).toBe(first.key);
+    expect(service.image(`${name} (linha ${secondLine})`)?.key).toBe(second.key);
+    expect(service.image(name, `L${secondLine}`)?.key).toBe(second.key);
+    expect(service.image(name)).toBeUndefined();
+    expect(service.image(name, 99)).toBeUndefined();
+  });
+
   it('preserves punctuation in the canonical identity of Engº. Goulart', () => {
     service.load();
     http.expectOne('/api/media/station-images').flush({ version: 1,

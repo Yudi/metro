@@ -1,7 +1,10 @@
-import { HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { HttpContextToken, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject, InjectionToken } from '@angular/core';
 
 export const DEFAULT_GRAPHQL_QUERY_TIMEOUT_MS = 30_000;
+
+// Use only for operations whose backend already bounds longer-running work.
+export const USE_SERVER_GRAPHQL_TIMEOUT = new HttpContextToken<boolean>(() => false);
 
 export const GRAPHQL_QUERY_TIMEOUT_MS = new InjectionToken<number>(
   'GRAPHQL_QUERY_TIMEOUT_MS',
@@ -29,6 +32,7 @@ export const graphqlQueryTimeoutInterceptor: HttpInterceptorFn = (
   const timeoutMs = inject(GRAPHQL_QUERY_TIMEOUT_MS);
 
   if (
+    request.context.get(USE_SERVER_GRAPHQL_TIMEOUT) ||
     request.timeout !== undefined ||
     !Number.isInteger(timeoutMs) ||
     timeoutMs <= 0 ||

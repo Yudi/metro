@@ -12,6 +12,7 @@
       }
     },
     "build": {
+      "dependsOn": ["prisma-generate"],
       "executor": "nx:run-commands",
       "options": {
         "command": "webpack-cli build",
@@ -68,6 +69,7 @@
       }
     },
     "test": {
+      "dependsOn": ["prisma-generate"],
       "options": {
         "passWithNoTests": true
       },

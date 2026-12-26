@@ -1,0 +1,109 @@
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "500k"
+
+services:
+  backend:
+    volumes:
+      - routing-rules:/app/routing-rules:ro
+      - routing-status:/app/routing-refresh/status:ro
+      - routing-requests:/app/routing-refresh/requests
+    environment:
+      ROUTING_ENABLED: "true"
+      MOTIS_URL: http://motis:8080
+      MOTIS_REQUEST_TIMEOUT_MS: ${MOTIS_REQUEST_TIMEOUT_MS:-180000}
+      MOTIS_ESTIMATED_FEED_TAGS: ${MOTIS_ESTIMATED_FEED_TAGS:-sptrans,preferred,artesp}
+      MOTIS_TRANSFER_RULES_PATH: /app/routing-rules/transfer-rules.json
+      MOTIS_REFRESH_STATUS_DIR: /app/routing-refresh/status
+      MOTIS_REFRESH_REQUEST_DIR: /app/routing-refresh/requests
+    depends_on:
+      routing-init:
+        condition: service_completed_successfully
+
+  # Creates volume permissions/assets; no Docker socket or host provisioning.
+  routing-init:
+    image: ${MOTIS_WORKER_IMAGE:-ghcr.io/yudi/metro/metro-routing-worker:latest}
+    command: ["init"]
+    volumes:
+      - routing-state:/routing/state
+      - routing-data:/routing/data
+      - routing-rules:/routing/rules
+      - routing-status:/routing/status
+      - routing-requests:/routing/requests
+    restart: "no"
+    logging: *default-logging
+
+  routing-worker:
+    image: ${MOTIS_WORKER_IMAGE:-ghcr.io/yudi/metro/metro-routing-worker:latest}
+    command: ["watch"]
+    init: true
+    environment:
+      MOTIS_OSM_URL: ${MOTIS_OSM_URL:-https://download.geofabrik.de/south-america/brazil/sudeste-latest.osm.pbf}
+      MOTIS_OSM_MAX_AGE_HOURS: ${MOTIS_OSM_MAX_AGE_HOURS:-168}
+      MOTIS_IMPORT_MEMORY: ${MOTIS_IMPORT_MEMORY:-8g}
+      MOTIS_CANDIDATE_MEMORY: ${MOTIS_CANDIDATE_MEMORY:-4g}
+      MOTIS_RETAIN_RELEASES: ${MOTIS_RETAIN_RELEASES:-3}
+      MOTIS_REFRESH_AFTER_HOURS: ${MOTIS_REFRESH_AFTER_HOURS:-24}
+      MOTIS_REFRESH_BEFORE_EXPIRY_HOURS: ${MOTIS_REFRESH_BEFORE_EXPIRY_HOURS:-24}
+      MOTIS_REFRESH_RETRY_MINUTES: ${MOTIS_REFRESH_RETRY_MINUTES:-60}
+      MOTIS_PREFERRED_RAIL_ENABLED: ${MOTIS_PREFERRED_RAIL_ENABLED:-true}
+      MOTIS_RAIL_MAPPING_JSON: ${MOTIS_RAIL_MAPPING_JSON:-}
+      MOTIS_HOLIDAYS: ${MOTIS_HOLIDAYS:-}
+      MOTIS_SMOKE_TESTS_JSON: ${MOTIS_SMOKE_TESTS_JSON:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - routing-state:/routing/state
+      - routing-data:/routing/data
+      - routing-rules:/routing/rules
+      - routing-status:/routing/status
+      - routing-requests:/routing/requests
+    networks:
+      - backend
+    depends_on:
+      routing-init:
+        condition: service_completed_successfully
+      motis:
+        condition: service_started
+      metro-core-private:
+        condition: service_healthy
+    mem_limit: ${MOTIS_WORKER_MEMORY:-4g}
+    healthcheck:
+      test: ["CMD", "bun", "tools/routing/compose-worker.ts", "health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    stop_grace_period: 60s
+    logging: *default-logging
+    restart: unless-stopped
+
+  motis:
+    image: ghcr.io/motis-project/motis@sha256:deeaf572b8fdf3c0a4fa507115ce879c08e8a5835d8f9a9f3e41051d6293d276
+    entrypoint: ["/bin/sh", "/routing/data/assets/serve.sh"]
+    expose:
+      - "8080"
+    volumes:
+      - routing-data:/routing/data:ro
+    networks:
+      - backend
+    depends_on:
+      routing-init:
+        condition: service_completed_successfully
+    mem_limit: ${MOTIS_SERVER_MEMORY:-4g}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://$$(hostname -i):8080/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 300s
+      retries: 3
+    logging: *default-logging
+    restart: unless-stopped
+
+# Docker creates these automatically. Do not delete them during normal updates.
+volumes:
+  routing-state:
+  routing-data:
+  routing-rules:
+  routing-status:
+  routing-requests:

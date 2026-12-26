@@ -12,9 +12,12 @@ const PORTUGUESE_SMALL_WORDS = new Set([
   'ou',
 ]);
 
+const STATION_ACRONYMS = new Set(['AACD', 'USP', 'PUC', 'FAAP']);
+const ROMAN_NUMERAL = /^(?=[MDCLXVI]+$)M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
+
 /**
  * Converts a station name to title case (proper capitalization)
- * Handles Portuguese naming conventions and preserves accented characters
+ * Handles Portuguese naming conventions, Roman numerals and station acronyms
  *
  * @param name - The station name to convert (typically ALL CAPS from GeoSampa)
  * @returns The station name in title case
@@ -39,6 +42,11 @@ export function toTitleCase(name: string): string {
       }
 
       const lowerPart = part.toLowerCase();
+      const upperPart = part.toUpperCase();
+
+      if (STATION_ACRONYMS.has(upperPart) || ROMAN_NUMERAL.test(upperPart)) {
+        return upperPart;
+      }
 
       // First word or after hyphen is always capitalized
       const isFirstWord = index === 0;

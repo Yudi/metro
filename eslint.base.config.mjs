@@ -10,6 +10,12 @@ export default [
   {
     files: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"],
     rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [{
+          regex: "(^|/)metro-core-private(/|$)",
+          message: "Use the shared integration contracts.",
+        }],
+      }],
       "@nx/enforce-module-boundaries": [
         "error",
         {
@@ -26,17 +32,9 @@ export default [
     },
   },
   {
-    files: [
-      "**/*.ts",
-      "**/*.tsx",
-      "**/*.cts",
-      "**/*.mts",
-      "**/*.js",
-      "**/*.jsx",
-      "**/*.cjs",
-      "**/*.mjs",
-    ],
-    // Override or add rules here
-    rules: {},
+    files: ["**/*.{ts,tsx,cts,mts}"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+    },
   },
 ];

@@ -565,3 +565,29 @@ export const WithLineName: Story = {
     }),
   ],
 };
+
+/** Recent arrivals stay ahead of later predictions in the L4 timetable. */
+export const Line4TableChronologicalArrivals: Story = {
+  args: {
+    lineCode: 'L4',
+    stationCode: 'PIH',
+    displayMode: 'schedule',
+  },
+  decorators: [
+    applicationConfig({
+      providers: createNextTrainCardProviders({
+        connected: true,
+        lastUpdate: Date.now(),
+        lineCode: 'L4',
+        stationCode: 'PIH',
+        trains: ['16:54', '16:57', '16:59', '17:00', '17:03', '16:52'].map(
+          (arrivalTime) => ({
+            ...TRAIN_L4_WITH_OCCUPANCY,
+            arrivalTime,
+            trainPositionStatus: arrivalTime === '16:52' ? 'approaching' : null,
+          }),
+        ),
+      }),
+    }),
+  ],
+};

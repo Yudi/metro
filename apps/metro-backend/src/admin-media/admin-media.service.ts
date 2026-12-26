@@ -14,7 +14,8 @@ import type {
 } from '@metro/shared/admin-contracts';
 import {
   getLineCodeByColorName,
-  getRailStationIdentityKey,
+  getRailStationImageIdentityKey,
+  getStationDisplayName,
   RAIL_LINES,
   SearchTypesEnum,
 } from '@metro/shared/utils';
@@ -456,13 +457,9 @@ export class AdminMediaService {
     }
     if (STATION_ID_PATTERN.test(identity) && !hasControlCharacters(identity)) {
       const rows = await this.prisma.mergedRailStation.findMany();
-      const matchingRows = rows.filter((row) => stationIdentity(row.name) === identity);
-      if (matchingRows.length === 0) {
-        throw new NotFoundException('Media resource not found in the current catalog');
-      }
-      const resources = matchingRows
+      const resources = rows
         .map(stationResource)
-        .filter((resource): resource is MediaResource => resource !== null);
+        .filter((resource): resource is MediaResource => resource?.identity === identity);
       if (resources.length === 0) {
         throw new NotFoundException('Media resource not found in the current catalog');
       }
@@ -554,14 +551,15 @@ export class AdminMediaService {
 }
 
 function stationResource(row: StationCatalogRow): MediaResource | null {
-  const identity = stationIdentity(row.name);
-  if (!STATION_ID_PATTERN.test(identity) || hasControlCharacters(identity)) {
-    return null;
-  }
   const lineCodes = [...new Set(row.lines.flatMap((lineName) => {
     const code = getLineCodeByColorName(lineName);
     return code === undefined ? [] : [String(code)];
   }))].sort((left, right) => Number(left) - Number(right));
+  const lineCode = lineCodes.length === 1 ? Number(lineCodes[0]) : undefined;
+  const identity = getRailStationImageIdentityKey(row.name, lineCode);
+  if (!identity || !STATION_ID_PATTERN.test(identity) || hasControlCharacters(identity)) {
+    return null;
+  }
   const scopes = lineCodes.flatMap((id) => {
     const line = RAIL_LINES.find((candidate) => String(candidate.code) === id);
     return line ? [{ id, label: line.fullName }] : [];
@@ -569,7 +567,7 @@ function stationResource(row: StationCatalogRow): MediaResource | null {
   return {
     kind: 'station',
     identity,
-    name: row.name,
+    name: getStationDisplayName(row.name, lineCode),
     scopes,
   };
 }
@@ -581,10 +579,6 @@ function mergeStationResource(
   if (!current) return next;
   const scopes = deduplicateScopes([...current.scopes, ...next.scopes]);
   return { ...current, scopes };
-}
-
-function stationIdentity(name: string): string {
-  return getRailStationIdentityKey(name);
 }
 
 function splitNamespacedStopId(fullStopId: string): {

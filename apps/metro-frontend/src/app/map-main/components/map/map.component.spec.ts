@@ -3,7 +3,10 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MapComponent } from './map.component';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatMenuHarness } from '@angular/material/menu/testing';
+import { RoutingAvailabilityService } from '../../routing/routing-availability.service';
 import { VectorTileLayerType } from './vector-tiles/vector-tile-layer.service';
 import { MapOptions, MapService } from './map.service';
 import { BikeStationsService } from '../../geography/bike-stations.service';
@@ -19,12 +22,46 @@ import { MapRealtimeStatusService } from '../../realtime/map-realtime-status.ser
 import { RealtimeVehicleLayerService } from '../../realtime/realtime-vehicle-layer.service';
 import { CptmVehicleLayerService } from '../../realtime/cptm-vehicle-layer.service';
 import { UserLocationLayerService } from './user-location-layer.service';
+import { JourneyPlannerSessionService } from '../../routing/journey-planner-session.service';
 
 describe('MapComponent', () => {
   let component: MapComponent;
   let fixture: ComponentFixture<MapComponent>;
+  let routingEnabled: BehaviorSubject<boolean>;
+
+  it('hides both journey planner controls until routing is enabled', async () => {
+    const map = fixture.nativeElement as HTMLElement;
+    const options = await TestbedHarnessEnvironment.loader(fixture).getHarness(
+      MatMenuHarness.with({ triggerText: /Opções/ }),
+    );
+
+    await options.open();
+    expect(map.querySelector('.journey-planner-button')).toBeNull();
+    expect(await options.getItems({ text: /Planejar rota/ })).toHaveLength(0);
+    await component.openJourneyPlanner();
+    expect(component.mapPanel.panel()).toBeNull();
+
+    routingEnabled.next(true);
+    fixture.detectChanges();
+
+    expect(map.querySelector('.journey-planner-button')).not.toBeNull();
+    expect(await options.getItems({ text: /Planejar rota/ })).toHaveLength(1);
+  });
+
+  it('ends the journey session when the map view is destroyed', () => {
+    const session = TestBed.inject(JourneyPlannerSessionService);
+    session.originControl.setValue('Draft address');
+    session.hasSearched.set(true);
+
+    fixture.destroy();
+
+    expect(session.originControl.value).toBe('');
+    expect(session.hasSearched()).toBe(false);
+    expect(session.plan()).toBeNull();
+  });
 
   beforeEach(async () => {
+    routingEnabled = new BehaviorSubject(false);
     const activatedRouteStub = {
       snapshot: {
         queryParamMap: convertToParamMap({
@@ -66,6 +103,7 @@ describe('MapComponent', () => {
           },
         },
         { provide: ActivatedRoute, useValue: activatedRouteStub },
+        { provide: RoutingAvailabilityService, useValue: { fetchEnabled: () => routingEnabled } },
         { provide: BikeStationsService, useValue: mockBikeStationsService },
         {
           provide: FavoritesService,
@@ -244,6 +282,7 @@ describe('MapComponent', () => {
             },
           },
           { provide: ActivatedRoute, useValue: activatedRouteStub },
+          { provide: RoutingAvailabilityService, useValue: { fetchEnabled: () => routingEnabled } },
           { provide: BikeStationsService, useValue: mockBikeStationsService },
           {
             provide: FavoritesService,

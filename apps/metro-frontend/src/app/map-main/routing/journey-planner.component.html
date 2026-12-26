@@ -1,0 +1,323 @@
+<section class="journey-planner">
+  <p class="cdk-visually-hidden" role="status" aria-atomic="true">{{ addressResolutionAnnouncement() }}</p>
+  <p class="cdk-visually-hidden" role="status" aria-atomic="true">{{ resultAnnouncement() }}</p>
+  @if (showTripSummary()) {
+    <section class="journey-summary" aria-label="Viagem planejada">
+      <p><strong>{{ locationLabel(originControl.value) }}</strong> → <strong>{{ locationLabel(destinationControl.value) }}</strong></p>
+      <p>{{ departureMode() === 'NOW' && requestedDepartureTime() ? 'Busca para saída em ' + formatRequestedDeparture() : departureLabel() }}</p>
+      <div class="journey-summary__actions">
+        <button matButton type="button" aria-label="Editar viagem" (click)="editJourney()"><mat-icon aria-hidden="true">edit</mat-icon>Editar</button>
+        <button matButton type="button" aria-label="Atualizar rotas" [disabled]="isSubmitting()" (click)="submitRoutes()">Atualizar</button>
+        <button matButton type="button" (click)="clearJourney()">Limpar</button>
+      </div>
+    </section>
+  }
+  <form [hidden]="showTripSummary()" class="journey-form" (submit)="$event.preventDefault(); submitRoutes()">
+    <div class="journey-addresses">
+      <app-journey-address-field
+        #originField
+        class="journey-addresses__origin"
+        label="De"
+        icon="trip_origin"
+        [control]="originControl"
+        [requiredError]="requiredOriginError()"
+        (locationChange)="setOriginSelection($event)"
+      />
+      <button
+        matIconButton
+        type="button"
+        class="current-location-button"
+        aria-label="Usar minha localização como ponto de partida"
+        title="Usar minha localização como ponto de partida"
+        [disabled]="isRequestingLocation()"
+        (click)="useCurrentLocation()"
+      >
+        @if (isRequestingLocation()) {
+          <mat-spinner diameter="18" aria-hidden="true" />
+        } @else {
+          <mat-icon aria-hidden="true">my_location</mat-icon>
+        }
+      </button>
+      <app-journey-address-field
+        #destinationField
+        class="journey-addresses__destination"
+        label="Para"
+        icon="place"
+        [control]="destinationControl"
+        [requiredError]="requiredDestinationError()"
+        (locationChange)="setDestinationSelection($event)"
+      />
+      <button
+        matIconButton
+        type="button"
+        class="swap-button"
+        aria-label="Inverter origem e destino"
+        title="Inverter origem e destino"
+        (click)="swapPlaces()"
+      >
+        <mat-icon aria-hidden="true">swap_vert</mat-icon>
+      </button>
+    </div>
+
+    @if (locationError()) {
+      <p class="journey-error" role="alert">{{ locationError() }}</p>
+    }
+
+    <div class="journey-options">
+      <fieldset class="mode-selector" aria-label="Meios de transporte">
+        <legend>Meios</legend>
+        <div class="mode-selector__options">
+          <button
+            matButton
+            type="button"
+            [class.is-selected]="modes().includes('BUS')"
+            [attr.aria-pressed]="modes().includes('BUS')"
+            (click)="toggleMode('BUS')"
+          >
+            <mat-icon aria-hidden="true">directions_bus</mat-icon>
+            Ônibus
+          </button>
+          <button
+            matButton
+            type="button"
+            [class.is-selected]="modes().includes('RAIL')"
+            [attr.aria-pressed]="modes().includes('RAIL')"
+            (click)="toggleMode('RAIL')"
+          >
+            <mat-icon aria-hidden="true">train</mat-icon>
+            Trem e metrô
+          </button>
+        </div>
+      </fieldset>
+
+      <button
+        matButton
+        type="button"
+        class="departure-menu-button"
+        [matMenuTriggerFor]="departureMenu"
+        [attr.aria-label]="'Horário de saída. ' + departureLabel()"
+      >
+        <mat-icon aria-hidden="true">schedule</mat-icon>
+        {{ departureLabel() }}
+        <mat-icon aria-hidden="true">arrow_drop_down</mat-icon>
+      </button>
+    </div>
+
+    @if (modeError(); as error) {
+      <p class="journey-error" role="alert">{{ error }}</p>
+    }
+
+    @if (departureMode() === 'SCHEDULED') {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="departure-field">
+        <mat-label>Data e horário em São Paulo</mat-label>
+        <input
+          matInput
+          type="datetime-local"
+          [formControl]="departureControl"
+          [attr.aria-invalid]="departureError() ? 'true' : null"
+        />
+      </mat-form-field>
+      @if (departureError(); as error) {
+        <p class="journey-error" role="alert">{{ error }}</p>
+      }
+    }
+
+    <button
+      matButton="filled"
+      type="submit"
+      class="plan-button"
+      [disabled]="isSubmitting()"
+      [attr.aria-busy]="isSubmitting() ? 'true' : null"
+    >
+      <span class="plan-button__content">
+        @if (isSubmitting()) {
+          <mat-spinner diameter="18" aria-hidden="true" />
+          <span>{{ isResolvingAddresses() ? 'Localizando endereços…' : 'Buscando rotas…' }}</span>
+        } @else {
+          <mat-icon aria-hidden="true">directions</mat-icon>
+          <span>{{ hasSearched() ? 'Atualizar rotas' : 'Buscar rotas' }}</span>
+        }
+      </span>
+    </button>
+    @if (isSubmitting()) {
+      <button matButton type="button" (click)="cancelSearch()">Cancelar busca</button>
+    } @else if (hasSearched()) {
+      <button matButton type="button" (click)="clearJourney()">Limpar viagem</button>
+    }
+  </form>
+
+  @if (isPlanStale() && !isSubmitting()) {
+    <aside class="journey-stale" aria-label="Horários desatualizados">
+      <p>Os horários desta busca passaram. As rotas abaixo são da busca anterior.</p>
+      <button matButton="filled" type="button" (click)="submitRoutes()">Atualizar para sair agora</button>
+    </aside>
+  }
+  @if (isSearching()) {
+    <p class="journey-loading" aria-live="polite">
+      {{ isSlowSearch() ? 'A busca está demorando mais que o habitual. Você pode aguardar ou cancelar sem perder os locais.' : 'Buscando opções de transporte…' }}
+    </p>
+  } @else if (hasSearchError()) {
+    <section class="journey-empty" role="alert">
+      <mat-icon aria-hidden="true">cloud_off</mat-icon>
+      <h2>Não foi possível planejar esta viagem</h2>
+      <p>Ocorreu uma falha na busca. Tente novamente em instantes.</p>
+      <button matButton type="button" (click)="submitRoutes()">Tentar novamente</button>
+    </section>
+  } @else if (plan(); as result) {
+    @if (result.warnings.length > 0) {
+      <aside class="journey-warnings" aria-label="Avisos sobre esta viagem">
+        <mat-icon aria-hidden="true">info</mat-icon>
+        <div>
+          @for (warning of result.warnings; track $index) {
+            <p>{{ warning }}</p>
+          }
+        </div>
+      </aside>
+    }
+
+    @if (result.status === 'UNAVAILABLE') {
+      <section class="journey-empty" role="status">
+        <mat-icon aria-hidden="true">schedule</mat-icon>
+        <h2>O planejador está indisponível</h2>
+        <p>Tente novamente em instantes.</p>
+      </section>
+    } @else if (result.status === 'NO_ROUTES' || orderedItineraries().length === 0) {
+      <section class="journey-empty" role="status">
+        <mat-icon aria-hidden="true">route</mat-icon>
+        <h2>Nenhuma rota encontrada</h2>
+        <p>Experimente outro local, horário ou meio de transporte.</p>
+      </section>
+    } @else {
+      <section class="journey-results">
+        <div class="journey-results__toolbar">
+          <h2 [attr.aria-label]="itineraryCountLabel(orderedItineraries().length)">
+            {{ itineraryCountShortLabel(orderedItineraries().length) }}
+          </h2>
+          <button
+            matButton
+            type="button"
+            class="journey-priority-control"
+            [matMenuTriggerFor]="preferenceMenu"
+            [attr.aria-label]="'Priorizar: ' + preferenceLabel()"
+          >
+            <mat-icon aria-hidden="true">sort</mat-icon>
+            {{ preferenceLabel() }}
+            <mat-icon aria-hidden="true">arrow_drop_down</mat-icon>
+          </button>
+        </div>
+
+        @if (selectedItinerary()) {
+          <button matButton="tonal" type="button" aria-label="Ver instruções da rota selecionada" (click)="showInstructions()">Ver instruções</button>
+        }
+        @if (hasNextDayTimes()) {
+          <p class="journey-day-note">(+1) indica o dia seguinte à saída; (+2), dois dias depois. Horários de São Paulo.</p>
+        }
+        <div class="itinerary-options" role="group" aria-label="Alternativas de rota">
+          @for (itinerary of itineraryOptions(); track itinerary.id) {
+            <button
+              matButton
+              type="button"
+              class="itinerary-option"
+              [class.is-selected]="selectedItineraryId() === itinerary.id"
+              [attr.aria-pressed]="selectedItineraryId() === itinerary.id"
+              [attr.aria-label]="itineraryLabel(itinerary)"
+              (click)="selectItinerary(itinerary)"
+            >
+              <span class="itinerary-option__content">
+                <span class="itinerary-option__times">
+                  {{ formatTime(itinerary.startTime) }} - {{ formatTime(itinerary.endTime) }}
+                </span>
+                <span class="itinerary-option__sequence" aria-hidden="true">
+                  @for (segment of itinerarySequence(itinerary); track $index) {
+                    <span
+                      class="itinerary-option__sequence-segment"
+                      [class.itinerary-option__sequence-segment--long]="segment.label.length > 12"
+                    >
+                      @if ($index > 0) {
+                        <mat-icon class="itinerary-option__sequence-arrow">arrow_forward</mat-icon>
+                      }
+                      @if (segment.kind === 'walk' && segment.label !== 'A pé') {
+                        <mat-icon class="itinerary-option__sequence-walk">directions_walk</mat-icon>
+                      } @else {
+                        <span class="itinerary-option__sequence-label">{{ segment.label }}</span>
+                      }
+                    </span>
+                  }
+                </span>
+                <span class="itinerary-option__facts">
+                  <span>
+                    {{ formatDuration(itinerary.duration) }},
+                    {{ itinerary.transfers }} {{ itinerary.transfers === 1 ? 'baldeação' : 'baldeações' }} e
+                    {{ formatDistance(itinerary.walkingDistance) }} a pé
+                  </span>
+                  @if (itineraryTimeConfidenceLabel(itinerary); as confidence) {
+                    <span class="itinerary-option__estimate">{{ confidence }}</span>
+                  }
+                  @if (itineraryLiveWarning(itinerary); as warning) {
+                    <span class="itinerary-option__warning">{{ warning }}</span>
+                  }
+                </span>
+              </span>
+            </button>
+          }
+        </div>
+
+        @if (selectedItinerary(); as itinerary) {
+          <h2 id="journey-instructions" class="journey-instructions-heading" tabindex="-1">Instruções da rota selecionada</h2>
+          <app-journey-itinerary
+            [itinerary]="itinerary"
+            [departureTime]="requestedDepartureTime() ?? result.generatedAt"
+            [originalItinerary]="selectedOriginalItinerary()"
+            [selectedBusAlternatives]="selectedBusAlternativeIds()"
+            (busAlternativeSelect)="selectBusAlternative($event)"
+          />
+        }
+
+      </section>
+    }
+  }
+
+  <mat-menu #departureMenu="matMenu" aria-label="Horário de saída">
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemradio"
+      [attr.aria-checked]="departureMode() === 'NOW'"
+      (click)="setDepartureToNow()"
+    >
+      @if (departureMode() === 'NOW') {
+        <mat-icon aria-hidden="true">check</mat-icon>
+      }
+      Agora
+    </button>
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemradio"
+      [attr.aria-checked]="departureMode() === 'SCHEDULED'"
+      (click)="setDepartureMode('SCHEDULED')"
+    >
+      @if (departureMode() === 'SCHEDULED') {
+        <mat-icon aria-hidden="true">check</mat-icon>
+      }
+      Escolher horário
+    </button>
+  </mat-menu>
+
+  <mat-menu #preferenceMenu="matMenu" aria-label="Priorizar alternativas">
+    @for (option of preferences; track option.value) {
+      <button
+        mat-menu-item
+        type="button"
+        role="menuitemradio"
+        [attr.aria-checked]="preference() === option.value"
+        (click)="setPreference(option.value)"
+      >
+        @if (preference() === option.value) {
+          <mat-icon aria-hidden="true">check</mat-icon>
+        }
+        {{ option.label }}
+      </button>
+    }
+  </mat-menu>
+</section>

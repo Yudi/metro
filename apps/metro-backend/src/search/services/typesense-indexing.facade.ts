@@ -1,3 +1,4 @@
+import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
 import { Logger } from '@nestjs/common';
 import { Client } from 'typesense';
 import {
@@ -29,7 +30,7 @@ export interface TypesenseIndexingContext {
     baseName: string,
     documents: Array<Record<string, unknown>>,
   ) => Promise<void>;
-  recreateCollection: (name: string, schema: unknown) => Promise<void>;
+  recreateCollection: (name: string, schema: CollectionCreateSchema) => Promise<void>;
   logger: Logger;
 }
 

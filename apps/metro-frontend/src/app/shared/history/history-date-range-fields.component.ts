@@ -1,9 +1,10 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-history-date-range-fields',
   imports: [FormsModule, MatFormFieldModule, MatInputModule],
   template: `
@@ -12,7 +13,7 @@ import { MatInputModule } from '@angular/material/input';
       <input
         matInput
         type="date"
-        [ngModel]="startDate"
+        [ngModel]="startDate()"
         (ngModelChange)="startDateChange.emit($event)"
       />
     </mat-form-field>
@@ -22,7 +23,7 @@ import { MatInputModule } from '@angular/material/input';
       <input
         matInput
         type="date"
-        [ngModel]="endDate"
+        [ngModel]="endDate()"
         (ngModelChange)="endDateChange.emit($event)"
       />
     </mat-form-field>
@@ -36,8 +37,8 @@ import { MatInputModule } from '@angular/material/input';
   ],
 })
 export class HistoryDateRangeFieldsComponent {
-  @Input({ required: true }) startDate!: string;
-  @Input({ required: true }) endDate!: string;
-  @Output() startDateChange = new EventEmitter<string>();
-  @Output() endDateChange = new EventEmitter<string>();
+  readonly startDate = input.required<string>();
+  readonly endDate = input.required<string>();
+  readonly startDateChange = output<string>();
+  readonly endDateChange = output<string>();
 }

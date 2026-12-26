@@ -194,6 +194,9 @@ export class RailIntegrationClientService
       isApiError: response.isApiError,
       trains: (response.trains ?? []).map((train) => ({
         destinationCode: train.destinationCode,
+        ...(train.directionReferenceCode
+          ? { directionReferenceCode: train.directionReferenceCode }
+          : {}),
         destinationName: train.destinationName,
         trainCurrentStationName: train.trainCurrentStationName,
         arrivalTime: train.arrivalTime,

@@ -24,7 +24,7 @@ import { MatListModule } from '@angular/material/list';
 import { BottomToolbarComponent } from '../bottom-toolbar/bottom-toolbar.component';
 import { footerLinks } from '../footer/footer.component';
 import { filter, map } from 'rxjs';
-import { isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser, NgOptimizedImage } from '@angular/common';
 import { MapViewStateStorageService } from '../../../map-main/components/map/map-view-state-storage.service';
 import { CityContextService } from '../../../cities/city-context.service';
 import { MapPanelService } from '../../../map-main/components/map/map-panel/map-panel.service';
@@ -33,6 +33,7 @@ import { getCity } from '@metro/shared/cities';
 @Component({
   selector: 'app-material-toolbar',
   imports: [
+    NgOptimizedImage,
     RouterModule,
     MatToolbarModule,
     MatIconModule,

@@ -85,6 +85,21 @@ describe('MapPanelService', () => {
     expect(service.panel()).toBeNull();
   });
 
+  it('keeps map controls by default and supports a panel-specific opt-out', () => {
+    openPanel();
+    expect(service.panel()?.showPrimaryControls).toBe(true);
+
+    service.openComponent({
+      component: TestPanelContent,
+      data: { label: 'full task panel' },
+      title: 'Full task panel',
+      summary: '',
+      showPrimaryControls: false,
+    });
+
+    expect(service.panel()?.showPrimaryControls).toBe(false);
+  });
+
   it('clear invalidates the generation and completes the current panel', () => {
     const ref = openPanel({ label: 'panel to clear' });
     const generationBeforeClear = service.generation;

@@ -465,6 +465,63 @@ describe('NextTrainCardComponent', () => {
     ).toBeNull();
   });
 
+  it.each([
+    ['2026-10-16T16:52:30', ['16:54', '16:57', '16:59', '17:00', '17:03', '16:52'],
+      ['16:52', '16:54', '16:57', '16:59', '17:00', '17:03']],
+    ['2026-10-16T16:54:30', ['16:54', '16:57', '16:59', '17:00', '17:03', '16:52'],
+      ['16:52', '16:54', '16:57', '16:59', '17:00', '17:03']],
+    ['2026-10-16T23:59:30', ['00:03', '23:58', '00:01'],
+      ['23:58', '00:01', '00:03']],
+    ['2026-10-17T00:01:30', ['00:03', '23:58', '00:01'],
+      ['23:58', '00:01', '00:03']],
+  ])('orders L4 table arrivals chronologically at %s', (now, times, expected) => {
+    jest.useFakeTimers().setSystemTime(new Date(now));
+    try {
+      fixture.componentRef.setInput('displayMode', 'schedule');
+      setSnapshot('L4', 'PIH', {
+        trains: times.map((arrivalTime) => createArrival({
+          destinationCode: 'LUZ',
+          destinationName: 'Luz',
+          arrivalTime,
+          trainPositionStatus: arrivalTime === expected[0] ? 'approaching' : null,
+        })),
+      });
+
+      const table = fixture.nativeElement.querySelector(
+        '.train-schedule-table__next',
+      ).closest('table') as HTMLTableElement;
+      expect(Array.from(table.querySelectorAll('tbody th'), (cell) =>
+        cell.textContent?.trim(),
+      )).toEqual(expected);
+      expect(table.querySelector('tbody tr')?.textContent).toContain('Chegando');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('orders table arrivals by time even when a later train is at the platform', () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-10-16T16:54:30'));
+    try {
+      fixture.componentRef.setInput('displayMode', 'schedule');
+      setSnapshot('L4', 'PIH', {
+        trains: [
+          createArrival({
+            destinationCode: 'LUZ',
+            arrivalTime: '16:57',
+            isAtPlatform: true,
+          }),
+          createArrival({ destinationCode: 'LUZ', arrivalTime: '16:52' }),
+        ],
+      });
+
+      const direction = component.trainsByDirection()[0];
+      expect(direction.nextTrain?.arrivalTime).toBe('16:52');
+      expect(direction.followingTrains[0].arrivalTime).toBe('16:57');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('keeps empty direction tables visible without schedule data', () => {
     fixture.componentRef.setInput('displayMode', 'schedule');
     setSnapshot('L9', 'HBR', { trains: [] });

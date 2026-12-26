@@ -1,27 +1,28 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-history-pagination',
   imports: [MatButtonModule, MatIconModule],
   template: `
-    <nav class="pagination" [attr.aria-label]="ariaLabel">
+    <nav class="pagination" [attr.aria-label]="ariaLabel()">
       <button
         mat-stroked-button
         type="button"
         (click)="previousPage.emit()"
-        [disabled]="currentPage === 1"
+        [disabled]="currentPage() === 1"
       >
         <mat-icon>chevron_left</mat-icon>
         Anterior
       </button>
-      <span>Página {{ currentPage }} de {{ totalPages }}</span>
+      <span>Página {{ currentPage() }} de {{ totalPages() }}</span>
       <button
         mat-stroked-button
         type="button"
         (click)="nextPage.emit()"
-        [disabled]="currentPage === totalPages"
+        [disabled]="currentPage() === totalPages()"
       >
         Próxima
         <mat-icon>chevron_right</mat-icon>
@@ -47,9 +48,9 @@ import { MatIconModule } from '@angular/material/icon';
   ],
 })
 export class HistoryPaginationComponent {
-  @Input({ required: true }) currentPage!: number;
-  @Input({ required: true }) totalPages!: number;
-  @Input() ariaLabel = 'Paginação do histórico';
-  @Output() previousPage = new EventEmitter<void>();
-  @Output() nextPage = new EventEmitter<void>();
+  readonly currentPage = input.required<number>();
+  readonly totalPages = input.required<number>();
+  readonly ariaLabel = input('Paginação do histórico');
+  readonly previousPage = output<void>();
+  readonly nextPage = output<void>();
 }

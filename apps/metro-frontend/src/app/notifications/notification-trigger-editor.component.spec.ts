@@ -169,6 +169,22 @@ describe('NotificationTriggerEditorComponent', () => {
     expect(component.form.controls.targetIds.value).toEqual([]);
   });
 
+  it.each([
+    ['rail_status', true, false],
+    ['bus_notices', true, false],
+    ['rail_headway', false, false],
+    ['rail_arrivals', false, true],
+    ['bus_arrivals', false, true],
+  ] as const)('shows only supported delivery controls for %s', (kind, smart, arrival) => {
+    component.form.controls.kind.setValue(kind);
+    fixture.detectChanges();
+
+    const editor: HTMLElement = fixture.nativeElement;
+    expect(!!editor.querySelector('[formControlName="smart"]')).toBe(smart);
+    expect(!!editor.querySelector('[formControlName="arrivalLeadMinutes"]')).toBe(arrival);
+    expect(editor.querySelector('[formControlName="intervalMinutes"]')).toBeNull();
+  });
+
   it('uses a simple arrival horizon and keeps cadence internal', () => {
     const saved = jest.fn();
     component.saved.subscribe(saved);

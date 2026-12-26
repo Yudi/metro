@@ -11,6 +11,7 @@ type StoryOutputHandler = (event: void) => void;
 type HeaderStoryArgs = Omit<
   MapHeaderComponent,
   | 'searchClick'
+  | 'journeyPlannerClick'
   | 'addressSearchClick'
   | 'userLocationToggle'
   | 'layersClick'
@@ -20,6 +21,7 @@ type HeaderStoryArgs = Omit<
 > & {
   searchValue: string;
   onSearchClick: StoryOutputHandler;
+  onJourneyPlannerClick: StoryOutputHandler;
   onAddressSearchClick: StoryOutputHandler;
   onUserLocationToggle: StoryOutputHandler;
   onLayersClick: StoryOutputHandler;
@@ -35,6 +37,7 @@ function outputArgs() {
     onCenterClick: fn(),
     onClearClick: fn(),
     onFitClick: fn(),
+    onJourneyPlannerClick: fn(),
     onLayersClick: fn(),
     onSearchClick: fn(),
     onUserLocationToggle: fn(),
@@ -55,6 +58,8 @@ const headerTemplate = `
     [searchOpen]="searchOpen"
     [searchError]="searchError"
     (searchClick)="onSearchClick($event)"
+    [routingEnabled]="true"
+    (journeyPlannerClick)="onJourneyPlannerClick($event)"
     (addressSearchClick)="onAddressSearchClick($event)"
     (userLocationToggle)="onUserLocationToggle($event)"
     (layersClick)="onLayersClick($event)"
@@ -78,6 +83,7 @@ const meta: Meta<HeaderStoryArgs> = {
   },
   argTypes: {
     onSearchClick: { action: 'Pesquisar' },
+    onJourneyPlannerClick: { action: 'Planejar rota' },
     onAddressSearchClick: { action: 'Buscar endereço' },
     onUserLocationToggle: { action: 'Minha localização' },
     onLayersClick: { action: 'Camadas' },
@@ -157,12 +163,24 @@ export const Default: Story = {
     await userEvent.click(locationButton);
     expect(args.onUserLocationToggle).toHaveBeenCalledTimes(1);
 
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Planejar rota' }),
+    );
+    expect(args.onJourneyPlannerClick).toHaveBeenCalledTimes(1);
+
     for (const name of ['Camadas', 'Opções']) {
       expect(canvas.getByRole('button', { name })).toBeTruthy();
     }
 
     const menu = await openOptions(canvasElement);
-    const addressSearch = menu.getByRole('menuitem', {
+    const journeyPlanner = menu.getByRole('menuitem', {
+      name: 'Planejar rota',
+    });
+    await userEvent.click(journeyPlanner);
+    expect(args.onJourneyPlannerClick).toHaveBeenCalledTimes(2);
+
+    const reopenedMenu = await openOptions(canvasElement);
+    const addressSearch = reopenedMenu.getByRole('menuitem', {
       name: 'Buscar endereço',
     });
     for (const removedLabel of [
@@ -171,15 +189,15 @@ export const Default: Story = {
       'Paradas próximas',
       'Próximos',
     ]) {
-      expect(menu.queryByText(removedLabel)).toBeNull();
+      expect(reopenedMenu.queryByText(removedLabel)).toBeNull();
     }
 
-    const fitButton = menu.getByRole('menuitem', {
+    const fitButton = reopenedMenu.getByRole('menuitem', {
       name: 'Enquadrar itens visíveis',
     }) as HTMLButtonElement;
     expect(fitButton.disabled).toBe(false);
     expect(
-      menu.queryByRole('menuitem', { name: 'Limpar todas as seleções' }),
+      reopenedMenu.queryByRole('menuitem', { name: 'Limpar todas as seleções' }),
     ).toBeNull();
     await userEvent.click(addressSearch);
     expect(args.onAddressSearchClick).toHaveBeenCalledTimes(1);

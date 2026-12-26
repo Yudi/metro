@@ -1,10 +1,9 @@
-import nx from "@nx/eslint-plugin";
+import angular from "../../../eslint.angular.config.mjs";
 import baseConfig from "../../../eslint.base.config.mjs";
 
 export default [
-  ...nx.configs["flat/angular"],
-  ...nx.configs["flat/angular-template"],
   ...baseConfig,
+  ...angular,
   {
     files: ["**/*.json"],
     rules: {
@@ -39,10 +38,5 @@ export default [
         },
       ],
     },
-  },
-  {
-    files: ["**/*.html"],
-    // Override or add rules here
-    rules: {},
   },
 ];

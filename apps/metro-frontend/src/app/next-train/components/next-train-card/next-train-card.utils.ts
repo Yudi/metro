@@ -45,12 +45,14 @@ function getMinutesUntilArrival(arrivalTime: string): number | null {
   if (hours > 23 || minutes > 59) return null;
 
   const now = new Date();
-  const arrival = new Date(now);
-  arrival.setHours(hours, minutes, 0, 0);
-  if (arrival.getTime() < now.getTime()) {
-    arrival.setDate(arrival.getDate() + 1);
-  }
-  return Math.round((arrival.getTime() - now.getTime()) / 60000);
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const difference = hours * 60 + minutes - currentMinutes;
+
+  // Clock-only live arrivals belong to the nearest half-day. Keep recent
+  // arrivals in the past while ordering correctly across midnight.
+  if (difference < -12 * 60) return difference + 24 * 60;
+  if (difference > 12 * 60) return difference - 24 * 60;
+  return difference;
 }
 
 /** Editorial terminal order. Station positions, including future extensions,

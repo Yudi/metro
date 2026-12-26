@@ -1,4 +1,4 @@
-import { DatePipe, TitleCasePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -6,7 +6,6 @@ import {
   inject,
   input,
   signal,
-  isDevMode,
 } from '@angular/core';
 import {
   MAT_DIALOG_DATA,
@@ -15,11 +14,8 @@ import {
 } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatChipsModule } from '@angular/material/chips';
 import { FavoritesService } from '@metro/shared/api';
 import { BikeStation, BikeVehicleAvailability } from '../map/map.types';
-import { DialogHeaderComponent } from '../../../shared/components/dialog-header/dialog-header.component';
 import {
   closeMapPanelOrDialog,
   MAP_PANEL_REF,
@@ -38,13 +34,9 @@ export interface BikeStationDialogResult {
   selector: 'app-bike-station-dialog',
   imports: [
     DatePipe,
-    TitleCasePipe,
     MatDialogModule,
     MatButtonModule,
     MatIconModule,
-    MatDividerModule,
-    MatChipsModule,
-    DialogHeaderComponent,
   ],
   templateUrl: './bike-station-dialog.component.html',
   styleUrls: ['./bike-station-dialog.component.scss'],
@@ -60,7 +52,6 @@ export class BikeStationDialogComponent {
     { optional: true },
   );
   private readonly dialogData = inject<BikeStationDialogData>(MAT_DIALOG_DATA);
-  public readonly isDevMode = isDevMode();
 
   private readonly favoritesService = inject(FavoritesService);
 
@@ -91,19 +82,29 @@ export class BikeStationDialogComponent {
     this.station().vehicleAvailability.filter((vehicle) => vehicle.count > 0),
   );
 
-  readonly unavailableVehicles = computed(() =>
-    this.station().vehicleAvailability.filter((vehicle) => vehicle.count === 0),
-  );
-
-  readonly hasElectricBikes = computed(
-    () => this.station().hasElectricBikesAvailable,
-  );
-
   readonly detailsLoaded = computed(() => this.station().detailsLoaded);
   readonly detailsError = computed(() => this.station().detailsError ?? false);
-  readonly availabilityUnknown = computed(
-    () => !this.detailsLoaded() && this.station().effectiveCapacity === 0,
+  // Map summaries contain bike counts, but no return availability or operation flags.
+  readonly availabilityUnknown = computed(() => !this.detailsLoaded());
+  readonly pickupSuspended = computed(() =>
+    this.detailsLoaded() && (!this.station().isInstalled || !this.station().isRenting),
   );
+  readonly returnSuspended = computed(() =>
+    this.detailsLoaded() && (!this.station().isInstalled || !this.station().isReturning),
+  );
+  readonly expandedVehicleTypes = signal<ReadonlySet<string>>(new Set());
+
+  togglePricing(vehicleTypeId: string): void {
+    this.expandedVehicleTypes.update((expanded) => {
+      const next = new Set(expanded);
+      if (next.has(vehicleTypeId)) {
+        next.delete(vehicleTypeId);
+      } else {
+        next.add(vehicleTypeId);
+      }
+      return next;
+    });
+  }
 
   updateStation(station: BikeStation): void {
     this.stationSignal.set(station);
@@ -129,39 +130,10 @@ export class BikeStationDialogComponent {
     this.hovered.set(isHovering);
   }
 
-  formatFormFactor(type: string): string {
-    const typeNormalized = type.normalize();
-    switch (typeNormalized) {
-      case 'bike':
-      case 'bicycle':
-        return 'Bicicleta';
-      default:
-        return type;
-    }
-  }
-
-  formatPropulsionType(type: string): string {
-    const typeNormalized = type.normalize();
-    switch (typeNormalized) {
-      case 'human':
-        return 'Propulsão humana';
-      case 'electric_assist':
-        return 'Elétrica';
-      default:
-        return type;
-    }
-  }
-
-  formatVehicleName(name: string): string {
-    const nameNormalized = name.normalize();
-    switch (nameNormalized) {
-      case 'fit':
-        return 'FIT comum';
-      case 'efit':
-        return 'E-FIT';
-      default:
-        return name;
-    }
+  vehicleTypeLabel(vehicle: BikeVehicleAvailability): string {
+    if (this.isElectric(vehicle)) return 'Elétrica';
+    if (vehicle.propulsionType === 'human') return 'Convencional';
+    return 'Bicicleta';
   }
 
   selectStation(): void {

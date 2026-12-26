@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { API_BASE_URL } from '@metro/shared/api';
-import { getRailStationIdentityKey } from '@metro/shared/utils';
+import { getRailStationImageIdentityKey } from '@metro/shared/utils';
 import { take } from 'rxjs';
 import type { StationImage } from '@metro/shared/station-image-contracts';
 import { getImageStopId } from '@metro/shared/station-image-contracts';
@@ -62,8 +62,8 @@ export class StationImagesService {
     lineId?: string | number | null,
   ): StationHeaderImage | undefined {
     const stations = this.manifest()?.stations;
-    const identity = getRailStationIdentityKey(stationName);
-    if (!stations || !Object.prototype.hasOwnProperty.call(stations, identity))
+    const identity = getRailStationImageIdentityKey(stationName, lineId);
+    if (!stations || !identity || !Object.prototype.hasOwnProperty.call(stations, identity))
       return undefined;
     const images = stations[identity];
     const image = selectStationImage(images, lineId);

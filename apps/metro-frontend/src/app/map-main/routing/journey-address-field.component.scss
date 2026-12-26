@@ -1,0 +1,59 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.address-field {
+  width: 100%;
+}
+
+.address-option__title,
+.address-option__description {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.address-option__description {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.75rem;
+}
+
+.address-resolution {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 8px;
+}
+
+.address-resolution__prompt {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.8125rem;
+}
+
+.address-resolution__option {
+  display: grid;
+  width: 100%;
+  min-height: 48px;
+  height: auto;
+  justify-items: start;
+  padding: 8px 12px;
+  text-align: start;
+  white-space: normal;
+
+  .address-option__title,
+  .address-option__description {
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+}
+
+.journey-error {
+  margin: -8px 0 8px;
+  color: var(--mat-sys-error);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}

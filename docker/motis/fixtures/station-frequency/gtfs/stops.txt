@@ -1,0 +1,3 @@
+stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station,platform_code
+RAIL_A,Rail stop A,50.000000,8.000000,0,,
+PLATFORM_B,Passenger Platform B,50.030000,8.000000,0,,

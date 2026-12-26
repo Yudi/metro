@@ -1,0 +1,11 @@
+/input/
+/data/
+/data-physical-duration/
+/data-quality-validated/
+/data-station-access/
+/bin/
+/config.generated.yml
+/config.native.yml
+/config.physical.native.yml
+/state/
+/refresh.config.json

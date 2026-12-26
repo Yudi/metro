@@ -86,6 +86,17 @@ export interface TrainPlatformFeature {
     readonly name: string;
     readonly color: string;
   };
+  /**
+   * Optional routing semantics for reviewed connections. Keep these separate
+   * from the physical feature: stairs, ramps, gates, and future feature types
+   * can all lead to an exit, a transfer, or another part of the platform.
+   * These hints never create pedestrian edges or establish accessibility.
+   */
+  readonly routing?: {
+    readonly purposes: readonly ('exit' | 'transfer' | 'platform-access')[];
+    readonly targetLineCodes?: readonly string[];
+    readonly targetStationCodes?: readonly string[];
+  };
 }
 
 export interface TrainPlatformDirection {

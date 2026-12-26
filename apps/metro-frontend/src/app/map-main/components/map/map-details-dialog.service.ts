@@ -144,7 +144,18 @@ export class MapDetailsDialogService {
         this.mapState
           .bikeStations()
           .find((item) => item.stationId === station.stationId) ?? station;
-      return `${currentStation.numBikesAvailable} bicicletas, ${currentStation.numDocksAvailable} vagas livres`;
+      if (!currentStation.detailsLoaded) {
+        return currentStation.detailsError
+          ? 'Disponibilidade não confirmada'
+          : 'Consultando disponibilidade';
+      }
+      const pickup = currentStation.isInstalled && currentStation.isRenting
+        ? `${currentStation.numBikesAvailable} bicicletas`
+        : 'Retiradas suspensas';
+      const returns = currentStation.isInstalled && currentStation.isReturning
+        ? `${currentStation.numDocksAvailable} vagas livres`
+        : 'Devoluções suspensas';
+      return `${pickup}, ${returns}`;
     });
     const panelRef = this.panelService.openComponent<
       BikeStationDialogData,
@@ -155,6 +166,7 @@ export class MapDetailsDialogService {
       title,
       summary,
       icon: 'pedal_bike',
+      showSummary: false,
     });
     panelRef.setDataUpdater<BikeStationDialogComponent>((component, nextData) =>
       component.updateStation(nextData.station),

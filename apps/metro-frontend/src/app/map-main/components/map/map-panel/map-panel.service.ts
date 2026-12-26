@@ -28,6 +28,7 @@ export interface MapPanelOpenOptions<TData> {
   icon?: string;
   initialSnap?: MapPanelSnap;
   showDismiss?: boolean;
+  showPrimaryControls?: boolean;
 }
 
 export interface MapPanelDescriptor {
@@ -41,6 +42,7 @@ export interface MapPanelDescriptor {
   icon?: string;
   ref: MapPanelRef<unknown, unknown>;
   showDismiss: boolean;
+  showPrimaryControls: boolean;
 }
 
 export interface MapPanelNoticeData {
@@ -90,6 +92,7 @@ export class MapPanelService {
       showSummary: options.showSummary ?? true,
       icon: options.icon,
       showDismiss: options.showDismiss ?? true,
+      showPrimaryControls: options.showPrimaryControls ?? true,
       ref: ref as unknown as MapPanelRef<unknown, unknown>,
     });
     this.snapState.set(options.initialSnap ?? this.defaultSnap());

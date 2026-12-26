@@ -1,5 +1,6 @@
 import {
   HttpClient,
+  HttpContext,
   HttpErrorResponse,
   provideHttpClient,
   withFetch,
@@ -13,6 +14,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   GRAPHQL_QUERY_TIMEOUT_MS,
   graphqlQueryTimeoutInterceptor,
+  USE_SERVER_GRAPHQL_TIMEOUT,
 } from './graphql-query-timeout.interceptor';
 
 describe('graphqlQueryTimeoutInterceptor', () => {
@@ -34,6 +36,16 @@ describe('graphqlQueryTimeoutInterceptor', () => {
 
   afterEach(() => {
     httpTesting.verify();
+  });
+
+  it('leaves the deadline to the server when explicitly requested', () => {
+    http.post('/api/graphql', { query: 'query PlanJourney { __typename }' }, {
+      context: new HttpContext().set(USE_SERVER_GRAPHQL_TIMEOUT, true),
+    }).subscribe();
+
+    const pending = httpTesting.expectOne('/api/graphql');
+    expect(pending.request.timeout).toBeUndefined();
+    pending.flush({ data: { __typename: 'Query' } });
   });
 
   it('sets a backend deadline for named and shorthand GraphQL queries', () => {

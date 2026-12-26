@@ -100,6 +100,17 @@ describe('RailIntegrationClientService', () => {
     service.onModuleDestroy();
   });
 
+  it('preserves generic direction references without converting them into termini', async () => {
+    const service = createServiceWithClient({ fetchNextTrains: unarySuccess({
+      success: true, isApiError: false,
+      trains: [{ destinationCode: 'CJD', directionReferenceCode: 'CJD', arrivalTime: '15:04' }],
+    }) });
+    await expect(service.fetchNextTrains('L9', 'HBR')).resolves.toMatchObject({
+      trains: [{ destinationCode: 'CJD', directionReferenceCode: 'CJD' }],
+    });
+    service.onModuleDestroy();
+  });
+
   it('preserves nullable platform fields across the protobuf boundary', async () => {
     const service = createServiceWithClient({
       fetchNextTrains: unarySuccess({

@@ -32,7 +32,8 @@
         "{workspaceRoot}/.eslintrc.json",
         "{workspaceRoot}/.eslintignore",
         "{workspaceRoot}/eslint.config.mjs",
-        "{workspaceRoot}/tools/eslint-rules/**/*"
+        "{workspaceRoot}/eslint.base.config.mjs",
+        "{workspaceRoot}/eslint.angular.config.mjs"
       ]
     },
     "build-storybook": {
@@ -95,6 +96,7 @@
         "libs/shared/seo/**/*",
         "libs/shared/train-composition/**/*",
         "libs/shared/utils/**/*",
+        "libs/shared/routing-contracts/**/*",
         "private/metro-core-private/jest.config.cts"
       ]
     },

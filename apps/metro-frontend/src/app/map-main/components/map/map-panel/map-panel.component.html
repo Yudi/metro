@@ -201,7 +201,9 @@
     </div>
   </div>
 
-  <div #panelFooter class="map-panel__footer">
-    <ng-content select="[mapPrimaryControls]" />
-  </div>
+  @if (panelService.panel()?.showPrimaryControls !== false) {
+    <div #panelFooter class="map-panel__footer">
+      <ng-content select="[mapPrimaryControls]" />
+    </div>
+  }
 </aside>

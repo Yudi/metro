@@ -45,15 +45,6 @@ export class StationNameService {
       return name;
     }
 
-    switch (name) {
-      case 'PEDRO II':
-        return 'Pedro II';
-      case 'AACD-SERVIDOR':
-        return 'AACD-Servidor';
-      case 'USP LESTE':
-        return 'USP Leste';
-    }
-
     // Prefer the primary name from our static rail station list when an
     // external dataset sends an alias or branded variant.
     const normalized = getCanonicalRailStationName(

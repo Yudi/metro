@@ -1,4 +1,4 @@
-import nx from "@nx/eslint-plugin";
+import angular from "../../../eslint.angular.config.mjs";
 import baseConfig from "../../../eslint.base.config.mjs";
 
 export default [
@@ -20,8 +20,7 @@ export default [
       parser: await import("jsonc-eslint-parser"),
     },
   },
-  ...nx.configs["flat/angular"],
-  ...nx.configs["flat/angular-template"],
+  ...angular,
   {
     files: ["**/*.ts"],
     rules: {
@@ -42,10 +41,5 @@ export default [
         },
       ],
     },
-  },
-  {
-    files: ["**/*.html"],
-    // Override or add rules here
-    rules: {},
   },
 ];

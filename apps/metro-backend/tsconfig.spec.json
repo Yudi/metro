@@ -11,6 +11,11 @@
     "jest.config.ts",
     "src/**/*.test.ts",
     "src/**/*.spec.ts",
-    "src/**/*.d.ts"
+    "src/**/*.d.ts",
+    "../../libs/shared/routing-contracts/src/**/*.ts",
+    "../../libs/shared/train-composition/src/data.ts",
+    "../../libs/shared/train-composition/src/lib/*.ts",
+    "../../libs/shared/train-composition/src/lib/config/**/*.ts",
+    "../../libs/shared/utils/src/**/*.ts"
   ]
 }

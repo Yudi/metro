@@ -15,7 +15,10 @@ export type TrainPositionStatus =
   | null;
 
 export interface RailNextTrainArrival {
+  /** Legacy display destination; not a confirmed terminal when directionReferenceCode is set. */
   destinationCode: string;
+  /** Public station identifying direction only, never proof of the train's final destination. */
+  directionReferenceCode?: string;
   destinationName: string;
   trainCurrentStationName: string;
   arrivalTime: string;

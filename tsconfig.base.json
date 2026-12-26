@@ -15,6 +15,12 @@
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "paths": {
+      "@metro/shared/routing-contracts": [
+        "./libs/shared/routing-contracts/src/index.ts"
+      ],
+      "@metro/shared/train-composition/data": [
+        "./libs/shared/train-composition/src/data.ts"
+      ],
       "@metro/shared/admin-contracts": [
         "./libs/shared/admin-contracts/src/index.ts"
       ],

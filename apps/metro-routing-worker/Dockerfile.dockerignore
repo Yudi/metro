@@ -1,0 +1,16 @@
+.git
+.github
+.nx
+node_modules
+dist
+tmp
+private
+**/.env*
+**/node_modules
+**/dist
+**/generated
+docker/motis/state
+docker/motis/input
+docker/motis/data*
+docker/motis/config.generated.yml
+docker/motis/refresh.config.json

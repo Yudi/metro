@@ -27,6 +27,7 @@ jobs:
           - metro-backend
           - metro-frontend
           - metro-frontend-lite
+          - metro-routing-worker
 
     permissions:
       contents: read

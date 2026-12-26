@@ -39,6 +39,9 @@ import { GeolocationService } from '@metro/shared/geolocation';
 import { ActivatedRoute } from '@angular/router';
 import { UserLocationLayerService } from './user-location-layer.service';
 import { MapRouteStateService } from './map-route-state.service';
+import { JourneyPlannerSessionService } from '../../routing/journey-planner-session.service';
+import { RoutingAvailabilityService } from '../../routing/routing-availability.service';
+import { JourneyRouteLayerService } from '../../routing/journey-route-layer.service';
 
 @Component({
   selector: 'app-map',
@@ -55,6 +58,7 @@ import { MapRouteStateService } from './map-route-state.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapComponent implements OnDestroy {
+  readonly routingEnabled = signal(false);
   readonly cityContext = inject(CityContextService);
 
   private readonly logger = inject(LoggerService);
@@ -83,6 +87,8 @@ export class MapComponent implements OnDestroy {
   private route = inject(ActivatedRoute);
   private railService = inject(RailGraphqlService);
   private routeStateService = inject(MapRouteStateService);
+  private readonly journeySession = inject(JourneyPlannerSessionService);
+  private readonly journeyRouteLayer = inject(JourneyRouteLayerService);
   private readonly destroyRef = inject(DestroyRef);
   private destroyed = false;
 
@@ -113,8 +119,15 @@ export class MapComponent implements OnDestroy {
   readonly isDevMode = isDevMode();
 
   constructor() {
+    this.journeySession.clear();
     this.routeStateService.beginSession();
-    afterNextRender(() => this.initializeMap());
+    const routingAvailability = inject(RoutingAvailabilityService);
+    afterNextRender(() => {
+      this.initializeMap();
+      routingAvailability.fetchEnabled()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((enabled) => this.routingEnabled.set(enabled));
+    });
     this.railService
       .fetchSpecialServices()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -203,6 +216,8 @@ export class MapComponent implements OnDestroy {
     this.searchInteraction.cancelSearch();
     this.interactionService.cancelPendingWork();
     this.mapPanel.clear();
+    this.journeyRouteLayer.clear();
+    this.journeySession.clear();
     this.routeStateService.endSession();
     this.userLocationLayer.stopTracking();
     this.userLocationLayer.removeFromMap();
@@ -214,6 +229,7 @@ export class MapComponent implements OnDestroy {
     const additionalLayers = [
       this.vehicleLayerService.getLayer(),
       this.cptmVehicleLayerService.getLayer(),
+      this.journeyRouteLayer.getLayer(),
     ].filter((layer): layer is NonNullable<typeof layer> => layer !== null && layer !== undefined);
     const options: MapOptions = {
       center: this.cityContext.center(),
@@ -262,6 +278,26 @@ export class MapComponent implements OnDestroy {
 
   openAddressSearch(): void {
     this.interactionService.openAddressSearch();
+  }
+
+  async openJourneyPlanner(): Promise<void> {
+    if (!this.routingEnabled()) return;
+
+    const panelGeneration = this.mapPanel.generation;
+    const { JourneyPlannerComponent } = await import(
+      '../../routing/journey-planner.component'
+    );
+    if (this.destroyed || panelGeneration !== this.mapPanel.generation) return;
+
+    this.mapPanel.openComponent({
+      component: JourneyPlannerComponent,
+      data: undefined,
+      title: 'Planejar rota',
+      summary: '',
+      showSummary: false,
+      showPrimaryControls: false,
+      icon: 'directions',
+    });
   }
 
   addRouteToSelection(routeId: string, shouldDisplaySnackbar: boolean): void {

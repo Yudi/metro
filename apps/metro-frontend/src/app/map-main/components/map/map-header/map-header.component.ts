@@ -56,6 +56,8 @@ export class MapHeaderComponent {
   readonly searchError = input('');
 
   readonly searchClick = output<void>();
+  readonly routingEnabled = input(false);
+  readonly journeyPlannerClick = output<void>();
   readonly addressSearchClick = output<void>();
   readonly userLocationToggle = output<void>();
   readonly layersClick = output<void>();

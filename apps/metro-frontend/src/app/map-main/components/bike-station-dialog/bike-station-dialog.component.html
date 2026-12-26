@@ -1,177 +1,119 @@
-<app-dialog-header
-  icon="pedal_bike"
-  [title]="station().name"
-  [description]="station().address || 'Estação de bicicletas'"
-/>
+@if (!panelRef) {
+  <header class="bike-heading">
+    <div class="bike-heading__title">
+      <h2>{{ station().name }}</h2>
+      @if (station().address) { <p>{{ station().address }}</p> }
+    </div>
+    <div class="bike-heading__actions">
+      <button mat-icon-button type="button" class="favorite-button"
+        [class.favorited]="isFavorite()" [attr.aria-pressed]="isFavorite()"
+        (click)="toggleFavorite()" (mouseenter)="setFavoriteHover(true)" (mouseleave)="setFavoriteHover(false)"
+        [attr.aria-label]="isFavorite() ? 'Remover dos favoritos' : 'Adicionar aos favoritos'">
+        <mat-icon>{{ favoriteIcon() }}</mat-icon>
+      </button>
+      @if (!embedded()) {
+        <button mat-icon-button type="button" aria-label="Fechar detalhes" (click)="close()">
+          <mat-icon>close</mat-icon>
+        </button>
+      }
+    </div>
+  </header>
+}
 
-<mat-dialog-content class="dialog-content">
-  <section class="summary">
-    <div class="summary-item">
-      <span class="value">
-        {{ availabilityUnknown() ? "—" : station().numBikesAvailable }}
-        @if (hasElectricBikes() && station().effectiveCapacity > 0) {
-          <mat-icon
-            class="electric-icon"
-            aria-label="Bicicletas elétricas disponíveis"
-            >bolt</mat-icon
-          >
-        }
-      </span>
-      <span class="label">Bicicletas disponíveis</span>
+<mat-dialog-content class="bike-content">
+  @if (panelRef && station().address) {
+    <p class="station-address"><mat-icon aria-hidden="true">location_on</mat-icon>{{ station().address }}</p>
+  }
+
+  <section class="availability" aria-label="Retirada e devolução de bicicletas" aria-live="polite">
+    <div class="availability-row" [class.unavailable]="pickupSuspended()">
+      <mat-icon aria-hidden="true">pedal_bike</mat-icon>
+      <div class="availability-copy">
+        <h3>Bicicletas</h3>
+        @if (pickupSuspended()) { <span>Retiradas suspensas</span> }
+      </div>
+      <strong class="availability-count">
+        {{ availabilityUnknown() || pickupSuspended() ? '—' : station().numBikesAvailable }}
+      </strong>
     </div>
-    <div class="summary-item">
-      <span class="value">{{
-        availabilityUnknown() ? "—" : station().numDocksAvailable
-      }}</span>
-      <span class="label">Docks livres</span>
+    <div class="availability-row" [class.unavailable]="returnSuspended()">
+      <mat-icon aria-hidden="true">local_parking</mat-icon>
+      <div class="availability-copy">
+        <h3>Vagas para devolver</h3>
+        @if (returnSuspended()) { <span>Devoluções suspensas</span> }
+      </div>
+      <strong class="availability-count">
+        {{ availabilityUnknown() || returnSuspended() ? '—' : station().numDocksAvailable }}
+      </strong>
     </div>
-    <!-- <div class="summary-item">
-      <span class="value">{{ station().effectiveCapacity }}</span>
-      <span class="label">Capacidade total</span>
-    </div> -->
-    @if (detailsLoaded() || station().effectiveCapacity > 0) {
-      <p>Capacidade total: {{ station().effectiveCapacity }}</p>
-    }
-    @if (station().lastReportedIso) {
-      <p class="last-updated">
-        Atualizado às {{ station().lastReportedIso | date: "HH:mm:ss" }}
-      </p>
-    }
   </section>
 
-  <mat-chip-set aria-label="Status da estação" class="status-chips">
-    @if (isDevMode) {
-      <mat-chip color="primary" selected
-        >Debug: {{ station().status }}</mat-chip
-      >
-    }
-    @if (station().isRenting) {
-      <mat-chip color="primary" selected> Alugando </mat-chip>
-    }
-    @if (station().isReturning) {
-      <mat-chip color="primary" selected> Aceitando devoluções </mat-chip>
-    }
-  </mat-chip-set>
-
-  <mat-divider></mat-divider>
-
-  <section class="vehicle-section">
-    <h3>Veículos disponíveis</h3>
+  <div class="update-status" role="status">
     @if (detailsError()) {
-      <p class="empty-state">
-        Não foi possível carregar os detalhes agora. Tente novamente em alguns
-        instantes.
-      </p>
+      <span>{{ detailsLoaded() ? 'Não foi possível atualizar.' : 'Não foi possível consultar. Tente mais tarde.' }}</span>
     } @else if (!detailsLoaded()) {
-      <p class="empty-state">Consultando veículos disponíveis…</p>
-    } @else if (availableVehicles().length === 0) {
-      <p class="empty-state">Nenhuma bicicleta disponível neste momento.</p>
-    } @else {
-      <div class="vehicle-list">
+      <span>Consultando disponibilidade…</span>
+    }
+    @if (detailsLoaded() && station().lastReportedIso) {
+      <span>Atualizado em {{ station().lastReportedIso | date: "dd/MM 'às' HH:mm" }}</span>
+    }
+  </div>
+
+  @if (detailsLoaded() && !pickupSuspended() && availableVehicles().length > 0) {
+    <section class="vehicle-section" aria-label="Bicicletas e tarifas">
         @for (vehicle of availableVehicles(); track vehicle.vehicleTypeId) {
-          <article class="vehicle-card">
-            <header>
-              <div class="vehicle-heading">
-                <h4>{{ formatVehicleName(vehicle.name) }}</h4>
-                <span class="vehicle-meta">
-                  {{ formatFormFactor(vehicle.formFactor) | titlecase }},
-                  {{ formatPropulsionType(vehicle.propulsionType) | titlecase }}
-                </span>
-              </div>
-              <span class="count">
-                @if (isElectric(vehicle)) {
-                  <mat-icon
-                    class="electric-icon"
-                    aria-label="Bicicletas elétricas disponíveis"
-                    >bolt</mat-icon
-                  >
-                }
-                {{ vehicle.count }}
+          <div class="vehicle-panel">
+            <div class="vehicle-row">
+              <span class="vehicle-type">
+                <mat-icon aria-hidden="true">{{ isElectric(vehicle) ? 'electric_bike' : 'pedal_bike' }}</mat-icon>
+                {{ vehicleTypeLabel(vehicle) }}
               </span>
-            </header>
+              <button mat-button type="button" class="vehicle-count"
+                [attr.aria-expanded]="expandedVehicleTypes().has(vehicle.vehicleTypeId)"
+                [attr.aria-controls]="'bike-pricing-' + station().stationId + '-' + vehicle.vehicleTypeId"
+                [attr.aria-label]="vehicleTypeLabel(vehicle) + ', ' + vehicle.count +
+                  (vehicle.count === 1 ? ' disponível. ' : ' disponíveis. ') +
+                  (expandedVehicleTypes().has(vehicle.vehicleTypeId) ? 'Ocultar tarifa' : 'Ver tarifa')"
+                (click)="togglePricing(vehicle.vehicleTypeId)">
+                {{ vehicle.count }} {{ vehicle.count === 1 ? 'disponível' : 'disponíveis' }}
+                <mat-icon iconPositionEnd aria-hidden="true">{{ expandedVehicleTypes().has(vehicle.vehicleTypeId) ? 'expand_less' : 'expand_more' }}</mat-icon>
+              </button>
+            </div>
+            <div class="vehicle-pricing"
+              [id]="'bike-pricing-' + station().stationId + '-' + vehicle.vehicleTypeId"
+              [hidden]="!expandedVehicleTypes().has(vehicle.vehicleTypeId)">
             @if (vehicle.pricingPlan; as plan) {
-              <mat-divider></mat-divider>
-              <div class="pricing">
-                <span class="plan-name">{{ plan.name }}</span>
-                <span class="plan-price"
-                  >{{ plan.initialPriceFormatted }}
-                  @if (plan.activationFee !== null) {
-                    /mês
-                  }
-                </span>
+              <p class="plan-name">{{ plan.name }}</p>
+              <dl class="pricing-details">
+                <div><dt>Valor do plano</dt><dd>{{ plan.initialPriceFormatted }}</dd></div>
                 @if (plan.activationFee !== null) {
-                  <span class="plan-detail"
-                    >Ativação: {{ plan.activationFeeFormatted }}</span
-                  >
+                  <div><dt>Ativação</dt><dd>{{ plan.activationFeeFormatted }}</dd></div>
                 }
                 @if (plan.perMinuteRateFormatted) {
-                  <span class="plan-detail">
-                    Após {{ plan.perMinuteChargingStartsAfterMinutes }} min:
-                    {{ plan.perMinuteRateFormatted }}
-                  </span>
+                  <div>
+                    <dt>{{ plan.perMinuteChargingStartsAfterMinutes === 0 ? 'Desde o início' : 'Após ' + plan.perMinuteChargingStartsAfterMinutes + ' min' }}</dt>
+                    <dd>{{ plan.perMinuteRateFormatted }}</dd>
+                  </div>
                 }
                 @if (plan.maxUsageMinutes) {
-                  <span class="plan-detail"
-                    >Máx: {{ plan.maxUsageMinutes }} min por viagem</span
-                  >
+                  <div><dt>Limite por viagem</dt><dd>{{ plan.maxUsageMinutes }} min</dd></div>
                 }
-              </div>
+              </dl>
+            } @else {
+              <p class="pricing-note">Consulte a tarifa no aplicativo do operador.</p>
             }
-          </article>
+            </div>
+          </div>
         }
-      </div>
-    }
-  </section>
-
-  @if (isDevMode && detailsLoaded() && unavailableVehicles().length > 0) {
-    <section class="vehicle-section muted">
-      <h3>DEBUG: Tipos indisponíveis</h3>
-      <div class="vehicle-list muted">
-        @for (vehicle of unavailableVehicles(); track vehicle.vehicleTypeId) {
-          <article class="vehicle-card">
-            <header>
-              <div class="vehicle-heading">
-                <h4>{{ formatVehicleName(vehicle.name) }}</h4>
-                <span class="vehicle-meta">
-                  {{ formatFormFactor(vehicle.formFactor) | titlecase }},
-                  {{ formatPropulsionType(vehicle.propulsionType) | titlecase }}
-                </span>
-              </div>
-              <span class="count">0</span>
-            </header>
-          </article>
-        }
-      </div>
     </section>
   }
 </mat-dialog-content>
 
-<mat-dialog-actions align="end">
-  <button
-    mat-icon-button
-    class="favorite-button"
-    [class.favorited]="isFavorite()"
-    (click)="toggleFavorite()"
-    (mouseenter)="setFavoriteHover(true)"
-    (mouseleave)="setFavoriteHover(false)"
-    [attr.aria-label]="
-      isFavorite() ? 'Remover dos favoritos' : 'Adicionar aos favoritos'
-    "
-  >
-    <mat-icon>{{ favoriteIcon() }}</mat-icon>
-  </button>
-  @if (!panelRef && !embedded()) {
-    <button mat-button type="button" (click)="close()">Fechar</button>
-  }
-  @if (!embedded()) {
-    <button
-      mat-flat-button
-      color="primary"
-      type="button"
-      (click)="selectStation()"
-    >
-      <mat-icon>push_pin</mat-icon>
-      Fixar estação
+@if (!embedded()) {
+  <mat-dialog-actions class="bike-actions">
+    <button mat-flat-button type="button" (click)="selectStation()">
+      <mat-icon>add_location_alt</mat-icon>
+      Adicionar à seleção
     </button>
-  }
-</mat-dialog-actions>
+  </mat-dialog-actions>
+}

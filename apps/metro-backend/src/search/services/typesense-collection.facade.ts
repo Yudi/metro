@@ -1,3 +1,4 @@
+import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
 import { Logger } from '@nestjs/common';
 import { Client } from 'typesense';
 import {
@@ -15,7 +16,7 @@ export interface TypesenseCollectionContext {
 export class TypesenseCollectionFacade {
   constructor(private readonly context: TypesenseCollectionContext) {}
 
-  async ensureCollectionExists(name: string, schema: unknown): Promise<void> {
+  async ensureCollectionExists(name: string, schema: CollectionCreateSchema): Promise<void> {
     try {
       await this.context.getClient().collections(name).retrieve();
       this.context.logger.debug(
@@ -27,11 +28,10 @@ export class TypesenseCollectionFacade {
       }
 
       try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         await this.context
           .getClient()
           .collections()
-          .create(schema as any);
+          .create(schema);
         this.context.logger.debug(`Created Typesense collection: ${name}`);
       } catch (createError) {
         if (isTypesenseAlreadyExistsError(createError)) {
@@ -49,7 +49,7 @@ export class TypesenseCollectionFacade {
     }
   }
 
-  async recreateCollection(name: string, schema: unknown): Promise<void> {
+  async recreateCollection(name: string, schema: CollectionCreateSchema): Promise<void> {
     try {
       await this.context.getClient().collections(name).delete();
     } catch (error) {

@@ -1,3 +1,5 @@
+import { isAbsolute } from 'node:path';
+
 export interface PublicEnvironment {
   NODE_ENV?: 'development' | 'test' | 'production';
   PORT?: string | number;
@@ -6,6 +8,13 @@ export interface PublicEnvironment {
   TYPESENSE_HOST?: string;
   TYPESENSE_PORT?: string | number;
   TYPESENSE_PROTOCOL?: 'http' | 'https';
+  ROUTING_ENABLED: boolean;
+  MOTIS_URL?: string;
+  MOTIS_REQUEST_TIMEOUT_MS?: number;
+  MOTIS_ESTIMATED_FEED_TAGS?: string;
+  MOTIS_TRANSFER_RULES_PATH?: string;
+  MOTIS_REFRESH_STATUS_DIR?: string;
+  MOTIS_REFRESH_REQUEST_DIR?: string;
   RAIL_INTEGRATION_GRPC_URL?: string;
   ALLOWED_ORIGINS?: string;
   S3_ENDPOINT?: string;
@@ -54,6 +63,46 @@ export function validatePublicEnvironment(
   }
   environment.TYPESENSE_PROTOCOL =
     typesenseProtocol as PublicEnvironment['TYPESENSE_PROTOCOL'];
+
+  const routingEnabled = input['ROUTING_ENABLED'] ?? 'false';
+  if (routingEnabled !== 'true' && routingEnabled !== 'false') {
+    throw new Error('ROUTING_ENABLED must be true or false');
+  }
+  environment.ROUTING_ENABLED = routingEnabled === 'true';
+  if (environment.ROUTING_ENABLED) {
+    environment.MOTIS_URL = validateMotisUrl(
+      optionalString(input['MOTIS_URL']) ?? 'http://127.0.0.1:8080',
+    );
+    const motisTimeout = Number(input['MOTIS_REQUEST_TIMEOUT_MS'] ?? 180_000);
+    if (!Number.isInteger(motisTimeout) || motisTimeout < 1_000 || motisTimeout > 300_000) {
+      throw new Error('MOTIS_REQUEST_TIMEOUT_MS must be an integer between 1000 and 300000');
+    }
+    environment.MOTIS_REQUEST_TIMEOUT_MS = motisTimeout;
+    environment.MOTIS_ESTIMATED_FEED_TAGS = validateMotisFeedTags(
+      optionalString(input['MOTIS_ESTIMATED_FEED_TAGS']) ?? 'sptrans,preferred,artesp',
+    );
+    const transferRulesPath = optionalString(input['MOTIS_TRANSFER_RULES_PATH']);
+    if (
+      transferRulesPath &&
+      (transferRulesPath.length > 1024 || hasWhitespaceOrControl(transferRulesPath))
+    ) {
+      throw new Error('MOTIS_TRANSFER_RULES_PATH must be a local file path');
+    }
+    environment.MOTIS_TRANSFER_RULES_PATH = transferRulesPath;
+
+    const refreshStatus = optionalString(input['MOTIS_REFRESH_STATUS_DIR']);
+    const refreshRequests = optionalString(input['MOTIS_REFRESH_REQUEST_DIR']);
+    if (Boolean(refreshStatus) !== Boolean(refreshRequests)) {
+      throw new Error('Configure MOTIS_REFRESH_STATUS_DIR and MOTIS_REFRESH_REQUEST_DIR together');
+    }
+    for (const path of [refreshStatus, refreshRequests]) {
+      if (path && (!isAbsolute(path) || path.length > 1024 || hasWhitespaceOrControl(path))) {
+        throw new Error('MOTIS_REFRESH directories must be absolute local paths without whitespace');
+      }
+    }
+    environment.MOTIS_REFRESH_STATUS_DIR = refreshStatus;
+    environment.MOTIS_REFRESH_REQUEST_DIR = refreshRequests;
+  }
 
   const grpcTarget = optionalString(input['RAIL_INTEGRATION_GRPC_URL']);
   if (grpcTarget && !/^[A-Za-z0-9._-]+:\d{1,5}$/.test(grpcTarget)) {
@@ -244,4 +293,43 @@ function parseS3Endpoint(value: string): string {
   }
 
   return endpoint.origin;
+}
+
+function validateMotisUrl(value: string): string {
+  let target: URL;
+  try {
+    target = new URL(value);
+  } catch {
+    throw new Error('MOTIS_URL must be a valid internal service URL');
+  }
+
+  if (
+    !['http:', 'https:'].includes(target.protocol) ||
+    target.username ||
+    target.password ||
+    target.search ||
+    target.hash ||
+    (target.pathname !== '' && target.pathname !== '/')
+  ) {
+    throw new Error(
+      'MOTIS_URL must be an HTTP(S) origin without credentials, a path, query, or fragment',
+    );
+  }
+
+  return target.origin;
+}
+
+function validateMotisFeedTags(value: string): string {
+  const tags = Array.from(
+    new Set(value.split(',').map((tag) => tag.trim())),
+  );
+  if (
+    tags.length === 0 ||
+    tags.some((tag) => !/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/.test(tag))
+  ) {
+    throw new Error(
+      'MOTIS_ESTIMATED_FEED_TAGS must be a comma-separated list of case-sensitive dataset tags without underscores',
+    );
+  }
+  return tags.join(',');
 }

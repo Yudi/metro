@@ -4,56 +4,70 @@
 }
 
 .address-field {
-  width: 100%;
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: 12px;
+  color: var(--action);
+  &:focus-within { background: var(--selection); }
+  &:has(input:focus-visible) { outline: 2px solid var(--action); outline-offset: -2px; }
 }
 
-.address-option__title,
-.address-option__description {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
+:host(.journey-addresses__destination) mat-icon {
+  color: light-dark(#d53438, #ff756f);
+  font-variation-settings: 'FILL' 1;
+}
+
+input {
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  height: 48px;
+  border: none;
+  outline: none;
+  font: inherit;
+  background: transparent;
+  color: var(--ink);
   text-overflow: ellipsis;
-  white-space: nowrap;
+  caret-color: var(--action);
+  &::placeholder { color: var(--secondary); }
+}
+
+.address-option__title, .address-option__description {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .address-option__description {
   color: var(--mat-sys-on-surface-variant);
-  font-size: 0.75rem;
+  font-size: .8125rem;
 }
 
-.address-resolution {
-  display: grid;
-  gap: 2px;
-  padding-bottom: 8px;
-}
-
-.address-resolution__prompt {
-  margin: 0;
-  color: var(--mat-sys-on-surface-variant);
-  font-size: 0.8125rem;
+.address-resolution { padding: 6px 10px; }
+.address-resolution__prompt, .journey-error {
+  margin: 0 0 6px;
+  font-size: .875rem;
+  font-weight: 600;
 }
 
 .address-resolution__option {
-  display: grid;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  color: var(--action);
+  font: inherit;
   width: 100%;
   min-height: 48px;
-  height: auto;
-  justify-items: start;
-  padding: 8px 12px;
-  text-align: start;
-  white-space: normal;
-
-  .address-option__title,
-  .address-option__description {
-    overflow-wrap: anywhere;
-    text-overflow: clip;
-    white-space: normal;
-  }
+  padding: 9px 0;
+  text-align: left;
+  cursor: pointer;
+  &:hover { background: var(--selection); }
 }
 
 .journey-error {
-  margin: -8px 0 8px;
+  padding: 0 10px;
   color: var(--mat-sys-error);
-  font-size: 0.75rem;
-  line-height: 1.4;
 }

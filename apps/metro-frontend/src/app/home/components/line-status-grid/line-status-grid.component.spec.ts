@@ -234,8 +234,22 @@ describe('LineStatusGridComponent', () => {
     });
   });
 
-  it('opens the Expresso Aeroporto dialog with concise interval text', () => {
-    component.specialLineClick(createSpecialLine({ code: 'EA' }));
+  it('shows the next departure and opens the timetable for normal Expresso Aeroporto service', () => {
+    status.specialLines = [
+      createSpecialLine({
+        nextDepartures: [{ label: 'Próxima partida', time: '08:00' }],
+      }),
+    ];
+    component.retryFetch();
+    fixture.detectChanges();
+
+    const grid = fixture.nativeElement as HTMLElement;
+    const card = grid.querySelector<HTMLElement>('.special-line');
+    expect(card?.querySelector('.status-badge')).toBeNull();
+    expect(card?.querySelector('.schedule-row')?.textContent).toContain(
+      '08:00',
+    );
+    card?.click();
 
     expect(dialogOpen).toHaveBeenCalledWith(LineDescriptionDialogComponent, {
       data: expect.objectContaining({
@@ -243,6 +257,10 @@ describe('LineStatusGridComponent', () => {
         description: expect.stringContaining(
           'De segunda a sábado, partidas a cada 60 minutos',
         ),
+        issues: [],
+        details: [
+          'As partidas seguem o horário programado e podem variar conforme condições operacionais.',
+        ],
       }),
     });
   });

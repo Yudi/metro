@@ -338,3 +338,16 @@
 }
 
 @include cdk.a11y-visually-hidden();
+
+.map-panel:has(app-journey-planner) {
+  border-radius: 24px;
+  .map-panel__title-block { padding-bottom: 2px; }
+  &:has(.instructions-bar) .map-panel__title-block { position: static; }
+
+  &[data-snap="compact"] {
+    .map-panel__content { visibility: hidden; }
+    .map-panel__title-row h2 { font-size: 1.125rem; }
+  }
+
+  .map-panel__grabber { background: var(--mat-sys-outline); }
+}

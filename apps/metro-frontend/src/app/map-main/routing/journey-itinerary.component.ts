@@ -7,7 +7,8 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { normalizeHexColor, getContrastColor, STATUS_CODE_TO_LABEL } from '@metro/shared/utils';
+import { journeyBadgeColor, journeyTextColor } from './journey-colors';
+import { STATUS_CODE_TO_LABEL } from '@metro/shared/utils';
 import type {
   RoutingItinerary,
   RoutingLeg,
@@ -101,18 +102,11 @@ export class JourneyItineraryComponent {
 
   iconForLeg(leg: RoutingLeg): string {
     if (leg.mode === 'WALK') return 'directions_walk';
-    return leg.mode === 'BUS' ? 'directions_bus' : 'train';
+    return leg.mode === 'BUS' ? 'directions_bus' : 'subway';
   }
 
-  routeBadgeColor(leg: RoutingLeg): string {
-    return normalizeHexColor(leg.routeColor, '5f6368');
-  }
-
-  routeBadgeTextColor(leg: RoutingLeg): string {
-    return leg.routeTextColor
-      ? normalizeHexColor(leg.routeTextColor, 'ffffff')
-      : getContrastColor(this.routeBadgeColor(leg));
-  }
+  readonly routeBadgeColor = journeyBadgeColor;
+  readonly routeBadgeTextColor = journeyTextColor;
 
   placeDescription(place: RoutingPlace): string {
     const details = [

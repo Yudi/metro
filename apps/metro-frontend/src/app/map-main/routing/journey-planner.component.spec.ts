@@ -539,6 +539,8 @@ describe('JourneyPlannerComponent', () => {
     );
     expect(directLine?.querySelector('.itinerary-option__sequence')?.textContent)
       .toContain('L3');
+    expect(directLine?.querySelector<HTMLElement>('.line-badge')?.style.backgroundColor)
+      .toBe('rgb(219, 25, 56)');
     expect(directLine?.querySelectorAll('.itinerary-option__sequence-arrow'))
       .toHaveLength(0);
     expect(directLine?.getAttribute('aria-label')).toContain('14:00 a 14:28');
@@ -582,6 +584,10 @@ describe('JourneyPlannerComponent', () => {
       Array.from(fourBuses?.querySelectorAll('.itinerary-option__sequence-label') ?? [])
         .map((label) => label.textContent?.trim()),
     ).toEqual(['701U-10', '875A-10', '2033-10', '607A-10']);
+    const busBadges = fourBuses?.querySelectorAll<HTMLElement>('.line-badge') ?? [];
+    expect(Array.from(busBadges, (badge) => badge.style.backgroundColor)).toEqual([
+      'rgb(0, 47, 108)', 'rgb(0, 119, 170)', 'rgb(0, 47, 108)', 'rgb(0, 119, 170)',
+    ]);
     const fourBusSegments = Array.from(
       fourBuses?.querySelectorAll('.itinerary-option__sequence-segment') ?? [],
     );
@@ -946,6 +952,44 @@ describe('JourneyPlannerComponent', () => {
     expect(component.addressResolutionAnnouncement()).toBe('');
   });
 
+  it('opens only the chosen directions and returns to the same route and bus service', async () => {
+    document.body.appendChild(fixture.nativeElement);
+    const planner = fixture.componentInstance;
+    plan.mockReturnValue(of(JOURNEY_STORY_PLAN));
+    planner.originControl.setValue(JOURNEY_STORY_ORIGIN);
+    planner.destinationControl.setValue(JOURNEY_STORY_DESTINATION);
+    planner.submitRoutes();
+    fixture.detectChanges();
+
+    const host: HTMLElement = fixture.nativeElement;
+    const options = host.querySelectorAll<HTMLButtonElement>('.itinerary-option');
+    expect(host.querySelector('app-journey-itinerary')).toBeNull();
+    options[1].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(host.querySelector('#journey-instructions'));
+    expect(options[1].closest('[hidden]')).not.toBeNull();
+    expect(planner.selectedItinerary()?.id).toBe(JOURNEY_STORY_PLAN.itineraries[1].id);
+    host.querySelector<HTMLButtonElement>('.back-routes')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(options[1]);
+    expect(options[1].closest('[hidden]')).toBeNull();
+
+    options[0].click();
+    fixture.detectChanges();
+    host.querySelectorAll<HTMLButtonElement>('.journey-bus-alternatives button')[1].click();
+    fixture.detectChanges();
+    host.querySelector<HTMLButtonElement>('.back-routes')?.click();
+    fixture.detectChanges();
+    expect(options[0].textContent).toContain('776M-10');
+    options[0].click();
+    fixture.detectChanges();
+    expect(host.querySelector('.journey-bus-alternatives [aria-pressed="true"]')?.textContent)
+      .toContain('776M-10');
+    expect(plan).toHaveBeenCalledTimes(1);
+  });
+
   it('switches a bus alternative inside the selected leg and keeps its shared path', () => {
     const servedPlan = JSON.parse(JSON.stringify(JOURNEY_STORY_PLAN)) as RoutingPlan;
     const bus = servedPlan.itineraries[0].legs.find((leg) => leg.mode === 'BUS');
@@ -969,6 +1013,8 @@ describe('JourneyPlannerComponent', () => {
     if (!originalLeg?.busAlternatives?.[0]) {
       throw new Error('Story bus alternative is missing');
     }
+    fixture.nativeElement.querySelector('.itinerary-option').click();
+    fixture.detectChanges();
     const choices = fixture.nativeElement.querySelectorAll(
       '.journey-bus-alternatives__options button',
     ) as NodeListOf<HTMLButtonElement>;
@@ -980,7 +1026,7 @@ describe('JourneyPlannerComponent', () => {
     const selectedLeg = component.selectedItinerary()?.legs.find(
       (leg) => leg.id === originalLeg.id,
     );
-    expect(selectedLeg?.routeShortName).toBe('875B-10');
+    expect(selectedLeg?.routeShortName).toBe('776M-10');
     expect(selectedLeg?.startTime).toBe(originalLeg.busAlternatives[0].startTime);
     expect(selectedLeg?.geometry).toEqual(originalLeg.geometry);
     expect(selectedLeg?.tripTo).toBeUndefined();
@@ -990,9 +1036,9 @@ describe('JourneyPlannerComponent', () => {
       'Ônibus 875A-10, 14:04 a 14:32',
     );
     expect(choices[0].getAttribute('aria-pressed')).toBe('false');
-    expect(choices[1].textContent).toContain('875B-10');
+    expect(choices[1].textContent).toContain('776M-10');
     expect(choices[1].getAttribute('aria-label')).toBe(
-      'Ônibus 875B-10, 14:03 a 14:31',
+      'Ônibus 776M-10, 14:03 a 14:31',
     );
     expect(choices[1].getAttribute('aria-pressed')).toBe('true');
 
@@ -1079,6 +1125,8 @@ describe('JourneyPlannerComponent', () => {
     expect(rankedIds).toEqual(['story:direct-primary', 'story:direct-backup']);
     expect(selectedPrimary).toBe(primaryItinerary);
 
+    fixture.nativeElement.querySelector('.itinerary-option').click();
+    fixture.detectChanges();
     const alternativeButtons = fixture.nativeElement.querySelectorAll(
       '.journey-bus-alternatives__options button',
     ) as NodeListOf<HTMLButtonElement>;
@@ -1093,12 +1141,12 @@ describe('JourneyPlannerComponent', () => {
     expect(selected?.startTime).toBe(alternative.startTime);
     expect(selected?.endTime).toBe(alternative.endTime);
     expect(selected?.duration).toBe(alternative.duration);
-    expect(routeOptions[0].textContent).toContain('875B-10');
+    expect(routeOptions[0].textContent).toContain('776M-10');
     expect(routeOptions[0].textContent).toContain('14:13 - 14:47');
     expect(routeOptions[0].textContent).toContain('34 min');
     expect(routeOptions[0].textContent).toContain('Horário estimado');
     expect(routeOptions[0].getAttribute('aria-label')).toContain(
-      'linha 875B-10; 14:13 a 14:47, 34 min',
+      'linha 776M-10; 14:13 a 14:47, 34 min',
     );
     expect(component.orderedItineraries().map((itinerary) => itinerary.id))
       .toEqual(rankedIds);
@@ -1144,6 +1192,8 @@ describe('JourneyPlannerComponent', () => {
     const firstLeg = itinerary.legs[0];
     const lastLeg = itinerary.legs[itinerary.legs.length - 1];
     if (!firstLeg || !lastLeg) throw new Error('Story itinerary needs outer walk legs');
+    fixture.nativeElement.querySelector('.itinerary-option').click();
+    fixture.detectChanges();
     const alternativeButton = fixture.nativeElement.querySelectorAll(
       '.journey-bus-alternatives__options button',
     )[1] as HTMLButtonElement;
@@ -1159,11 +1209,11 @@ describe('JourneyPlannerComponent', () => {
     expect(selected?.duration).toBe(
       (Date.parse(lastLeg.endTime) - Date.parse(firstLeg.startTime)) / 1000,
     );
-    expect(routeOption.textContent).toContain('875B-10');
+    expect(routeOption.textContent).toContain('776M-10');
     expect(routeOption.textContent).toContain('14:00 - 15:04');
     expect(routeOption.textContent).toContain('Horário estimado');
     expect(routeOption.getAttribute('aria-label')).toContain(
-      'linha 875B-10',
+      'linha 776M-10',
     );
     expect(routeOption.getAttribute('aria-label')).toContain('14:00 a 15:04');
   });

@@ -1,7 +1,8 @@
 <section class="journey-itinerary" aria-label="Instruções da viagem">
   <ol class="journey-legs">
     @for (leg of itinerary().legs; track leg.id) {
-      <li class="journey-leg" [class.journey-leg--walk]="leg.mode === 'WALK'">
+      <li class="journey-leg" [class.journey-leg--walk]="leg.mode === 'WALK'"
+        [style.--line]="routeBadgeColor(leg)" [style.--on-line]="routeBadgeTextColor(leg)">
         <div class="journey-leg__marker" aria-hidden="true">
           <mat-icon>{{ iconForLeg(leg) }}</mat-icon>
         </div>
@@ -10,13 +11,7 @@
             <span class="journey-leg__times">
               {{ formatTime(leg.startTime) }} - {{ formatTime(leg.endTime) }}
             </span>
-            @if (leg.mode !== 'WALK' && leg.routeShortName) {
-              <span
-                class="route-badge"
-                [style.backgroundColor]="routeBadgeColor(leg)"
-                [style.color]="routeBadgeTextColor(leg)"
-              >{{ leg.routeShortName }}</span>
-            }
+            <span>{{ formatDuration(leg.duration) }}</span>
           </div>
           <h3>{{ modeLabel(leg) }}</h3>
           @if (leg.headsign) {
@@ -37,13 +32,10 @@
             <p class="journey-leg__platform">{{ leg.mode === 'WALK' ? 'Destino' : 'Desembarque' }}: {{ toDescription }}</p>
           }
           <div class="journey-leg__metadata">
-            <span>{{ dataLabel(leg) }}</span>
-            <span>
-              @if (leg.distance !== undefined) {
-                {{ formatDistance(leg.distance) }} em
-              }
-              {{ formatDuration(leg.duration) }}
-            </span>
+            @if (leg.distance !== undefined) {
+              <span>{{ formatDistance(leg.distance) }} · </span>
+            }
+            {{ dataLabel(leg) }}
           </div>
 
           @if (leg.liveInfo; as live) {
@@ -58,7 +50,7 @@
           @if (leg.mode === 'BUS' && leg.busAlternatives?.length) {
             @let primaryLeg = originalLeg(leg);
             <details class="journey-bus-alternatives">
-              <summary>Serviços de ônibus neste trecho ({{ 1 + (leg.busAlternatives?.length ?? 0) }})</summary>
+              <summary>Serviços de ônibus ({{ 1 + leg.busAlternatives.length }})</summary>
               <div class="journey-bus-alternatives__options" role="group" aria-label="Opções de ônibus neste trecho">
                 <button
                   matButton
@@ -68,7 +60,7 @@
                   [attr.aria-label]="busAlternativeLabel(primaryLeg.routeShortName, primaryLeg.startTime, primaryLeg.endTime)"
                   (click)="selectBusAlternative(leg.id, null)"
                 >
-                  <span>{{ primaryLeg.routeShortName ?? 'Ônibus' }}</span>
+                  <span class="bus-line" [style.backgroundColor]="routeBadgeColor(primaryLeg)" [style.color]="routeBadgeTextColor(primaryLeg)">{{ primaryLeg.routeShortName ?? 'Ônibus' }}</span>
                   <span class="journey-bus-alternatives__time">
                     {{ formatTime(primaryLeg.startTime) }}-{{ formatTime(primaryLeg.endTime) }}
                   </span>
@@ -82,7 +74,7 @@
                     [attr.aria-label]="busAlternativeLabel(alternative.routeShortName, alternative.startTime, alternative.endTime)"
                     (click)="selectBusAlternative(leg.id, alternative.id)"
                   >
-                    <span>{{ alternative.routeShortName ?? 'Ônibus' }}</span>
+                    <span class="bus-line" [style.backgroundColor]="routeBadgeColor(alternative)" [style.color]="routeBadgeTextColor(alternative)">{{ alternative.routeShortName ?? 'Ônibus' }}</span>
                     <span class="journey-bus-alternatives__time">
                       {{ formatTime(alternative.startTime) }}-{{ formatTime(alternative.endTime) }}
                     </span>
@@ -97,7 +89,7 @@
             @if (steps.length > 0) {
               <details class="walk-instructions" [open]="steps.length <= 5">
                 <summary>
-                  Orientações a pé ({{ steps.length }}
+                  A pé ({{ steps.length }}
                   {{ steps.length === 1 ? 'trecho' : 'trechos' }})
                 </summary>
                 <ol class="walk-steps" aria-label="Instruções a pé">

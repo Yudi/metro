@@ -1,18 +1,33 @@
 <section class="journey-planner">
   <p class="cdk-visually-hidden" role="status" aria-atomic="true">{{ addressResolutionAnnouncement() }}</p>
   <p class="cdk-visually-hidden" role="status" aria-atomic="true">{{ resultAnnouncement() }}</p>
-  @if (showTripSummary()) {
+  @if (viewingInstructions()) {
+    <header class="instructions-bar">
+      <button type="button" class="back-routes" (click)="backToRoutes()">
+        <mat-icon>chevron_left</mat-icon>Rotas
+      </button>
+      <h2 id="journey-instructions" tabindex="-1">Instruções</h2>
+    </header>
+  } @else if (showTripSummary()) {
     <section class="journey-summary" aria-label="Viagem planejada">
-      <p><strong>{{ locationLabel(originControl.value) }}</strong> → <strong>{{ locationLabel(destinationControl.value) }}</strong></p>
-      <p>{{ departureMode() === 'NOW' && requestedDepartureTime() ? 'Busca para saída em ' + formatRequestedDeparture() : departureLabel() }}</p>
-      <div class="journey-summary__actions">
-        <button matButton type="button" aria-label="Editar viagem" (click)="editJourney()"><mat-icon aria-hidden="true">edit</mat-icon>Editar</button>
-        <button matButton type="button" aria-label="Atualizar rotas" [disabled]="isSubmitting()" (click)="submitRoutes()">Atualizar</button>
-        <button matButton type="button" (click)="clearJourney()">Limpar</button>
+      <button type="button" class="edit-trip" aria-label="Editar viagem"
+        [attr.aria-description]="'De ' + locationLabel(originControl.value) + ' para ' + locationLabel(destinationControl.value)"
+        (click)="editJourney()">
+        <span><mat-icon>trip_origin</mat-icon>{{ locationLabel(originControl.value) }}</span>
+        <span><mat-icon>place</mat-icon>{{ locationLabel(destinationControl.value) }}</span>
+        <mat-icon>edit</mat-icon>
+      </button>
+      <div class="departure-summary">
+        <span>Saída em {{ formatRequestedDeparture() }}</span>
+        @if (!isPlanStale()) {
+          <button type="button" aria-label="Atualizar rotas" (click)="submitRoutes()">
+            <mat-icon>refresh</mat-icon>Atualizar
+          </button>
+        }
       </div>
     </section>
   }
-  <form [hidden]="showTripSummary()" class="journey-form" (submit)="$event.preventDefault(); submitRoutes()">
+  <form [hidden]="showTripSummary()" class="journey-form" (focusin)="expandForInput($event)" (submit)="$event.preventDefault(); submitRoutes()">
     <div class="journey-addresses">
       <app-journey-address-field
         #originField
@@ -24,7 +39,6 @@
         (locationChange)="setOriginSelection($event)"
       />
       <button
-        matIconButton
         type="button"
         class="current-location-button"
         aria-label="Usar minha localização como ponto de partida"
@@ -48,7 +62,6 @@
         (locationChange)="setDestinationSelection($event)"
       />
       <button
-        matIconButton
         type="button"
         class="swap-button"
         aria-label="Inverter origem e destino"
@@ -65,33 +78,31 @@
 
     <div class="journey-options">
       <fieldset class="mode-selector" aria-label="Meios de transporte">
-        <legend>Meios</legend>
         <div class="mode-selector__options">
           <button
-            matButton
             type="button"
             [class.is-selected]="modes().includes('BUS')"
             [attr.aria-pressed]="modes().includes('BUS')"
             (click)="toggleMode('BUS')"
           >
             <mat-icon aria-hidden="true">directions_bus</mat-icon>
+            <mat-icon class="mode-check" aria-hidden="true">{{ modes().includes('BUS') ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
             Ônibus
           </button>
           <button
-            matButton
             type="button"
             [class.is-selected]="modes().includes('RAIL')"
             [attr.aria-pressed]="modes().includes('RAIL')"
             (click)="toggleMode('RAIL')"
           >
-            <mat-icon aria-hidden="true">train</mat-icon>
+            <mat-icon aria-hidden="true">subway</mat-icon>
+            <mat-icon class="mode-check" aria-hidden="true">{{ modes().includes('RAIL') ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
             Trem e metrô
           </button>
         </div>
       </fieldset>
 
       <button
-        matButton
         type="button"
         class="departure-menu-button"
         [matMenuTriggerFor]="departureMenu"
@@ -99,7 +110,7 @@
       >
         <mat-icon aria-hidden="true">schedule</mat-icon>
         {{ departureLabel() }}
-        <mat-icon aria-hidden="true">arrow_drop_down</mat-icon>
+        <mat-icon aria-hidden="true">expand_more</mat-icon>
       </button>
     </div>
 
@@ -108,22 +119,20 @@
     }
 
     @if (departureMode() === 'SCHEDULED') {
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="departure-field">
-        <mat-label>Data e horário em São Paulo</mat-label>
+      <label class="departure-field">
+        Data e horário em São Paulo
         <input
-          matInput
           type="datetime-local"
           [formControl]="departureControl"
           [attr.aria-invalid]="departureError() ? 'true' : null"
         />
-      </mat-form-field>
+      </label>
       @if (departureError(); as error) {
         <p class="journey-error" role="alert">{{ error }}</p>
       }
     }
 
     <button
-      matButton="filled"
       type="submit"
       class="plan-button"
       [disabled]="isSubmitting()"
@@ -135,36 +144,40 @@
           <span>{{ isResolvingAddresses() ? 'Localizando endereços…' : 'Buscando rotas…' }}</span>
         } @else {
           <mat-icon aria-hidden="true">directions</mat-icon>
-          <span>{{ hasSearched() ? 'Atualizar rotas' : 'Buscar rotas' }}</span>
+          <span>{{ hasSearchError() ? 'Tentar novamente' : hasSearched() ? 'Atualizar rotas' : 'Buscar rotas' }}</span>
         }
       </span>
     </button>
     @if (isSubmitting()) {
-      <button matButton type="button" (click)="cancelSearch()">Cancelar busca</button>
+      <button type="button" (click)="cancelSearch()">Cancelar busca</button>
     } @else if (hasSearched()) {
-      <button matButton type="button" (click)="clearJourney()">Limpar viagem</button>
+      <div class="edit-actions">
+        @if (selectedItinerary()) {
+          <button type="button" (click)="backToRoutes()">Voltar às rotas</button>
+        }
+        <button type="button" (click)="clearJourney()">Limpar viagem</button>
+      </div>
     }
   </form>
 
-  @if (isPlanStale() && !isSubmitting()) {
+  @if (isPlanStale() && !isSubmitting() && !isEditing()) {
     <aside class="journey-stale" aria-label="Horários desatualizados">
-      <p>Os horários desta busca passaram. As rotas abaixo são da busca anterior.</p>
-      <button matButton="filled" type="button" (click)="submitRoutes()">Atualizar para sair agora</button>
+      <p>O horário de saída já passou. Confira as novas opções antes de sair.</p>
+      <button type="button" (click)="submitRoutes()">Atualizar para sair agora</button>
     </aside>
   }
-  @if (isSearching()) {
+  @if (isSlowSearch()) {
     <p class="journey-loading" aria-live="polite">
-      {{ isSlowSearch() ? 'A busca está demorando mais que o habitual. Você pode aguardar ou cancelar sem perder os locais.' : 'Buscando opções de transporte…' }}
+      A busca está demorando mais que o habitual. Você pode cancelar sem perder os locais.
     </p>
   } @else if (hasSearchError()) {
     <section class="journey-empty" role="alert">
       <mat-icon aria-hidden="true">cloud_off</mat-icon>
       <h2>Não foi possível planejar esta viagem</h2>
       <p>Ocorreu uma falha na busca. Tente novamente em instantes.</p>
-      <button matButton type="button" (click)="submitRoutes()">Tentar novamente</button>
     </section>
   } @else if (plan(); as result) {
-    @if (result.warnings.length > 0) {
+    @if (result.warnings.length > 0 && (!isEditing() || !selectedItinerary())) {
       <aside class="journey-warnings" aria-label="Avisos sobre esta viagem">
         <mat-icon aria-hidden="true">info</mat-icon>
         <div>
@@ -187,83 +200,90 @@
         <h2>Nenhuma rota encontrada</h2>
         <p>Experimente outro local, horário ou meio de transporte.</p>
       </section>
-    } @else {
+    } @else if (!isEditing()) {
       <section class="journey-results">
-        <div class="journey-results__toolbar">
-          <h2 [attr.aria-label]="itineraryCountLabel(orderedItineraries().length)">
-            {{ itineraryCountShortLabel(orderedItineraries().length) }}
-          </h2>
-          <button
-            matButton
-            type="button"
-            class="journey-priority-control"
-            [matMenuTriggerFor]="preferenceMenu"
-            [attr.aria-label]="'Priorizar: ' + preferenceLabel()"
-          >
-            <mat-icon aria-hidden="true">sort</mat-icon>
-            {{ preferenceLabel() }}
-            <mat-icon aria-hidden="true">arrow_drop_down</mat-icon>
-          </button>
-        </div>
-
-        @if (selectedItinerary()) {
-          <button matButton="tonal" type="button" aria-label="Ver instruções da rota selecionada" (click)="showInstructions()">Ver instruções</button>
-        }
         @if (hasNextDayTimes()) {
-          <p class="journey-day-note">(+1) indica o dia seguinte à saída; (+2), dois dias depois. Horários de São Paulo.</p>
+          <p class="journey-day-note">(+1) indica o dia seguinte à saída e (+2), dois dias depois. Horários de São Paulo.</p>
         }
-        <div class="itinerary-options" role="group" aria-label="Alternativas de rota">
-          @for (itinerary of itineraryOptions(); track itinerary.id) {
+        <div [hidden]="viewingInstructions()">
+          <div class="journey-results__toolbar">
+            <h2 [attr.aria-label]="itineraryCountLabel(orderedItineraries().length)">
+              {{ itineraryCountShortLabel(orderedItineraries().length) }}
+            </h2>
             <button
-              matButton
               type="button"
-              class="itinerary-option"
-              [class.is-selected]="selectedItineraryId() === itinerary.id"
-              [attr.aria-pressed]="selectedItineraryId() === itinerary.id"
-              [attr.aria-label]="itineraryLabel(itinerary)"
-              (click)="selectItinerary(itinerary)"
+              class="journey-priority-control"
+              [matMenuTriggerFor]="preferenceMenu"
+              [attr.aria-label]="'Priorizar: ' + preferenceLabel()"
             >
-              <span class="itinerary-option__content">
-                <span class="itinerary-option__times">
-                  {{ formatTime(itinerary.startTime) }} - {{ formatTime(itinerary.endTime) }}
-                </span>
-                <span class="itinerary-option__sequence" aria-hidden="true">
-                  @for (segment of itinerarySequence(itinerary); track $index) {
-                    <span
-                      class="itinerary-option__sequence-segment"
-                      [class.itinerary-option__sequence-segment--long]="segment.label.length > 12"
-                    >
-                      @if ($index > 0) {
-                        <mat-icon class="itinerary-option__sequence-arrow">arrow_forward</mat-icon>
-                      }
-                      @if (segment.kind === 'walk' && segment.label !== 'A pé') {
-                        <mat-icon class="itinerary-option__sequence-walk">directions_walk</mat-icon>
-                      } @else {
-                        <span class="itinerary-option__sequence-label">{{ segment.label }}</span>
-                      }
-                    </span>
-                  }
-                </span>
-                <span class="itinerary-option__facts">
-                  <span>
-                    {{ formatDuration(itinerary.duration) }},
-                    {{ itinerary.transfers }} {{ itinerary.transfers === 1 ? 'baldeação' : 'baldeações' }} e
-                    {{ formatDistance(itinerary.walkingDistance) }} a pé
-                  </span>
-                  @if (itineraryTimeConfidenceLabel(itinerary); as confidence) {
-                    <span class="itinerary-option__estimate">{{ confidence }}</span>
-                  }
-                  @if (itineraryLiveWarning(itinerary); as warning) {
-                    <span class="itinerary-option__warning">{{ warning }}</span>
-                  }
-                </span>
-              </span>
+              {{ preferenceLabel() }}
+              <mat-icon aria-hidden="true">expand_more</mat-icon>
             </button>
-          }
-        </div>
+          </div>
 
-        @if (selectedItinerary(); as itinerary) {
-          <h2 id="journey-instructions" class="journey-instructions-heading" tabindex="-1">Instruções da rota selecionada</h2>
+          <div class="itinerary-options" role="group" aria-label="Alternativas de rota">
+            @for (itinerary of itineraryOptions(); track itinerary.id) {
+              <button
+                type="button"
+                class="itinerary-option"
+                [class.is-selected]="selectedItineraryId() === itinerary.id"
+                [attr.aria-pressed]="selectedItineraryId() === itinerary.id"
+                [attr.aria-label]="itineraryLabel(itinerary)"
+                (click)="showInstructions(itinerary)"
+                aria-description="Abrir instruções"
+              >
+                @let sequence = itinerarySequence(itinerary);
+                <span class="itinerary-option__content">
+                  <span class="route-timing">
+                    <strong>{{ formatDuration(itinerary.duration) }}</strong>
+                    <span class="itinerary-option__times">
+                      {{ formatTime(itinerary.startTime) }} - {{ formatTime(itinerary.endTime) }}
+                    </span>
+                    <mat-icon>chevron_right</mat-icon>
+                  </span>
+                  <span class="itinerary-option__sequence" aria-hidden="true">
+                    @for (segment of sequence; track $index) {
+                      <span class="itinerary-option__sequence-segment">
+                        @if ($index > 0) {
+                          <mat-icon class="itinerary-option__sequence-arrow">arrow_forward</mat-icon>
+                        }
+                        @if (segment.kind === 'walk' && segment.label !== 'A pé') {
+                          <mat-icon class="itinerary-option__sequence-walk">directions_walk</mat-icon>
+                        } @else if (segment.kind !== 'walk') {
+                          <span class="line-badge" [style.background]="lineColor(segment.leg)" [style.color]="lineTextColor(segment.leg)">
+                            <mat-icon>{{ segment.leg.mode === 'BUS' ? 'directions_bus' : 'subway' }}</mat-icon>
+                            <span class="itinerary-option__sequence-label">{{ segment.label }}</span>
+                          </span>
+                        } @else {
+                          <span class="itinerary-option__sequence-label">{{ segment.label }}</span>
+                        }
+                      </span>
+                    }
+                  </span>
+                  <span class="itinerary-option__facts">
+                    <span>
+                      @if (sequence.length > 1 || sequence[0].kind !== 'walk') {
+                        {{ transferLabel(itinerary.transfers) }} ·
+                      }
+                      {{ formatDistance(itinerary.walkingDistance) }} a pé
+                    </span>
+                    @if (itineraryTimeConfidenceLabel(itinerary); as confidence) {
+                      <span class="itinerary-option__estimate">{{ confidence }}</span>
+                    }
+                    @if (itineraryLiveWarning(itinerary); as warning) {
+                      <span class="itinerary-option__warning">{{ warning }}</span>
+                    }
+                  </span>
+                </span>
+              </button>
+            }
+          </div>
+        </div>
+        @if (viewingInstructions() && selectedItinerary(); as itinerary) {
+          <div class="route-timing">
+            <strong>{{ formatDuration(itinerary.duration) }}</strong>
+            <span>{{ formatTime(itinerary.startTime) }} - {{ formatTime(itinerary.endTime) }}</span>
+          </div>
           <app-journey-itinerary
             [itinerary]="itinerary"
             [departureTime]="requestedDepartureTime() ?? result.generatedAt"

@@ -7,7 +7,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { applicationConfig, Meta, moduleMetadata, StoryObj } from '@storybook/angular';
-import { Observable, Subject, of, take } from 'rxjs';
+import { NEVER, Observable, Subject, of, take, throwError } from 'rxjs';
 import { CityContextService } from '../../cities/city-context.service';
 import { AddressSearchService } from '../components/address-search-dialog/address-search.service';
 import { GeolocationService } from '@metro/shared/geolocation';
@@ -30,6 +30,14 @@ import {
 } from './routing.fixtures';
 
 type StoryState =
+  | 'empty'
+  | 'location'
+  | 'denied'
+  | 'locating'
+  | 'resolving'
+  | 'service-updates'
+  | 'walking'
+  | 'long-labels'
   | 'form'
   | 'search'
   | 'ambiguous'
@@ -45,6 +53,17 @@ type StoryState =
   | 'error'
   | 'loading';
 type JourneyPlannerStoryArgs = { state: StoryState };
+
+class StoryGeolocation {
+  state: StoryState = 'empty';
+  location = () => null;
+  permission = () => this.state === 'denied' ? 'denied' : 'prompt';
+
+  async requestLocation() {
+    if (this.state === 'locating') return new Promise<never>(() => undefined);
+    return this.state === 'location' ? JOURNEY_STORY_ORIGIN : null;
+  }
+}
 
 class StoryJourneyPlanningService {
   private response = new Subject<RoutingPlan>();
@@ -108,6 +127,7 @@ function freshStoryPlan(plan: RoutingPlan, departureTime?: string): RoutingPlan 
 })
 class JourneyPlannerStoryHostComponent {
   readonly state = input<StoryState>('form');
+  private readonly geolocation = inject(GeolocationService) as unknown as StoryGeolocation;
   private readonly planner = viewChild(JourneyPlannerComponent);
   private readonly planning = inject(
     JourneyPlanningService,
@@ -123,6 +143,19 @@ class JourneyPlannerStoryHostComponent {
 
     this.planning.reset();
     planner.clearJourney();
+    const state = this.state();
+    this.geolocation.state = state;
+    if (state === 'empty') return;
+    if (state === 'location' || state === 'denied' || state === 'locating') {
+      void planner.useCurrentLocation();
+      return;
+    }
+    if (state === 'resolving') {
+      planner.originControl.setValue('Localizando');
+      planner.destinationControl.setValue(JOURNEY_STORY_DESTINATION);
+      planner.submitRoutes();
+      return;
+    }
     if (this.state() === 'search') {
       planner.originControl.setValue('Praça da');
       return;
@@ -135,9 +168,10 @@ class JourneyPlannerStoryHostComponent {
       return;
     }
 
+    const walk = { ...JOURNEY_STORY_PLAN.itineraries[0].legs[0], walkKind: 'DIRECT' as const };
     const isLineSequenceStory = this.state() === 'line-results';
     const origin = isLineSequenceStory ? JOURNEY_STORY_LINE_ORIGIN : JOURNEY_STORY_ORIGIN;
-    const destination = isLineSequenceStory
+    const destination = this.state() === 'walking' ? walk.to : isLineSequenceStory
       ? JOURNEY_STORY_LINE_DESTINATION
       : JOURNEY_STORY_DESTINATION;
     planner.originControl.setValue(origin, { emitEvent: false });
@@ -147,9 +181,47 @@ class JourneyPlannerStoryHostComponent {
     });
     planner.setDestinationSelection(destination);
 
-    const state = this.state();
     if (state === 'form') return;
+    if (state === 'long-labels') {
+      const terminal = { ...destination, label: 'Terminal de Integração Metropolitana de Pinheiros, acesso pela Avenida das Nações Unidas' };
+      planner.destinationControl.setValue(terminal, { emitEvent: false });
+      planner.setDestinationSelection(terminal);
+    }
     planner.submitRoutes();
+    if (state === 'walking') {
+      this.planning.resolve({
+        ...JOURNEY_STORY_PLAN,
+        warnings: [],
+        itineraries: [{
+          id: 'walk', legs: [walk], transfers: 0,
+          duration: walk.duration, walkingDuration: walk.duration,
+          walkingDistance: walk.distance ?? 0,
+          startTime: walk.startTime, endTime: walk.endTime,
+        }],
+      });
+    }
+    if (state === 'long-labels') {
+      const plan = structuredClone(JOURNEY_STORY_PLAN);
+      const bus = plan.itineraries[0].legs.find((leg) => leg.mode === 'BUS');
+      if (bus) bus.routeShortName = 'Expresso metropolitano 875A-10';
+      this.planning.resolve(plan);
+    }
+    if (state === 'service-updates') {
+      const plan = structuredClone(JOURNEY_STORY_PLAN);
+      plan.warnings.push('Não foi possível buscar todas as alternativas de transporte.');
+      const rail = plan.itineraries[0].legs.find((leg) => leg.mode === 'RAIL');
+      if (rail) {
+        rail.liveInfo = { checkedAt: plan.generatedAt, status: 'OperacaoEncerrada', notice: 'Operação encerrada nesta linha.' };
+        if (rail.railGuidance) rail.railGuidance.disembarkingSide = 'both';
+      }
+      const bus = plan.itineraries[1].legs.find((leg) => leg.mode === 'BUS');
+      if (bus) {
+        delete bus.routeShortName;
+        bus.realTime = true;
+        bus.liveInfo = { checkedAt: plan.generatedAt, status: 'OperacaoParcial', notice: 'Consulte o serviço antes de embarcar.' };
+      }
+      this.planning.resolve(plan);
+    }
     if (state === 'stale') this.planning.resolve(JOURNEY_STORY_PLAN, false);
     if (state === 'results' || state === 'dark-results') this.planning.resolve(JOURNEY_STORY_PLAN);
     if (state === 'live-results') {
@@ -215,16 +287,16 @@ const meta: Meta<JourneyPlannerStoryArgs> = {
         },
         {
           provide: AddressSearchService,
-          useValue: { search: () => of(JOURNEY_STORY_ADDRESSES) },
-        },
-        {
-          provide: GeolocationService,
           useValue: {
-            location: () => null,
-            permission: () => 'prompt',
-            requestLocation: async () => null,
+            search: (query: string) => {
+              if (query === 'Sem resultado') return of([]);
+              if (query === 'Localizando') return NEVER;
+              if (query === 'Falha') return throwError(() => new Error('Search failed'));
+              return of(JOURNEY_STORY_ADDRESSES);
+            },
           },
         },
+        { provide: GeolocationService, useClass: StoryGeolocation },
         {
           provide: JourneyRouteLayerService,
           useValue: { clear: () => undefined, showItinerary: () => undefined },
@@ -313,3 +385,13 @@ export const ConnectionFailure: Story = {
 };
 
 export const StaleNowResults: Story = { args: { state: 'stale' } };
+
+export const Empty: Story = { args: { state: 'empty' } };
+export const WalkingOnly: Story = { args: { state: 'walking' } };
+export const LongLabels: Story = { args: { state: 'long-labels' } };
+
+export const CurrentLocation: Story = { args: { state: 'location' } };
+export const LocationDenied: Story = { args: { state: 'denied' } };
+export const Locating: Story = { args: { state: 'locating' } };
+export const Resolving: Story = { args: { state: 'resolving' } };
+export const ServiceUpdates: Story = { args: { state: 'service-updates' } };

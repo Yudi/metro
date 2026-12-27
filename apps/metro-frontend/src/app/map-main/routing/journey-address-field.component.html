@@ -1,46 +1,49 @@
-<mat-form-field appearance="outline" subscriptSizing="dynamic" class="address-field">
-  <mat-label>{{ label() }}</mat-label>
-  <mat-icon matPrefix aria-hidden="true">{{ icon() }}</mat-icon>
+<div class="address-field" matAutocompleteOrigin #field="matAutocompleteOrigin">
+  <mat-icon aria-hidden="true">{{ icon() }}</mat-icon>
   <input
-    matInput
+    [attr.aria-label]="label()"
+    [placeholder]="label() === 'De' ? 'Ponto de partida' : 'Destino'"
     #searchInput
     type="text"
     [formControl]="control()"
     [matAutocomplete]="addressOptions"
+    [matAutocompleteConnectedTo]="field"
+    [matAutocompleteDisabled]="resolutionCandidates().length > 0 || !!resolutionError()"
     autocomplete="off"
     [attr.aria-invalid]="requiredError() || resolutionError() ? 'true' : null"
     [attr.aria-describedby]="describedBy()"
     (input)="onInput($event)"
   />
   @if (isSearching()) {
-    <mat-spinner matSuffix diameter="18" aria-hidden="true" />
+    <mat-spinner diameter="18" aria-hidden="true" />
   }
   <mat-autocomplete #addressOptions="matAutocomplete" [displayWith]="displayLocation">
-    @for (result of results(); track result.id) {
-      <mat-option [value]="toLocation(result)">
-        <span class="address-option__title">{{ result.label }}</span>
-        @if (result.description) {
-          <span class="address-option__description">{{ result.description }}</span>
-        }
-      </mat-option>
-    }
-    @if (isSearching() && results().length === 0) {
-      <mat-option disabled>Buscando endereços…</mat-option>
-    } @else if (hasSearchError()) {
-      <mat-option disabled>Não foi possível buscar endereços. Tente novamente.</mat-option>
-    } @else if (showNoResults()) {
-      <mat-option disabled>Nenhum endereço encontrado.</mat-option>
+    @if (!resolutionCandidates().length && !resolutionError()) {
+      @for (result of results(); track result.id) {
+        <mat-option [value]="toLocation(result)">
+          <span class="address-option__title">{{ result.label }}</span>
+          @if (result.description) {
+            <span class="address-option__description">{{ result.description }}</span>
+          }
+        </mat-option>
+      }
+      @if (isSearching() && results().length === 0) {
+        <mat-option disabled>Buscando endereços…</mat-option>
+      } @else if (hasSearchError()) {
+        <mat-option disabled>Não foi possível buscar endereços. Tente novamente.</mat-option>
+      } @else if (showNoResults()) {
+        <mat-option disabled>Nenhum endereço encontrado.</mat-option>
+      }
     }
   </mat-autocomplete>
-</mat-form-field>
+</div>
 
 @if (resolutionCandidates().length > 0) {
-  <div class="address-resolution" role="group" [attr.aria-label]="'Escolha ' + label().toLocaleLowerCase('pt-BR')">
-    <p class="address-resolution__prompt">Qual endereço você quis dizer?</p>
+  <div class="address-resolution" role="group" [attr.aria-label]="label() === 'De' ? 'Escolha a origem' : 'Escolha o destino'">
+    <p class="address-resolution__prompt">{{ label() === 'De' ? 'De onde você vai sair?' : 'Qual é o destino?' }}</p>
     @for (result of resolutionCandidates(); track result.id) {
       <button
         #resolutionChoice
-        matButton
         type="button"
         class="address-resolution__option"
         (click)="selectResolutionCandidate(result)"

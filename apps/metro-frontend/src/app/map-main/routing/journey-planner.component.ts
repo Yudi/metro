@@ -12,19 +12,18 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { GeolocationService } from '@metro/shared/geolocation';
 import type {
   RoutingItinerary,
   RoutingLocation,
+  RoutingLeg,
   RoutingPreference,
   RoutingTransitMode,
 } from '@metro/shared/routing-contracts';
+import { journeyBadgeColor, journeyTextColor } from './journey-colors';
 import { Subscription, finalize, forkJoin } from 'rxjs';
 import { JourneyAddressFieldComponent } from './journey-address-field.component';
 import type { JourneyAddressControlValue } from './journey-address-field.component';
@@ -45,8 +44,8 @@ import {
 } from './routing.utils';
 
 type ItinerarySequenceSegment =
-  | { kind: 'line'; label: string }
-  | { kind: 'mode'; label: 'Ônibus' | 'Trem e metrô' }
+  | { kind: 'line'; label: string; leg: RoutingLeg }
+  | { kind: 'mode'; label: 'Ônibus' | 'Trem e metrô'; leg: RoutingLeg }
   | { kind: 'walk'; label: 'A pé' | 'caminhada' };
 
 @Component({
@@ -55,10 +54,7 @@ type ItinerarySequenceSegment =
   imports: [
     JourneyAddressFieldComponent,
     JourneyItineraryComponent,
-    MatButtonModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
     MatMenuModule,
     MatProgressSpinnerModule,
     ReactiveFormsModule,
@@ -80,6 +76,9 @@ export class JourneyPlannerComponent {
   readonly departureMode = this.session.departureMode;
   readonly requestedDepartureTime = this.session.requestedDepartureTime;
   readonly preferences = ROUTING_PREFERENCES;
+  readonly lineColor = journeyBadgeColor;
+  readonly lineTextColor = journeyTextColor;
+  readonly viewingInstructions = signal(false);
   readonly isEditing = signal(false);
   readonly isPlanStale = this.session.isPlanStale;
   readonly showTripSummary = computed(() =>
@@ -150,6 +149,10 @@ export class JourneyPlannerComponent {
     });
   }
 
+  expandForInput(event: FocusEvent): void {
+    if (event.target instanceof HTMLInputElement) this.mapPanel.setSnap('expanded');
+  }
+
   setOriginSelection(location: RoutingLocation | null): void {
     const shouldContinue = location !== null && this.continueSubmitAfterAddressChoice;
     if (!location) this.continueSubmitAfterAddressChoice = false;
@@ -197,6 +200,7 @@ export class JourneyPlannerComponent {
   setDepartureMode(mode: 'NOW' | 'SCHEDULED'): void {
     if (this.departureMode() === mode) return;
     this.departureMode.set(mode);
+    if (mode === 'SCHEDULED') this.mapPanel.setSnap('expanded');
     if (mode === 'SCHEDULED' && !this.departureControl.value) {
       this.departureControl.setValue(
         formatSaoPauloDateTimeInput(new Date(Date.now() + 15 * 60_000)),
@@ -235,6 +239,7 @@ export class JourneyPlannerComponent {
 
   async useCurrentLocation(): Promise<void> {
     const requestRevision = ++this.locationRequestRevision;
+    this.mapPanel.setSnap('expanded');
     this.isRequestingLocation.set(true);
     this.locationError.set('');
     try {
@@ -270,7 +275,9 @@ export class JourneyPlannerComponent {
   }
 
   submitRoutes(): void {
+    this.viewingInstructions.set(false);
     this.showValidation.set(true);
+    this.mapPanel.setSnap('expanded');
     this.continueSubmitAfterAddressChoice = false;
 
     const departureTime = this.departureMode() === 'SCHEDULED'
@@ -351,7 +358,6 @@ export class JourneyPlannerComponent {
             },
             () => {
               if (this.plan()) this.isEditing.set(false);
-              this.mapPanel.setSnap('expanded');
               afterNextRender(() => this.resetPanelBodyScroll(), { injector: this.injector });
             },
           );
@@ -369,8 +375,10 @@ export class JourneyPlannerComponent {
     this.analytics.track('map-journey-itinerary-selected', {
       firstOption: this.orderedItineraries()[0]?.id === itinerary.id,
     });
-    this.selectedBusAlternativeIds.set({});
-    this.selectedItineraryId.set(itinerary.id);
+    if (this.selectedItineraryId() !== itinerary.id) {
+      this.selectedBusAlternativeIds.set({});
+      this.selectedItineraryId.set(itinerary.id);
+    }
     if (!this.isPlanStale()) this.routeLayer.showItinerary(this.selectedItinerary() ?? itinerary);
   }
 
@@ -426,6 +434,11 @@ export class JourneyPlannerComponent {
     )?.label ?? this.preferences[0].label;
   }
 
+  transferLabel(count: number): string {
+    if (count === 0) return 'Sem baldeação';
+    return count === 1 ? '1 baldeação' : `${count} baldeações`;
+  }
+
   itineraryLabel(itinerary: RoutingItinerary): string {
     const transfers = itinerary.transfers === 1
       ? '1 baldeação'
@@ -477,9 +490,10 @@ export class JourneyPlannerComponent {
         ? leg.railGuidance?.lineCode?.trim() || leg.routeShortName?.trim()
         : leg.routeShortName?.trim();
       const segment: ItinerarySequenceSegment = lineLabel
-        ? { kind: 'line', label: lineLabel }
+        ? { kind: 'line', label: lineLabel, leg }
         : {
             kind: 'mode',
+            leg,
             label: leg.mode === 'BUS' ? 'Ônibus' : 'Trem e metrô',
           };
       const previous = segments[segments.length - 1];
@@ -520,14 +534,33 @@ export class JourneyPlannerComponent {
 
   editJourney(): void {
     this.isEditing.set(true);
-    afterNextRender(() => this.originField()?.focus(), { injector: this.injector });
+    afterNextRender(() => {
+      this.resetPanelBodyScroll();
+      this.originField()?.focus();
+    }, { injector: this.injector });
   }
 
-  showInstructions(): void {
-    const heading = this.hostElement.nativeElement.querySelector<HTMLElement>('#journey-instructions');
-    heading?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
-    heading?.focus({ preventScroll: true });
-    if (heading) this.analytics.track('map-journey-instructions-opened');
+  showInstructions(itinerary: RoutingItinerary): void {
+    this.selectItinerary(itinerary);
+    this.viewingInstructions.set(true);
+    this.mapPanel.setSnap('expanded');
+    this.analytics.track('map-journey-instructions-opened');
+    afterNextRender(() => {
+      this.resetPanelBodyScroll();
+      this.hostElement.nativeElement.querySelector<HTMLElement>('#journey-instructions')
+        ?.focus({ preventScroll: true });
+    }, { injector: this.injector });
+  }
+
+  backToRoutes(): void {
+    this.viewingInstructions.set(false);
+    this.isEditing.set(false);
+    afterNextRender(() => {
+      this.resetPanelBodyScroll();
+      const option = this.hostElement.nativeElement.querySelector<HTMLElement>('.itinerary-option.is-selected');
+      option?.focus({ preventScroll: true });
+      option?.scrollIntoView?.({ block: 'nearest' });
+    }, { injector: this.injector });
   }
 
   private resetPanelBodyScroll(): void {
@@ -538,6 +571,7 @@ export class JourneyPlannerComponent {
   private invalidatePlan(preserveAddressChoiceSubmit = false): void {
     if (!preserveAddressChoiceSubmit) this.continueSubmitAfterAddressChoice = false;
     this.cancelRequest();
+    this.viewingInstructions.set(false);
     this.search.clearResults();
   }
 
@@ -553,10 +587,14 @@ export class JourneyPlannerComponent {
     this.isRequestingLocation.set(false);
     this.locationError.set('');
     this.showValidation.set(false);
+    this.viewingInstructions.set(false);
     this.session.clear();
     this.isEditing.set(false);
     this.routeLayer.clear();
-    afterNextRender(() => this.originField()?.focus(), { injector: this.injector });
+    afterNextRender(() => {
+      this.resetPanelBodyScroll();
+      this.originField()?.focus();
+    }, { injector: this.injector });
   }
 
   private cancelRequest(): void {

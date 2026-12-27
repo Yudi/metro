@@ -10,6 +10,7 @@ import type {
   RoutingItinerary,
   RoutingLeg,
 } from '@metro/shared/routing-contracts';
+import { journeyColor } from './journey-colors';
 import { decodeRoutingGeometry, getItineraryCoordinates } from './routing.utils';
 
 interface DrawPath {
@@ -103,10 +104,7 @@ export class JourneyRouteLayerService {
     if (leg.mode === 'WALK') {
       return this.palette.onSurfaceVariant;
     }
-    const value = leg.routeColor?.trim() ?? '';
-    return /^#?[0-9a-f]{6}$/i.test(value)
-      ? value.startsWith('#') ? value : `#${value}`
-      : this.palette.primary;
+    return journeyColor(leg, this.palette.primary);
   }
 
   private renderCanvas(

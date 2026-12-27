@@ -1,0 +1,10 @@
+@use './history-table';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.table-shell {
+  overflow: hidden;
+}

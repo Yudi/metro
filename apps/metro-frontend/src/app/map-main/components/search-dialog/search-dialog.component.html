@@ -34,10 +34,7 @@
   <!-- Search Results -->
   <mat-dialog-content class="search-results-container">
     @if (isSearching()) {
-      <div class="loading-container">
-        <mat-spinner diameter="40"></mat-spinner>
-        <p class="loading-text">Buscando...</p>
-      </div>
+      <app-transit-list-skeleton layout="result" label="Buscando…" />
     } @else if (searchResults().length > 0) {
       <div class="results-list">
         <p class="results-header">

@@ -143,36 +143,6 @@
   color: var(--mat-sys-error);
 }
 
-.skeleton-list {
-  display: grid;
-  gap: 10px;
-}
-
-.skeleton-list span {
-  height: 64px;
-  border-radius: 8px;
-  background: linear-gradient(
-    90deg,
-    var(--mat-sys-surface-container) 20%,
-    var(--mat-sys-surface-container-high) 45%,
-    var(--mat-sys-surface-container) 70%
-  );
-  background-size: 220% 100%;
-  animation: skeleton 1.8s ease-out infinite;
-}
-
-@keyframes skeleton {
-  to {
-    background-position-x: -220%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-list span {
-    animation: none;
-  }
-}
-
 @media (max-width: 720px) {
   .page-heading {
     flex-direction: column;

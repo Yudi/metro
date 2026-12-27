@@ -18,11 +18,25 @@
       [attr.aria-busy]="detailState().loading"
     >
       @if (detailState().loading) {
-        <mat-progress-bar
-          mode="indeterminate"
-          aria-label="Carregando itinerário"
-        />
-        <p role="status">Carregando itinerário e horários…</p>
+        <app-skeleton label="Carregando itinerário e horários…">
+          <div class="route-heading">
+            <span class="skeleton-bar skeleton-badge"></span>
+            <div class="skeleton-copy">
+              <span class="skeleton-bar skeleton-title"></span>
+              <span class="skeleton-bar skeleton-caption"></span>
+            </div>
+          </div>
+          <div class="detail-columns">
+            @for (column of [1, 2]; track column) {
+              <div class="skeleton-copy">
+                <span class="skeleton-bar skeleton-title"></span>
+                @for (row of [1, 2, 3]; track row) {
+                  <span class="skeleton-bar skeleton-caption"></span>
+                }
+              </div>
+            }
+          </div>
+        </app-skeleton>
       } @else if (detailState().error && !route()) {
         <div class="empty-state" role="alert">
           <h2>Não foi possível carregar esta linha</h2>
@@ -95,7 +109,16 @@
             }
           }
           @if (directionState().loading) {
-            <p role="status">Carregando destinos da linha…</p>
+            <app-skeleton label="Carregando destinos da linha…">
+              <div class="direction-favorite-list">
+                @for (direction of [1, 2]; track direction) {
+                  <div class="direction-favorite">
+                    <span class="skeleton-bar skeleton-badge"></span>
+                    <span class="skeleton-bar skeleton-value"></span>
+                  </div>
+                }
+              </div>
+            </app-skeleton>
           } @else if (directions().length) {
             <div class="direction-favorite-list">
               @for (

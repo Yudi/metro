@@ -26,7 +26,6 @@ import {
   RAIL_CONNECTION_FIELDS,
   RAIL_CONNECTION_METADATA_FIELDS,
   ROUTE_FIELDS,
-  ROUTE_METADATA_FIELDS,
   STOP_FIELDS,
 } from './geography-graphql.queries';
 
@@ -429,7 +428,7 @@ export class GeographyGraphQLService {
     ).pipe(map((data) => data?.routeFullData || null));
   }
 
-  /** Delivers lightweight metadata first, then independent direction and rail patches. */
+  /** Delivers the stop first, then direction-ready routes and rail connection details. */
   watchStopFullData(stopId: string): Observable<StopFullDataSnapshot> {
     return defer(() => {
       const cached = this.stopFullDataCache.get(stopId);
@@ -448,7 +447,6 @@ export class GeographyGraphQLService {
             stop {
               ${STOP_FIELDS}
             }
-            routeMetadata { ${ROUTE_METADATA_FIELDS} }
             ... @defer(label: "stopRoutes") {
               routes {
                 route {
@@ -473,7 +471,6 @@ export class GeographyGraphQLService {
           stopFullData?: {
             stop?: BusStopGraphQL | null;
             routes?: RouteFullDataGraphQL[] | null;
-            routeMetadata?: BusRouteGraphQL[] | null;
             railConnections?: RouteRailConnectionGraphQL[] | null;
             railConnectionsWithStopCounts?: RouteRailConnectionGraphQL[] | null;
           } | null;
@@ -481,14 +478,12 @@ export class GeographyGraphQLService {
         .pipe(
           map((result) => {
             const stopFullData = result.data?.stopFullData;
-            const routes = stopFullData?.routes ??
-              stopFullData?.routeMetadata?.map((route) => ({ route }));
             const railConnections = stopFullData?.railConnectionsWithStopCounts ??
               stopFullData?.railConnections;
             return {
               stop: stopFullData?.stop ?? null,
-              ...(stopFullData && ('routes' in stopFullData || 'routeMetadata' in stopFullData)
-                ? { routes: routes ?? [] }
+              ...(stopFullData && 'routes' in stopFullData
+                ? { routes: stopFullData.routes ?? [] }
                 : {}),
               ...(stopFullData && ('railConnections' in stopFullData || 'railConnectionsWithStopCounts' in stopFullData)
                 ? { railConnections }

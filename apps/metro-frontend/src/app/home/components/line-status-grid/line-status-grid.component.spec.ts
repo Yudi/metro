@@ -64,6 +64,23 @@ describe('LineStatusGridComponent', () => {
     fixture.detectChanges();
   });
 
+  it('sizes the loading grid to the filtered services and replaces it on response', () => {
+    fixture.componentRef.setInput('lineCodes', [1, 2]);
+    fixture.componentRef.setInput('specialLineCodes', ['EA']);
+    fixture.detectChanges();
+    const grid = fixture.nativeElement as HTMLElement;
+    expect(grid.querySelectorAll('.line-card.skeleton')).toHaveLength(3);
+
+    fixture.componentRef.setInput('showSpecialServices', false);
+    fixture.detectChanges();
+    expect(grid.querySelectorAll('.line-card.skeleton')).toHaveLength(2);
+
+    component.retryFetch();
+    fixture.detectChanges();
+    expect(grid.querySelector('.skeleton-bar')).toBeNull();
+    expect(grid.textContent).toContain('Nenhuma linha para exibir');
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

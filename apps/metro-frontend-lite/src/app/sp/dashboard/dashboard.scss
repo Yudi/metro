@@ -189,16 +189,6 @@ a:focus-visible, .schedule-toggle:focus-visible {
   color: var(--lite-text-muted);
 }
 
-.skeleton-list {
-  display: grid;
-  gap: 1rem;
-}
-.skeleton-row {
-  min-height: 5rem;
-  border-radius: 0.75rem;
-  background: var(--lite-surface-hover);
-}
-
 @media (max-width: 960px) {
   .content-grid {
     grid-template-columns: minmax(0, 1fr);

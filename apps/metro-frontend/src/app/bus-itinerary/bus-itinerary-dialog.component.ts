@@ -1,3 +1,4 @@
+import { SkeletonComponent } from '../shared/components/skeleton/skeleton.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,7 +20,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { FavoritesService } from '@metro/shared/api';
 import {
   catchError,
@@ -100,6 +100,7 @@ export interface BusItineraryDialogData {
 @Component({
   selector: 'app-bus-itinerary-dialog',
   imports: [
+    SkeletonComponent,
     DatePipe,
     NgOptimizedImage,
     RouterLink,
@@ -108,7 +109,6 @@ export interface BusItineraryDialogData {
     MatFormFieldModule,
     MatIconModule,
     MatSelectModule,
-    MatProgressBarModule,
     BusInformationComponent,
     ScheduledDeparturesComponent,
   ],

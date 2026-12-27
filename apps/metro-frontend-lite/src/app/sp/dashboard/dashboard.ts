@@ -147,6 +147,14 @@ export class Dashboard {
   );
   readonly busStops = computed(() => [...this.busStopsById().values()]);
 
+  readonly loadingRows = computed(() => {
+    const favorites = this.favorites();
+    if (!favorites) return [1, 2, 3];
+    const count = favorites.busStop.length + favorites.busRoute.length +
+      favorites.railStation.length + favorites.railLine.length;
+    return Array.from({ length: Math.min(count, 6) });
+  });
+
   readonly hasRelevantFavorites = computed(() => {
     const favorites = this.favorites();
 

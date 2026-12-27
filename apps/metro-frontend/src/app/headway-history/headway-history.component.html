@@ -102,10 +102,7 @@
   </section>
 
   @if (loadState() === "loading") {
-    <section class="state-panel">
-      <mat-spinner diameter="32"></mat-spinner>
-      <span>Carregando histórico de intervalos...</span>
-    </section>
+    <app-history-skeleton label="Carregando histórico de intervalos..." [columns]="columns" />
   } @else if (loadState() === "error") {
     <section class="state-panel error-panel" role="alert">
       <mat-icon>cloud_off</mat-icon>
@@ -129,14 +126,9 @@
         <table>
           <thead>
             <tr>
-              <th>Data</th>
-              <th>Linha</th>
-              <th>Empresa</th>
-              <th>Estação</th>
-              <th>Sentido</th>
-              <th>Intervalo médio</th>
-              <th>Amostras</th>
-              <th>Fonte</th>
+              @for (column of columns; track column) {
+                <th>{{ column }}</th>
+              }
             </tr>
           </thead>
           <tbody>

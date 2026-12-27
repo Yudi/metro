@@ -1,3 +1,4 @@
+import { HistorySkeletonComponent } from '../shared/history/history-skeleton.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,7 +14,6 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { IncidentHistoryService } from '@metro/shared/api';
@@ -48,6 +48,7 @@ import {
 @Component({
   selector: 'app-incident-history',
   imports: [
+    HistorySkeletonComponent,
     CommonModule,
     FormsModule,
     MatButtonModule,
@@ -55,7 +56,6 @@ import {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressSpinnerModule,
     MatSelectModule,
     MatTooltipModule,
     HistoryDateRangeFieldsComponent,
@@ -71,6 +71,7 @@ export class IncidentHistoryComponent {
   private readonly incidentHistoryService = inject(IncidentHistoryService);
   private readonly pageSize = 30;
 
+  readonly columns = ['Data', 'Linha', 'Empresa', 'Situação'];
   readonly startDate = signal(formatDateInput(daysAgo(30)));
   readonly endDate = signal(formatDateInput(new Date()));
   readonly selectedAgency = signal('all');

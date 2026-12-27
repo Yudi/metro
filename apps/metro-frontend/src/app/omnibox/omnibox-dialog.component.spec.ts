@@ -152,7 +152,10 @@ describe('OmniboxDialogComponent', () => {
     const pending = new Subject<TypesenseSearchResponse>();
     search.search.mockReturnValueOnce(pending);
     searchFor('paulista');
+    expect(fixture.nativeElement.querySelector('app-transit-list-skeleton')).toBeTruthy();
     component.clear();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-transit-list-skeleton')).toBeNull();
     expect(pending.observed).toBe(false);
     pending.next(createOmniboxSearchResponse());
     expect(component.state().results).toEqual([]);

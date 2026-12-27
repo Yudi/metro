@@ -1,3 +1,4 @@
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 import { BusInformationComponent } from '../bus-information/bus-information.component';
 import { routeNoticeView } from '../bus-information/bus-notice-view';
 import { getRouteColor, getRouteTextColor } from '../../geography/transit-utils';
@@ -77,9 +78,12 @@ import {
   sortArrivalLinesByRouteOrder,
 } from './stop-arrivals-view.utils';
 
+const ROUTE_LOADING_MESSAGE_DELAY_MS = 250;
+
 @Component({
   selector: 'app-stop-arrivals',
   imports: [
+    SkeletonComponent,
     NgOptimizedImage,
     NgTemplateOutlet,
     BusInformationComponent,
@@ -107,6 +111,10 @@ export class StopArrivalsComponent {
       Omit<BusStopGraphQL, 'id' | 'latitude' | 'longitude' | 'isSubwayStation'>
     >();
   routes = input<BusRouteGraphQL[]>([]);
+  readonly routeListOnly = input(false);
+  readonly routesLoading = input(false);
+  readonly routesError = input(false);
+  protected readonly showRoutesLoading = signal(false);
   readonly railConnectionsOverride = input<RouteRailConnectionGraphQL[] | null>(null);
   readonly railConnectionsPending = input(false);
   readonly railConnectionsFailed = input(false);
@@ -312,6 +320,17 @@ export class StopArrivalsComponent {
   }
 
   constructor() {
+    effect((onCleanup) => {
+      this.showRoutesLoading.set(false);
+      if (!this.routesLoading() || this.routesError() || this.routes().length) return;
+
+      const timeout = setTimeout(
+        () => this.showRoutesLoading.set(true),
+        ROUTE_LOADING_MESSAGE_DELAY_MS,
+      );
+      onCleanup(() => clearTimeout(timeout));
+    });
+
     // Read the cached snapshot once for the route set, independently of 30s arrival updates.
     effect((onCleanup) => {
       const codes = this.noticeRouteCodes();

@@ -47,10 +47,21 @@
   </div>
 
   @if (loading()) {
-    <div class="terminal-state" role="status" aria-live="polite">
-      <mat-spinner diameter="32" />
-      <span>Carregando linhas e plataformas…</span>
-    </div>
+    <app-skeleton label="Carregando linhas e plataformas…">
+      @for (platform of [1, 2, 3]; track platform) {
+        <div class="platform-panel platform-header">
+          <div class="platform-title">
+            <div class="platform-heading">
+              <span class="skeleton-bar skeleton-title"></span>
+            </div>
+            <div class="platform-line-summary">
+              <span class="skeleton-bar skeleton-badge"></span>
+              <span class="skeleton-bar skeleton-badge"></span>
+            </div>
+          </div>
+        </div>
+      }
+    </app-skeleton>
   } @else if (unavailable()) {
     <div class="terminal-state" role="status">
       <mat-icon aria-hidden="true">location_off</mat-icon>
@@ -217,10 +228,17 @@
                   (selectRoute)="selectRouteById($event)"
                 />
               } @placeholder (minimum 120ms) {
-                <div class="arrivals-placeholder" role="status">
-                  <mat-spinner diameter="22" />
-                  <span>Carregando linhas e previsões…</span>
-                </div>
+                <app-skeleton label="Carregando linhas e previsões…">
+                  @for (route of point.routes.slice(0, 3); track $index) {
+                    <div class="arrivals-placeholder">
+                      <span class="skeleton-bar skeleton-badge"></span>
+                      <div class="skeleton-copy">
+                        <span class="skeleton-bar skeleton-title"></span>
+                        <span class="skeleton-bar skeleton-caption"></span>
+                      </div>
+                    </div>
+                  }
+                </app-skeleton>
               }
             } @else {
               <p class="point-without-lines">

@@ -1,3 +1,4 @@
+import { TransitListSkeletonComponent } from '../shared/components/skeleton/transit-list-skeleton.component';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -80,6 +81,7 @@ const FILTER_TYPES: Record<Exclude<OmniboxFilter, 'pages'>, SearchTypes[]> = {
 @Component({
   selector: 'app-omnibox-dialog',
   imports: [
+    TransitListSkeletonComponent,
     MatDialogModule,
     MatButtonModule,
     MatIconModule,

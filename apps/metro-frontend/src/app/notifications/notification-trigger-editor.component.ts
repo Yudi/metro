@@ -1,3 +1,4 @@
+import { TransitListSkeletonComponent } from '../shared/components/skeleton/transit-list-skeleton.component';
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -175,6 +176,7 @@ function isExplicitTargetSearch(
 @Component({
   selector: 'app-notification-trigger-editor',
   imports: [
+    TransitListSkeletonComponent,
     CommonModule,
     ReactiveFormsModule,
     MatButtonModule,

@@ -11,18 +11,12 @@
   }
 }
 
-.loading-state,
 .error-state {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 1rem;
   border-radius: 0.5rem;
-  background: var(--lite-surface-hover, #f9fafb);
-  color: var(--lite-text-muted, #6b7280);
-}
-
-.error-state {
   background: var(--lite-error-subtle, rgba(220, 38, 38, 0.1));
   color: var(--lite-error, #dc2626);
 }

@@ -215,6 +215,9 @@ describe('BusStopDialogComponent', () => {
 
   it('applies streamed stop and route details through its stable component input', () => {
     const instance = component;
+    const panel = fixture.nativeElement as HTMLElement;
+    const linesSection = panel.querySelector('.route-rail-section');
+    expect(linesSection?.textContent).toContain('Linhas do ponto');
     const updatedStop = { ...stop, name: 'Av. Brigadeiro Faria Lima, 1400' };
     const route: BusRouteGraphQL = {
       id: '477A-10',
@@ -236,6 +239,8 @@ describe('BusStopDialogComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance).toBe(instance);
+    expect(panel.querySelector('.route-rail-section')).toBe(linesSection);
+    expect(linesSection?.querySelector('.route-badge')?.textContent).toContain(route.shortName);
     expect(component.stop()).toBe(updatedStop);
     expect(component.routes()).toEqual([route]);
     expect(component.routesLoading()).toBe(false);

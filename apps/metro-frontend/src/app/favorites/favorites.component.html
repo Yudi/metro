@@ -30,14 +30,22 @@
           <mat-icon mat-card-avatar>directions_bus</mat-icon>
           <mat-card-title>Ônibus</mat-card-title>
           <mat-card-subtitle>
-            {{ busStops().length + busRoutes().length }} favoritos
+            {{ favorites().busStop.length + favorites().busRoute.length }} favoritos
           </mat-card-subtitle>
         </mat-card-header>
         <mat-card-content>
           <section class="category-section">
             <h2>Pontos</h2>
             <div class="config-list" aria-label="Pontos de ônibus favoritos">
-              @if (busStops().length === 0) {
+              @if (loadingBusFavorites() && !busStops().length && favorites().busStop.length) {
+                <app-skeleton label="Carregando pontos favoritos…">
+                  @for (id of favorites().busStop.slice(0, 4); track $index) {
+                    <div class="config-item">
+                      <span class="skeleton-bar skeleton-title"></span>
+                    </div>
+                  }
+                </app-skeleton>
+              } @else if (busStops().length === 0) {
                 <span class="empty-category">Nenhum ponto salvo.</span>
               } @else {
                 @for (
@@ -145,8 +153,12 @@
                           </button>
                         }
                       </div>
+                    } @else if (unavailableStops().has(stop.stopId)) {
+                      <span class="empty-category" role="status">Linhas indisponíveis no momento.</span>
+                    } @else if (busRoutesByStopId().has(stop.stopId)) {
+                      <span class="empty-category" role="status">Nenhuma linha disponível para este ponto.</span>
                     } @else {
-                      <span class="empty-category">Carregando linhas...</span>
+                      <app-transit-list-skeleton layout="route" label="Carregando linhas…" />
                     }
                   </div>
                 }
@@ -160,7 +172,16 @@
               class="chip-list"
               aria-label="Linhas de ônibus favoritas"
             >
-              @if (busRoutes().length === 0) {
+              @if (loadingBusFavorites() && !busRoutes().length && favorites().busRoute.length) {
+                <app-skeleton label="Carregando linhas favoritas…">
+                  @for (id of favorites().busRoute.slice(0, 6); track $index) {
+                    <div class="selection-row">
+                      <span class="skeleton-bar skeleton-badge"></span>
+                      <span class="skeleton-bar skeleton-caption"></span>
+                    </div>
+                  }
+                </app-skeleton>
+              } @else if (busRoutes().length === 0) {
                 <span class="empty-category">Nenhuma linha salva.</span>
               } @else {
                 @for (

@@ -1,3 +1,4 @@
+import { SkeletonComponent } from '../shared/components/skeleton/skeleton.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -22,6 +23,7 @@ type LoadState = 'loading' | 'ready' | 'error';
 @Component({
   selector: 'app-admin-accounts',
   imports: [
+    SkeletonComponent,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,

@@ -120,6 +120,71 @@ describe('StopArrivalsComponent', () => {
     return header;
   }
 
+  it('keeps cached arrivals in the same section as the direction-ready rows', () => {
+    jest.useFakeTimers();
+    fixture.componentRef.setInput('routeListOnly', true);
+    fixture.componentRef.setInput('routesLoading', true);
+    fixture.componentRef.setInput('routes', []);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const section = element.querySelector('.route-rail-section');
+    expect(section?.textContent).toContain('Linhas do ponto');
+    expect(section?.querySelector('[role="status"]')).toBeNull();
+    expect(element.querySelector('.arrival-line')).toBeNull();
+    expect(element.querySelector('app-skeleton')).toBeNull();
+
+    fixture.componentRef.setInput('routes', [{
+      ...route, destination: 'Term. Pirituba', directionId: 1,
+    }]);
+    fixture.componentRef.setInput('routesLoading', false);
+    fixture.detectChanges();
+    jest.advanceTimersByTime(300);
+    fixture.detectChanges();
+
+    expect(element.querySelector('.route-rail-section')).toBe(section);
+    expect(section?.querySelector('[role="status"]')).toBeNull();
+    expect(section?.querySelector('.route-badge')?.textContent).toContain(route.shortName);
+    expect(section?.querySelector('.route-direction')?.textContent).toContain('Sentido Term. Pirituba');
+    expect(element.querySelector('.arrival-line')).toBeNull();
+
+    expandRoute();
+    expect(section?.querySelector('.route-arrivals .arrival-line')).not.toBeNull();
+  });
+
+  it('shows slow, empty and failed route lookups within the lines section', () => {
+    jest.useFakeTimers();
+    fixture.componentRef.setInput('routeListOnly', true);
+    fixture.componentRef.setInput('routesLoading', true);
+    fixture.componentRef.setInput('routes', []);
+    fixture.detectChanges();
+    jest.advanceTimersByTime(249);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-skeleton')).toBeNull();
+    jest.advanceTimersByTime(1);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const section = element.querySelector('.route-rail-section');
+    expect(section?.querySelector('[role="status"]')?.textContent).toContain('Consultando linhas do ponto');
+    const preview = section?.querySelector('app-skeleton [aria-hidden="true"][inert]');
+    expect(preview?.querySelector('.route-summary .skeleton-badge')).toBeTruthy();
+    expect(preview?.querySelector('.route-meta .skeleton-value')).toBeTruthy();
+    expect(preview?.querySelector('button, [tabindex]')).toBeNull();
+    expect(element.querySelector('.arrival-line')).toBeNull();
+
+    fixture.componentRef.setInput('routesLoading', false);
+    fixture.detectChanges();
+    expect(section?.querySelector('app-skeleton')).toBeNull();
+    expect(section?.querySelector('[role="status"]')?.textContent).toContain('Nenhuma linha encontrada');
+    expect(element.querySelector('.arrival-line')).toBeNull();
+
+    fixture.componentRef.setInput('routesError', true);
+    fixture.detectChanges();
+    expect(section?.querySelector('[role="status"]')?.textContent).toContain('Não foi possível consultar');
+    expect(element.querySelector('.arrival-line')).toBeNull();
+  });
+
   it('keeps the supplied line color when a live destination has no exact indexed match', () => {
     fixture.componentRef.setInput('routes', [{ ...route, favoriteCode: 'direction-key', destination: 'Outro destino', textColor: '' }]);
     fixture.detectChanges();

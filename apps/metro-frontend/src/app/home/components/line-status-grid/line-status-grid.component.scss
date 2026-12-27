@@ -302,50 +302,7 @@
 
 // Skeleton
 
-@include rail.skeleton-shimmer-keyframes;
-
-.grid .line-card.skeleton {
-  border-color: transparent;
-  background-color: var(--skeleton-surface, #f4f6f8);
-  box-shadow: none;
-  pointer-events: none;
-}
-
-.line-card.skeleton .placeholder {
-  background: linear-gradient(
-    90deg,
-    var(--skeleton-base, #e6eef6) 0%,
-    var(--skeleton-highlight, #f7fbff) 50%,
-    var(--skeleton-base, #e6eef6) 100%
-  );
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.4s linear infinite;
-  border-radius: 6px;
-}
-
-.line-card.skeleton .badge.placeholder {
-  border-radius: inherit;
-  margin-bottom: 0.5rem;
-}
-
-.line-card.skeleton .line-name.placeholder {
-  height: 14px;
-  width: 60%;
-  margin-bottom: 8px;
-  max-width: 220px;
-}
-
-.line-card.skeleton .status.placeholder {
-  height: 12px;
-  width: 85%;
-  max-width: 320px;
-}
-
-@media (prefers-color-scheme: dark) {
-  .grid .line-card.skeleton {
-    background-color: var(--skeleton-surface-dark, #1e2933);
-  }
-  .line-card.skeleton .placeholder {
-    background: linear-gradient(90deg, #2a3942 0%, #34464f 50%, #2a3942 100%);
-  }
+.line-card.skeleton .content {
+  width: 100%;
+  gap: 8px;
 }

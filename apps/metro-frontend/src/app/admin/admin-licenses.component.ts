@@ -1,3 +1,4 @@
+import { SkeletonComponent } from '../shared/components/skeleton/skeleton.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -27,6 +28,7 @@ type EditorMode = 'create' | 'edit' | null;
 @Component({
   selector: 'app-admin-licenses',
   imports: [
+    SkeletonComponent,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,

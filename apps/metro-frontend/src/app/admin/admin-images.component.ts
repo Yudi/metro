@@ -1,3 +1,4 @@
+import { SkeletonComponent } from '../shared/components/skeleton/skeleton.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -64,6 +65,7 @@ const WEB_URL_PATTERN = /^https?:\/\/\S+$/i;
 @Component({
   selector: 'app-admin-images',
   imports: [
+    SkeletonComponent,
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,

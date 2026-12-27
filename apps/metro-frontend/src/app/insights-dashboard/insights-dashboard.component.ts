@@ -1,3 +1,4 @@
+import { SkeletonComponent } from '../shared/components/skeleton/skeleton.component';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import {
@@ -71,6 +72,7 @@ import { addRailStationGroup } from './insights-dashboard.utils';
 @Component({
   selector: 'app-insights-dashboard',
   imports: [
+    SkeletonComponent,
     MatButtonModule,
     MatTabsModule,
     MatIconModule,
@@ -98,6 +100,7 @@ export class InsightsDashboardComponent {
   readonly busStopsById = signal(new Map<string, BusStopInsight>());
   readonly busRoutesByStopId = signal(new Map<string, BusRouteGraphQL[]>());
   readonly mergedRailStations = signal<MergedRailStationInsight[]>([]);
+  readonly unavailableStops = signal<ReadonlySet<string>>(new Set());
   readonly loadingBusDetails = signal(false);
   readonly lookupError = signal<string | null>(null);
 
@@ -335,6 +338,7 @@ export class InsightsDashboardComponent {
     lookupKey: string,
   ): Subscription {
     this.loadingBusDetails.set(true);
+    this.unavailableStops.set(new Set());
     this.lookupError.set(null);
 
     return this.http
@@ -471,11 +475,16 @@ export class InsightsDashboardComponent {
       this.geographyService
         .getRoutesForStop(resolvedStopId)
         .pipe(
-          catchError(() => of([])),
+          catchError(() => of(null)),
           takeUntilDestroyed(this.destroyRef),
         )
         .subscribe((routes) => {
           if (lookupKey !== this.lastBusLookupKey) {
+            return;
+          }
+
+          if (!routes) {
+            this.unavailableStops.update((ids) => new Set(ids).add(resolvedStopId));
             return;
           }
 

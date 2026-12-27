@@ -1,3 +1,4 @@
+import { TransitListSkeletonComponent } from '../../../shared/components/skeleton/transit-list-skeleton.component';
 import {
   ChangeDetectorRef,
   Component,
@@ -66,6 +67,7 @@ export interface SearchDialogData {
 @Component({
   selector: 'app-search-dialog',
   imports: [
+    TransitListSkeletonComponent,
     MatDialogModule,
     MatButtonModule,
     MatInputModule,

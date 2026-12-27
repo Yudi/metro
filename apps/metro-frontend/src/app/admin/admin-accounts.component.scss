@@ -137,33 +137,8 @@
   color: var(--mat-sys-error);
 }
 
-.skeleton-list {
-  display: grid;
-  gap: 1px;
-  border: 0;
-}
-
-.skeleton-list span {
-  height: 64px;
-  border-radius: 8px;
-  background: linear-gradient(
-    90deg,
-    var(--mat-sys-surface-container) 20%,
-    var(--mat-sys-surface-container-high) 45%,
-    var(--mat-sys-surface-container) 70%
-  );
-  background-size: 220% 100%;
-  animation: skeleton 1.8s ease-out infinite;
-}
-
 .busy-icon {
   animation: rotate 900ms linear infinite;
-}
-
-@keyframes skeleton {
-  to {
-    background-position-x: -220%;
-  }
 }
 
 @keyframes rotate {
@@ -173,7 +148,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton-list span,
   .busy-icon {
     animation: none;
   }

@@ -64,9 +64,17 @@
 
   @switch (loadState()) {
     @case ('loading') {
-      <div class="license-list skeleton-list" aria-label="Carregando licenças" aria-busy="true">
-        <span></span><span></span><span></span>
-      </div>
+      <app-skeleton label="Carregando licenças">
+        @for (item of [1, 2, 3]; track item) {
+          <div class="license-row">
+            <div class="skeleton-copy">
+              <span class="skeleton-bar skeleton-title"></span>
+              <span class="skeleton-bar skeleton-caption"></span>
+            </div>
+            <span class="skeleton-bar skeleton-value"></span>
+          </div>
+        }
+      </app-skeleton>
     }
     @case ('error') {
       <section class="state-message" role="alert">

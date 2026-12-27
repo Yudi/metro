@@ -8,7 +8,6 @@
     padding: 0;
   }
 
-  .loading-state,
   .no-data-state {
     min-height: 96px;
     padding: 18px 12px;
@@ -86,7 +85,6 @@
   }
 }
 
-.loading-state,
 .no-data-state {
   display: flex;
   flex-direction: column;

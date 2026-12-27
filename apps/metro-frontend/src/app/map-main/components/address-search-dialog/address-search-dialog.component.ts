@@ -1,3 +1,4 @@
+import { TransitListSkeletonComponent } from '../../../shared/components/skeleton/transit-list-skeleton.component';
 import { CityContextService } from '../../../cities/city-context.service';
 import {
   AfterViewInit,
@@ -44,6 +45,7 @@ export interface AddressSearchDialogResult {
 @Component({
   selector: 'app-address-search-dialog',
   imports: [
+    TransitListSkeletonComponent,
     MatButtonModule,
     MatDialogModule,
     MatFormFieldModule,

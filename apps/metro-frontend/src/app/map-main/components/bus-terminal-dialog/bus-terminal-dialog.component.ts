@@ -1,3 +1,4 @@
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -25,7 +26,6 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TransitAgencyLogoComponent, TransitRouteIdentityComponent } from '../../../shared/components/transit-route-identity/transit-route-identity.component';
@@ -105,6 +105,7 @@ interface MutableBoardingPoint {
 @Component({
   selector: 'app-bus-terminal-dialog',
   imports: [
+    SkeletonComponent,
     NgTemplateOutlet,
     TransitPlacePhotoComponent,
     TransitPlacePhotoCreditComponent,
@@ -114,7 +115,6 @@ interface MutableBoardingPoint {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressSpinnerModule,
     MatSelectModule,
     MatTooltipModule,
     TransitRouteIdentityComponent,

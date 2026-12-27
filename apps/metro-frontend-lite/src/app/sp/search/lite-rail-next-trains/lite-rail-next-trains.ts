@@ -15,7 +15,6 @@ import type {
   LiteDirectionHeadway,
   LiteRailScheduledService,
 } from '../../../shared/search/lite-search.types';
-import { LiteSpinner } from '@metro/shared/lite-ui';
 import {
   formatLiteScheduledDepartureTime,
   formatLiteScheduledServiceTime,
@@ -36,7 +35,6 @@ export interface LiteNextTrainGroup {
 
 @Component({
   selector: 'app-lite-rail-next-trains',
-  imports: [LiteSpinner],
   templateUrl: './lite-rail-next-trains.html',
   styleUrl: './lite-rail-next-trains.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

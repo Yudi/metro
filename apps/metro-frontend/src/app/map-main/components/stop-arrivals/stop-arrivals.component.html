@@ -11,13 +11,10 @@
 }
 
 <ng-template #arrivalContent>
-    @if (compact() || routes().length === 0) {
+    @if (!routeListOnly() && (compact() || routes().length === 0)) {
       @if (hasRealtimeSupport()) {
         @if (isLoading()) {
-          <div class="loading-state">
-            <mat-spinner [diameter]="compact() ? 24 : 40"></mat-spinner>
-            <p>Consultando previsões de chegada…</p>
-          </div>
+          <ng-container [ngTemplateOutlet]="arrivalSkeleton" />
         } @else if (hasArrivals()) {
           <ng-container [ngTemplateOutlet]="arrivalList" [ngTemplateOutletContext]="{ $implicit: arrivalLines() }" />
         } @else {
@@ -61,7 +58,7 @@
       }
 
     }
-    @if (!compact() && routes().length > 0) {
+    @if (routeListOnly() || (!compact() && routes().length > 0)) {
       <section
         class="route-rail-section"
         aria-label="Linhas que atendem o ponto"
@@ -69,15 +66,46 @@
         <div class="route-rail-header">
           <div>
             <h4>Linhas do ponto</h4>
-            @if (arrivals(); as data) {
-              <p>Previsões atualizadas às {{ data.hr }}</p>
+            @if (routes().length > 0) {
+              @if (arrivals(); as data) {
+                <p>Previsões atualizadas às {{ data.hr }}</p>
+              }
             }
           </div>
 
-          @if (railConnectionsLoading()) {
+          @if (routes().length > 0 && railConnectionsLoading()) {
             <mat-spinner diameter="22"></mat-spinner>
           }
         </div>
+
+        @if (routesError()) {
+          <p class="routes-state" role="status">Não foi possível consultar as linhas deste ponto.</p>
+        } @else if (routes().length === 0) {
+          @if (!routesLoading()) {
+            <p class="routes-state" role="status">Nenhuma linha encontrada para este ponto.</p>
+          } @else if (showRoutesLoading()) {
+            <app-skeleton label="Consultando linhas do ponto…">
+              <div class="route-chip-list">
+                @for (width of [74, 58, 82]; track width) {
+                  <div class="route-panel route-panel-header route-placeholder">
+                    <div class="route-summary">
+                      <span class="skeleton-bar skeleton-badge"></span>
+                      <div class="skeleton-copy">
+                        <span class="skeleton-bar skeleton-title" [style.width.%]="width"></span>
+                        <span class="skeleton-bar skeleton-caption"></span>
+                      </div>
+                      <div class="route-meta">
+                        <span class="skeleton-bar skeleton-value"></span>
+                        <span class="skeleton-bar skeleton-value"></span>
+                        <span class="skeleton-bar skeleton-value"></span>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </app-skeleton>
+          }
+        }
 
         <mat-accordion class="route-chip-list" multi>
           @for (row of routeRows(); track getRouteKey(row.route)) {
@@ -161,10 +189,7 @@
                     <section class="route-arrivals" aria-label="Previsões de chegada">
                       <h4 class="route-detail-title">Próximos ônibus</h4>
                       @if (isLoading()) {
-                        <div class="route-detail-state" role="status">
-                          <mat-spinner diameter="24"></mat-spinner>
-                          <span>Consultando previsões de chegada…</span>
-                        </div>
+                        <ng-container [ngTemplateOutlet]="arrivalSkeleton" />
                       } @else if (row.arrivals.length > 0) {
                         <ng-container [ngTemplateOutlet]="arrivalList" [ngTemplateOutletContext]="{ $implicit: row.arrivals }" />
                       } @else {
@@ -317,6 +342,30 @@
     @if (noticesUnavailable()) {
       <p class="hint" role="status">Avisos de alterações indisponíveis no momento.</p>
     }
+</ng-template>
+
+<ng-template #arrivalSkeleton>
+  <app-skeleton label="Consultando previsões de chegada…">
+    <div class="arrival-line">
+      <div class="line-header">
+        <div class="line-info">
+          <span class="skeleton-bar skeleton-badge"></span>
+          <span class="skeleton-bar skeleton-title"></span>
+        </div>
+      </div>
+      <div class="vehicles-list">
+        @for (vehicle of [1, 2]; track vehicle) {
+          <div class="vehicle-arrival">
+            <span class="skeleton-bar skeleton-caption"></span>
+            <div class="arrival-info">
+              <span class="skeleton-bar skeleton-value"></span>
+              <span class="skeleton-bar skeleton-value"></span>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </app-skeleton>
 </ng-template>
 
 <ng-template #arrivalList let-rows>
@@ -494,10 +543,15 @@
             }
           </ul>
         } @else if (scheduledDeparturesLoading()) {
-          <div class="route-detail-state scheduled-state" role="status">
-            <mat-spinner diameter="24"></mat-spinner>
-            <span>Carregando horários programados...</span>
-          </div>
+          <app-skeleton label="Carregando horários programados…">
+            <div class="scheduled-row">
+              <span class="skeleton-bar skeleton-value"></span>
+              <div class="skeleton-copy">
+                <span class="skeleton-bar skeleton-badge"></span>
+                <span class="skeleton-bar skeleton-caption"></span>
+              </div>
+            </div>
+          </app-skeleton>
         } @else if (scheduledDeparturesError()) {
           <div class="route-detail-state scheduled-state" role="status">
             <mat-icon>error_outline</mat-icon>

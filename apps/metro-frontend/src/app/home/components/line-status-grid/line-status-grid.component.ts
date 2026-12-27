@@ -140,6 +140,12 @@ export class LineStatusGridComponent {
     },
   );
 
+  readonly loadingCards = computed(() => {
+    const codes = this.lineCodes();
+    const specialCount = this.showSpecialServices() ? this.specialLineCodes()?.length ?? 0 : 0;
+    return Array.from({ length: codes === null ? 14 : codes.length + specialCount });
+  });
+
   readonly regularLines = computed(() => {
     const codes = this.lineCodes();
     const issueLineCodesSet = new Set(this.issueLineCodes());

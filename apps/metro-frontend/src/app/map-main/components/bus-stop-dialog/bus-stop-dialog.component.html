@@ -20,21 +20,13 @@
     <mat-divider></mat-divider>
   }
 
-  @if (routesLoading()) {
-    <p class="routes-state" role="status" aria-live="polite">
-      Consultando linhas do ponto…
-    </p>
-  } @else if (routesError()) {
-    <p class="routes-state" role="status">
-      Não foi possível consultar as linhas deste ponto.
-    </p>
-  }
-
-  <!-- Real-time arrivals -->
   <div class="arrivals-section">
     <app-stop-arrivals
       [stop]="stop()"
       [routes]="routesSortedByFavorite()"
+      [routeListOnly]="true"
+      [routesLoading]="routesLoading()"
+      [routesError]="routesError()"
       [railConnectionsOverride]="railConnections()"
       [railConnectionsPending]="railConnectionsLoading()"
       [railConnectionsFailed]="railConnectionsError()"

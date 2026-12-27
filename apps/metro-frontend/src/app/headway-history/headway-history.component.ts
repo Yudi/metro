@@ -1,3 +1,4 @@
+import { HistorySkeletonComponent } from '../shared/history/history-skeleton.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,7 +12,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RailGraphqlService } from '@metro/shared/api';
@@ -57,13 +57,13 @@ interface HeadwayHistoryRow {
 @Component({
   selector: 'app-headway-history',
   imports: [
+    HistorySkeletonComponent,
     CommonModule,
     FormsModule,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressSpinnerModule,
     MatSelectModule,
     MatTooltipModule,
     HistoryDateRangeFieldsComponent,
@@ -80,6 +80,7 @@ export class HeadwayHistoryComponent {
   private readonly pageSize = 30;
   private readonly historyFetchLimit = 500;
 
+  readonly columns = ['Data', 'Linha', 'Empresa', 'Estação', 'Sentido', 'Intervalo médio', 'Amostras', 'Fonte'];
   readonly startDate = signal(formatDateInput(daysAgo(7)));
   readonly endDate = signal(formatDateInput(new Date()));
   readonly selectedAgency = signal('all');

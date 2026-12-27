@@ -57,6 +57,12 @@
   min-width: 0;
 }
 
+.routes-state {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.875rem;
+  margin: 8px 0;
+}
+
 .route-rail-header {
   display: flex;
   justify-content: space-between;
@@ -83,6 +89,7 @@
   gap: 8px;
 }
 
+.route-placeholder,
 .route-chip-list .route-panel.mat-expansion-panel {
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 12px;
@@ -91,6 +98,11 @@
   &.mat-expanded {
     margin-block: 0;
   }
+}
+
+.route-placeholder {
+  display: grid;
+  align-items: center;
 }
 
 .route-panel-header {

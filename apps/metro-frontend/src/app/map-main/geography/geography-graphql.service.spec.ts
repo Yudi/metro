@@ -15,7 +15,6 @@ interface RawStopFullDataResult {
     stopFullData?: {
       stop?: BusStopGraphQL | null;
       routes?: RouteFullDataGraphQL[] | null;
-      routeMetadata?: RouteFullDataGraphQL['route'][] | null;
       railConnections?: RouteRailConnectionGraphQL[] | null;
       railConnectionsWithStopCounts?: RouteRailConnectionGraphQL[] | null;
     } | null;
@@ -189,7 +188,7 @@ describe('GeographyGraphQLService incremental stop query', () => {
     retrySubscription.unsubscribe();
   });
 
-  it('delivers colors before deferred directions and caches only complete metadata for one minute', () => {
+  it('delivers formatted directions independently of rail details and caches complete results for one minute', () => {
     const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
     const updates = new Subject<RawStopFullDataResult>();
     query.mockReturnValue(updates.asObservable());
@@ -197,20 +196,23 @@ describe('GeographyGraphQLService incremental stop query', () => {
     const route = {
       id: 'route-1', routeId: 'route-1', shortName: '100',
       longName: 'Centro', color: '006341', textColor: 'ffffff',
+      directionId: 0, destination: 'Centro',
     };
     const subscription = service.watchStopFullData(stop.stopId)
       .subscribe((value) => values.push(value));
 
-    expect(query.mock.calls[0][0]).toContain('routeMetadata');
-    const metadataFields = query.mock.calls[0][0].split('routeMetadata {')[1].split('... @defer')[0];
-    expect(metadataFields).not.toContain('directionId');
+    expect(query.mock.calls[0][0]).not.toContain('routeMetadata');
     expect(query.mock.calls[0][0]).toContain('railConnections(includeStopCounts: false)');
     expect(query.mock.calls[0][0]).toContain('@defer(label: "stopRailConnectionCounts")');
-    updates.next({ data: { stopFullData: { stop, routeMetadata: [route] } }, hasNext: true });
-    expect(values).toEqual([{ stop, routes: [{ route }], hasNext: true }]);
+    updates.next({ data: { stopFullData: { stop } }, hasNext: true });
+    updates.next({ data: { stopFullData: { stop, routes: [{ route }] } }, hasNext: true });
+    expect(values).toEqual([
+      { stop, hasNext: true },
+      { stop, routes: [{ route }], hasNext: true },
+    ]);
 
     updates.next({ data: { stopFullData: {
-      stop, routeMetadata: [route], routes: [{ route }],
+      stop, routes: [{ route }],
       railConnections: [], railConnectionsWithStopCounts: [],
     } }, hasNext: false });
     updates.complete();
@@ -219,7 +221,7 @@ describe('GeographyGraphQLService incremental stop query', () => {
     const cached: unknown[] = [];
     service.watchStopFullData(stop.stopId).subscribe((value) => cached.push(value));
     expect(query).toHaveBeenCalledTimes(1);
-    expect(cached).toEqual([values[1]]);
+    expect(cached).toEqual([values[2]]);
 
     now.mockReturnValue(61_001);
     const retry = service.watchStopFullData(stop.stopId).subscribe();

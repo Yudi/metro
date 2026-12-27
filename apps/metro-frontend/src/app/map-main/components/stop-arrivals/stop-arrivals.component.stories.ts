@@ -73,7 +73,17 @@ export default meta;
 
 type Story = StoryObj<StopArrivalsComponent>;
 
-// Stories
+export const LoadingRoutes: Story = {
+  decorators: [applicationConfig({
+    providers: createStopArrivalsProviders({ stop: PINHEIROS_BUS_STOP, isLoading: true }),
+  })],
+  args: {
+    stop: PINHEIROS_BUS_STOP,
+    routeListOnly: true,
+    routesLoading: true,
+    routes: [],
+  },
+};
 
 /**
  * Default state: Multiple lines with arrival predictions.

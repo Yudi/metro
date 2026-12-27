@@ -42,43 +42,6 @@
   color: var(--mat-sys-error);
 }
 
-.skeleton-results,
-.entry-skeleton {
-  display: grid;
-  gap: 10px;
-}
-
-.skeleton-results span,
-.entry-skeleton span {
-  height: 62px;
-  border-radius: 8px;
-  background: linear-gradient(
-    90deg,
-    var(--mat-sys-surface-container) 20%,
-    var(--mat-sys-surface-container-high) 45%,
-    var(--mat-sys-surface-container) 70%
-  );
-  background-size: 220% 100%;
-  animation: skeleton 1.8s ease-out infinite;
-}
-
-.entry-skeleton span {
-  height: 92px;
-}
-
-@keyframes skeleton {
-  to {
-    background-position-x: -220%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-results span,
-  .entry-skeleton span {
-    animation: none;
-  }
-}
-
 @media (max-width: 720px) {
   .inline-message {
     align-items: flex-start;

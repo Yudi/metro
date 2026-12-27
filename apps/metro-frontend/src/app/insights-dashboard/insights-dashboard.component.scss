@@ -148,14 +148,9 @@ h3 {
 }
 
 .muted,
-.muted-state,
-.loading-row {
+.muted-state {
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-medium);
-}
-
-.loading-row {
-  padding-block: 24px;
 }
 
 .error-message {

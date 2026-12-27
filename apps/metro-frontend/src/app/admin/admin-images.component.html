@@ -33,13 +33,17 @@
     <section class="resource-panel" aria-label="Resultados">
       @switch (resourceState()) {
         @case ("loading") {
-          <div
-            class="resource-results skeleton-results"
-            aria-label="Buscando locais"
-            aria-busy="true"
-          >
-            <span></span><span></span><span></span>
-          </div>
+          <app-skeleton label="Buscando locais">
+            @for (item of [0, 1, 2]; track item) {
+              <div class="resource-option">
+                <span class="skeleton-bar skeleton-icon"></span>
+                <div class="skeleton-copy">
+                  <span class="skeleton-bar skeleton-title"></span>
+                  <span class="skeleton-bar skeleton-caption"></span>
+                </div>
+              </div>
+            }
+          </app-skeleton>
         }
         @case ("ready") {
           @if (resources().length === 0) {
@@ -133,13 +137,17 @@
 
         @switch (entryState()) {
           @case ("loading") {
-            <div
-              class="entry-skeleton"
-              aria-label="Carregando imagens"
-              aria-busy="true"
-            >
-              <span></span><span></span>
-            </div>
+            <app-skeleton label="Carregando imagens">
+              @for (item of [0, 1]; track item) {
+                <div class="entry-row">
+                  <span class="skeleton-bar entry-preview"></span>
+                  <div class="skeleton-copy">
+                    <span class="skeleton-bar skeleton-title"></span>
+                    <span class="skeleton-bar skeleton-caption"></span>
+                  </div>
+                </div>
+              }
+            </app-skeleton>
           }
           @case ("error") {
             <section class="state-message" role="alert">

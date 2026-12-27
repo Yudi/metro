@@ -143,9 +143,17 @@
     }
   </div>
   } @else if (scheduledDeparturesLoading()) {
-  <div class="empty-state">
-    <lite-spinner size="sm"></lite-spinner>
-    <p>Carregando horários programados...</p>
+  <span class="skeleton-label" role="status">Carregando horários programados…</span>
+  <div class="scheduled-list" aria-hidden="true">
+    @for (row of [1, 2]; track row) {
+      <div class="scheduled-row">
+        <span class="skeleton-bar skeleton-value"></span>
+        <div class="skeleton-copy">
+          <span class="skeleton-bar skeleton-badge"></span>
+          <span class="skeleton-bar skeleton-caption"></span>
+        </div>
+      </div>
+    }
   </div>
   } @else if (scheduledDeparturesError()) {
   <div class="empty-state">

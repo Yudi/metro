@@ -45,9 +45,17 @@
 
   @switch (loadState()) {
     @case ('loading') {
-      <div class="account-list skeleton-list" aria-label="Carregando administradores" aria-busy="true">
-        <span></span><span></span><span></span>
-      </div>
+      <app-skeleton label="Carregando administradores">
+        @for (item of [1, 2, 3]; track item) {
+          <div class="account-row">
+            <div class="skeleton-copy">
+              <span class="skeleton-bar skeleton-title"></span>
+              <span class="skeleton-bar skeleton-caption"></span>
+            </div>
+            <span class="skeleton-bar skeleton-value"></span>
+          </div>
+        }
+      </app-skeleton>
     }
     @case ('error') {
       <section class="state-message" role="alert">

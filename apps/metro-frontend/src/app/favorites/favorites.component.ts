@@ -1,3 +1,5 @@
+import { SkeletonComponent } from '../shared/components/skeleton/skeleton.component';
+import { TransitListSkeletonComponent } from '../shared/components/skeleton/transit-list-skeleton.component';
 import { isPlatformBrowser, NgOptimizedImage } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import {
@@ -66,6 +68,8 @@ import {
 @Component({
   selector: 'app-favorites',
   imports: [
+    SkeletonComponent,
+    TransitListSkeletonComponent,
     MatButtonModule,
     MatCardModule,
     MatChipsModule,
@@ -89,6 +93,8 @@ export class FavoritesComponent {
   readonly favorites = this.favoritesService.favorites;
   readonly busRoutesById = signal(new Map<string, FavoriteBusRoute>());
   readonly busStopsById = signal(new Map<string, FavoriteBusStop>());
+  readonly loadingBusFavorites = signal(false);
+  readonly unavailableStops = signal<ReadonlySet<string>>(new Set());
   readonly busRoutesByStopId = signal(new Map<string, BusRouteGraphQL[]>());
   readonly railLinesById = signal(
     new Map<string, { id: string; name: string }>(),
@@ -173,6 +179,8 @@ export class FavoritesComponent {
       }
 
       this.lastBusLookupKey = lookupKey;
+      this.unavailableStops.set(new Set());
+      this.loadingBusFavorites.set(routeIds.length + stopIds.length > 0);
 
       if (routeIds.length === 0 && stopIds.length === 0) {
         this.busRoutesById.set(new Map());
@@ -195,7 +203,9 @@ export class FavoritesComponent {
             return;
           }
 
+          this.loadingBusFavorites.set(false);
           if (!response) {
+            this.unavailableStops.set(new Set(stopIds));
             this.busRoutesById.set(
               new Map(
                 routeIds.map((id) => [
@@ -660,11 +670,16 @@ export class FavoritesComponent {
       this.geographyService
         .getRoutesForStop(resolvedStopId)
         .pipe(
-          catchError(() => of([])),
+          catchError(() => of(null)),
           takeUntilDestroyed(this.destroyRef),
         )
         .subscribe((routes) => {
           if (lookupKey !== this.lastBusLookupKey) {
+            return;
+          }
+
+          if (!routes) {
+            this.unavailableStops.update((ids) => new Set(ids).add(resolvedStopId));
             return;
           }
 

@@ -173,13 +173,14 @@
       </div>
     </div>
   } @else if (lineStatus.success === null) {
+    <span class="skeleton-label" role="status">Carregando estado das linhas…</span>
     <div class="grid regular-grid" aria-hidden="true">
-      @for (i of [].constructor(14); track $index) {
+      @for (i of loadingCards(); track $index) {
         <div class="line-card skeleton">
-          <div class="badge placeholder"></div>
+          <div class="badge skeleton-bar"></div>
           <div class="content">
-            <div class="line-name placeholder short"></div>
-            <div class="status placeholder"></div>
+            <div class="skeleton-bar skeleton-title"></div>
+            <div class="skeleton-bar skeleton-caption"></div>
           </div>
         </div>
       }

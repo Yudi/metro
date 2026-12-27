@@ -58,8 +58,12 @@
       chegadas ou uma página do Metro.
     </p>
   }
-  @if (state().loading) {
-    <p role="status">Buscando…</p>
+  @if (state().loading && !state().results.length) {
+    @if (pages().length) {
+      <p role="status">Buscando…</p>
+    } @else {
+      <app-transit-list-skeleton layout="result" label="Buscando…" />
+    }
   }
   @if (state().error) {
     <div class="error-state" role="alert">

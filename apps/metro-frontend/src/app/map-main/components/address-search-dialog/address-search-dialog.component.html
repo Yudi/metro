@@ -36,10 +36,7 @@
 
   <mat-dialog-content class="results-container">
     @if (isSearching()) {
-      <div class="empty-state" aria-live="polite">
-        <mat-spinner diameter="40"></mat-spinner>
-        <p>Buscando...</p>
-      </div>
+      <app-transit-list-skeleton layout="address" label="Buscando endereços…" />
     } @else if (hasSearchError()) {
       <div class="empty-state" role="alert">
         <mat-icon>location_off</mat-icon>

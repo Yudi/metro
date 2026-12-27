@@ -1,10 +1,21 @@
 <section class="detail-section">
   <h3>Próximos trens</h3>
 
-  @if (loading()) {
-  <div class="loading-state">
-    <lite-spinner size="md"></lite-spinner>
-    <span>Carregando próximos trens...</span>
+  @if (loading() && !groups().length) {
+  <span class="skeleton-label" role="status">Carregando próximos trens…</span>
+  <div class="line-group" aria-hidden="true">
+    <div class="line-header">
+      <span class="skeleton-bar skeleton-badge"></span>
+      <span class="skeleton-bar skeleton-title"></span>
+    </div>
+    <div class="trains-list">
+      @for (row of [1, 2]; track row) {
+        <div class="train-item">
+          <span class="skeleton-bar skeleton-caption"></span>
+          <span class="skeleton-bar skeleton-value"></span>
+        </div>
+      }
+    </div>
   </div>
   } @else if (error()) {
   <div class="error-state">

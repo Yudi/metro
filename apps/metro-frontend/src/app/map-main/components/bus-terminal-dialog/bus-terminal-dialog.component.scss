@@ -106,12 +106,11 @@
 .boarding-point__actions { display: flex; flex: 0 0 auto; gap: 4px; }
 .favorite-action[aria-pressed='true'] { color: var(--mat-sys-primary); }
 .arrivals-placeholder {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 12px;
-  min-height: 64px;
-  color: var(--mat-sys-on-surface-variant);
-  font-size: 0.875rem;
+  min-height: 88px;
 }
 .alighting-points {
   margin-top: 24px;

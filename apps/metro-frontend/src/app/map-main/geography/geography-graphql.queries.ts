@@ -34,7 +34,12 @@ export const STOP_FIELDS = `
     mergedStopIds
   `;
 
-export const ROUTE_METADATA_FIELDS = `
+export const ROUTE_FIELDS = `
+    favoriteCode
+    requestedCode
+    destination
+    isCircular
+    directionId
     id
     routeId
     shortName
@@ -48,13 +53,4 @@ export const ROUTE_METADATA_FIELDS = `
       price
       currency
     }
-  `;
-
-export const ROUTE_FIELDS = `
-    favoriteCode
-    requestedCode
-    destination
-    isCircular
-    directionId
-    ${ROUTE_METADATA_FIELDS}
   `;

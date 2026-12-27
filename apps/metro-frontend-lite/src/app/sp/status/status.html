@@ -65,17 +65,15 @@
       Atualizado às {{ lineStatus.lastUpdated | date: "HH:mm" }}
     </div>
     } @else {
-    <div class="skeleton-rows" aria-hidden="true">
-      @for (i of [].constructor(13); track $index) {
-      <div class="line-card skeleton">
-        <div class="badge placeholder"></div>
-        <div class="content">
-          <div class="line-name placeholder short"></div>
-          <div class="status placeholder"></div>
-        </div>
+    <span class="skeleton-label" role="status">Carregando estado das linhas…</span>
+    @for (row of loadingRows; track $index) {
+      <div class="line" aria-hidden="true" inert>
+        <span class="badge skeleton-bar"></span>
+        <span class="skeleton-bar skeleton-title"></span>
+        <span class="skeleton-bar skeleton-caption"></span>
+        <span class="skeleton-bar skeleton-icon"></span>
       </div>
-      }
-    </div>
+    }
     }
   </div>
 </div>

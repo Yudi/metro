@@ -18,6 +18,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Status {
+  readonly loadingRows = Array.from({ length: 13 });
   apiService = inject(ApiService);
   lineStatusSignal = toSignal(this.apiService.getRailStatus(), {
     initialValue: null,

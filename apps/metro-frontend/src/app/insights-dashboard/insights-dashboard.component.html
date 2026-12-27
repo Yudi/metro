@@ -52,7 +52,20 @@
             Pontos favoritos
           </h2>
           @if (loadingBusDetails()) {
-            <div class="loading-row" role="status">Carregando pontos...</div>
+            <app-skeleton label="Carregando pontos…">
+              @for (stop of favorites().busStop.slice(0, 4); track $index) {
+                <div class="favorite-detail">
+                  <div class="favorite-header skeleton-copy">
+                    <span class="skeleton-bar skeleton-title"></span>
+                    <span class="skeleton-bar skeleton-caption"></span>
+                  </div>
+                  <div class="chip-row">
+                    <span class="skeleton-bar skeleton-badge"></span>
+                    <span class="skeleton-bar skeleton-badge"></span>
+                  </div>
+                </div>
+              }
+            </app-skeleton>
           } @else {
             @for (stop of busStops(); track stop.stopId) {
               <article class="favorite-detail">
@@ -89,7 +102,7 @@
                     }
                   </div>
                   <p class="muted" role="status">
-                    @if (lookupError()) {
+                    @if (lookupError() || unavailableStops().has(stop.stopId)) {
                       Linhas indisponíveis no momento.
                     } @else if (busRoutesByStopId().has(stop.stopId)) {
                       Nenhuma linha disponível para este ponto.
@@ -187,7 +200,17 @@
           Linhas favoritas
         </h2>
         @if (loadingBusDetails()) {
-          <div class="loading-row" role="status">Carregando linhas...</div>
+          <app-skeleton label="Carregando linhas…">
+            @for (route of favorites().busRoute.slice(0, 6); track $index) {
+              <div class="route-row">
+                <span class="skeleton-bar skeleton-badge"></span>
+                <div class="route-copy">
+                  <span class="skeleton-bar skeleton-title"></span>
+                </div>
+                <span class="skeleton-bar skeleton-value"></span>
+              </div>
+            }
+          </app-skeleton>
         } @else {
           <div class="route-list">
             @for (route of busRoutes(); track route.favoriteCode || route.favoriteId || route.routeId) {

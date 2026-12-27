@@ -242,10 +242,7 @@
               }
             </div>
             @if (stopRoutesLoading()) {
-              <div class="line-loading" role="status">
-                <mat-spinner diameter="20" />
-                <span>Carregando linhas do ponto...</span>
-              </div>
+              <app-transit-list-skeleton layout="route" label="Carregando linhas do ponto…" />
             } @else if (stopRouteErrors().includes(stop.id)) {
               <p class="target-message" role="alert">Não foi possível carregar as linhas deste ponto.</p>
               <button mat-stroked-button type="button" (click)="loadStopRoutes()">Tentar novamente</button>

@@ -174,16 +174,21 @@
     </div>
   } @else if (lineStatus.success === null) {
     <span class="skeleton-label" role="status">Carregando estado das linhas…</span>
-    <div class="grid regular-grid" aria-hidden="true">
-      @for (i of loadingCards(); track $index) {
-        <div class="line-card skeleton">
-          <div class="badge skeleton-bar"></div>
-          <div class="content">
-            <div class="skeleton-bar skeleton-title"></div>
-            <div class="skeleton-bar skeleton-caption"></div>
+    <div class="status-content" aria-hidden="true">
+      <div class="grid regular-grid">
+        @for (i of loadingCards(); track $index) {
+          <div class="line-card skeleton">
+            <div class="badge skeleton-bar"></div>
+            <div class="content">
+              <div class="line-name"><span class="skeleton-bar skeleton-inline"></span></div>
+              <div class="status-badge">
+                <span class="status-text"><span class="skeleton-bar skeleton-inline"></span></span>
+              </div>
+            </div>
           </div>
-        </div>
-      }
+        }
+      </div>
+      <div class="updated"><span class="skeleton-bar skeleton-inline skeleton-time" aria-hidden="true"></span></div>
     </div>
   } @else {
     <div class="error-message">

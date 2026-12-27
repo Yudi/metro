@@ -15,6 +15,7 @@ import {
   EXPRESSO_AEROPORTO_SCHEDULE,
   EXPRESSO_LINHA_10_SCHEDULE,
   RailLineStatus,
+  RAIL_LINES,
   RailLinesStatusResponse,
   SpecialRailInfoCardStatus,
   SpecialRailLineStatus,
@@ -143,7 +144,7 @@ export class LineStatusGridComponent {
   readonly loadingCards = computed(() => {
     const codes = this.lineCodes();
     const specialCount = this.showSpecialServices() ? this.specialLineCodes()?.length ?? 0 : 0;
-    return Array.from({ length: codes === null ? 14 : codes.length + specialCount });
+    return Array.from({ length: codes === null ? RAIL_LINES.length : codes.length + specialCount });
   });
 
   readonly regularLines = computed(() => {

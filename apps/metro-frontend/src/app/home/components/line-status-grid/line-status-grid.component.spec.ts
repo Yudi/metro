@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ApiService } from '@metro/shared/api';
 import {
   EXPRESSO_LINHA_10_SCHEDULE,
+  RAIL_LINES,
   RailLinesStatusResponse,
   SpecialRailLineStatus,
 } from '@metro/shared/utils';
@@ -65,10 +66,12 @@ describe('LineStatusGridComponent', () => {
   });
 
   it('sizes the loading grid to the filtered services and replaces it on response', () => {
+    const grid = fixture.nativeElement as HTMLElement;
+    expect(grid.querySelectorAll('.line-card.skeleton')).toHaveLength(RAIL_LINES.length);
+    expect(grid.querySelector('.updated .skeleton-time')).toBeTruthy();
     fixture.componentRef.setInput('lineCodes', [1, 2]);
     fixture.componentRef.setInput('specialLineCodes', ['EA']);
     fixture.detectChanges();
-    const grid = fixture.nativeElement as HTMLElement;
     expect(grid.querySelectorAll('.line-card.skeleton')).toHaveLength(3);
 
     fixture.componentRef.setInput('showSpecialServices', false);

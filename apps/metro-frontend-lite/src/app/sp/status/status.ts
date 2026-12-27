@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '@metro/shared/api';
 import {
+  RAIL_LINES,
   RailLineStatus,
   RailStatusCode,
   SpecialRailLineStatus,
@@ -20,7 +21,7 @@ import {
 })
 export class Status {
   readonly badgeTextColor = getContrastColor;
-  readonly loadingRows = Array.from({ length: 13 });
+  readonly loadingRows = RAIL_LINES;
   apiService = inject(ApiService);
   lineStatusSignal = toSignal(this.apiService.getRailStatus(), {
     initialValue: null,

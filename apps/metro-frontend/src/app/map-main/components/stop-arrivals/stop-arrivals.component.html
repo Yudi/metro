@@ -66,10 +66,13 @@
         <div class="route-rail-header">
           <div>
             <h4>Linhas do ponto</h4>
-            @if (routes().length > 0) {
-              @if (arrivals(); as data) {
-                <p>Previsões atualizadas às {{ data.hr }}</p>
-              }
+            @if (routes().length > 0 && arrivals(); as data) {
+              <p>Previsões atualizadas às {{ data.hr }}</p>
+            } @else if (hasRealtimeSupport() && !routesError() &&
+              (routes().length ? isLoading() : routesLoading())) {
+              <p class="pending-update">
+                <span class="skeleton-bar skeleton-inline skeleton-summary" aria-hidden="true"></span>
+              </p>
             }
           </div>
 
@@ -90,9 +93,9 @@
                   <div class="route-panel route-panel-header route-placeholder">
                     <div class="route-summary">
                       <span class="skeleton-bar skeleton-badge"></span>
-                      <div class="skeleton-copy">
-                        <span class="skeleton-bar skeleton-title" [style.width.%]="width"></span>
-                        <span class="skeleton-bar skeleton-caption"></span>
+                      <div class="route-label">
+                        <span><span class="skeleton-bar skeleton-inline" [style.width.%]="width"></span></span>
+                        <span class="route-direction"><span class="skeleton-bar skeleton-inline skeleton-time"></span></span>
                       </div>
                       <div class="route-meta">
                         <span class="skeleton-bar skeleton-value"></span>
@@ -145,7 +148,11 @@
                         <span>{{ fareLabel }}</span>
                       </span>
                     }
-                    @if (!railConnectionsLoading() && routeServesRail(route)) {
+                    @if (railConnectionsLoading()) {
+                      <span class="rail-count" aria-hidden="true">
+                        <span class="skeleton-bar skeleton-inline"></span>
+                      </span>
+                    } @else if (routeServesRail(route)) {
                       <span
                         class="rail-count"
                         [attr.aria-label]="
@@ -163,12 +170,24 @@
                           <mat-icon aria-hidden="true">event</mat-icon>
                           Programado: {{ departure.timeLabel }} {{ departure.dayLabel }}
                         </span>
+                      } @else if (scheduledDeparturesLoading()) {
+                        <span class="route-estimate">
+                          <span class="skeleton-label">Carregando horários…</span>
+                          <span class="skeleton-bar skeleton-inline skeleton-summary" aria-hidden="true"></span>
+                        </span>
                       } @else {
-                        <span class="hint">{{ scheduledDeparturesLoading() ? 'Carregando horários…' : scheduledDeparturesError() ? 'Horários indisponíveis' : 'Sem horário programado' }}</span>
+                        <span class="hint">{{ scheduledDeparturesError() ? 'Horários indisponíveis' : 'Sem horário programado' }}</span>
                       }
                     }
                     @if (!isRouteExpanded(route) && row.hasRealtime && !row.nextArrival) {
-                      <span class="hint">{{ isLoading() ? 'Consultando previsões…' : 'Sem previsão no momento' }}</span>
+                      @if (isLoading()) {
+                        <span class="route-estimate">
+                          <span class="skeleton-label">Consultando previsões…</span>
+                          <span class="skeleton-bar skeleton-inline" aria-hidden="true"></span>
+                        </span>
+                      } @else {
+                        <span class="hint">Sem previsão</span>
+                      }
                     }
                     @if (!isRouteExpanded(route) && row.nextArrival) {
                       <span

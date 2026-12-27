@@ -5,7 +5,6 @@
  * Usage:
  *   @use 'app/shared/styles/rail-status' as rail;
  *   @include rail.status-badge;
- *   @include rail.skeleton-loading;
  */
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -129,29 +128,6 @@ $status-unavailable-border: rgba(255, 152, 0, 0.2);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Skeleton Loading Mixin
-// ─────────────────────────────────────────────────────────────────────────────
-
-@mixin skeleton-loading {
-  .status-skeleton {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background-color: $status-closed-bg;
-    border: 1px solid rgba(0, 0, 0, 0.06);
-    overflow: hidden;
-    position: relative;
-  }
-
-  .status-skeleton-bar {
-    width: 60px;
-    height: 20.4px;
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Warning Banner Mixin
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -228,7 +204,6 @@ $status-unavailable-border: rgba(255, 152, 0, 0.2);
 
 @mixin all {
   @include status-badge;
-  @include skeleton-loading;
   @include status-warning-banner;
   @include line-description;
 }

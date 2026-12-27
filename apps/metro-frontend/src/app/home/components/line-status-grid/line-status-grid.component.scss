@@ -300,9 +300,7 @@
   margin-top: 2px;
 }
 
-// Skeleton
-
-.line-card.skeleton .content {
-  width: 100%;
-  gap: 8px;
+.line-card.skeleton .status-badge {
+  background: transparent;
+  border-color: transparent;
 }

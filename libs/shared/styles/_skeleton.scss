@@ -16,6 +16,26 @@
   border-radius: 4px;
   background-color: color-mix(in srgb, var(--mat-sys-on-surface, var(--lite-text, CanvasText)) 14%, transparent);
 
+  // Keep the surrounding text's line box, including its baseline and leading.
+  &.skeleton-inline {
+    display: inline-block;
+    vertical-align: baseline;
+    height: 0.75em;
+    width: 8ch;
+
+    &.skeleton-time {
+      width: 14ch;
+    }
+
+    &.skeleton-summary {
+      width: 24ch;
+    }
+
+    &.skeleton-number {
+      width: 2ch;
+    }
+  }
+
   &.skeleton-icon {
     width: 24px;
     height: 24px;

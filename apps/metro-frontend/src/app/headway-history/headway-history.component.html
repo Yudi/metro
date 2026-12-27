@@ -102,6 +102,9 @@
   </section>
 
   @if (loadState() === "loading") {
+    <div class="results-header" aria-hidden="true">
+      <strong><span class="skeleton-bar skeleton-inline skeleton-summary"></span></strong>
+    </div>
     <app-history-skeleton label="Carregando histórico de intervalos..." [columns]="columns" />
   } @else if (loadState() === "error") {
     <section class="state-panel error-panel" role="alert">

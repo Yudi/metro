@@ -30,8 +30,11 @@ describe('BikeStationDialogComponent availability', () => {
   it('does not turn summary placeholders into zero bikes or return spaces', () => {
     const fixture = render(BIKE_STATION_LOADING);
     const counts = fixture.nativeElement.querySelectorAll('.availability-count');
-    expect(Array.from(counts, (element) => (element as HTMLElement).textContent?.trim()))
-      .toEqual(['—', '—']);
+    expect(counts).toHaveLength(2);
+    for (const count of counts) {
+      expect(count.querySelector('.skeleton-number')).toBeTruthy();
+      expect(count.textContent.trim()).toBe('');
+    }
     expect(fixture.nativeElement.textContent).toContain('Consultando disponibilidade');
     expect(fixture.nativeElement.textContent).not.toContain('Sem vagas agora');
   });

@@ -1,7 +1,7 @@
 import { BusInformationService } from '../bus-information/bus-information.service';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import {
   BusRouteGraphQL,
   BusStopGraphQL,
@@ -152,6 +152,28 @@ describe('StopArrivalsComponent', () => {
     expect(section?.querySelector('.route-arrivals .arrival-line')).not.toBeNull();
   });
 
+  it('reserves the update line and estimate only until realtime data arrives', () => {
+    const component = fixture.componentInstance;
+    const panel = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('stop', { ...stop, stopId: '630012906' });
+    fixture.detectChanges();
+
+    const header = panel.querySelector('.route-rail-header');
+    const row = panel.querySelector('.route-panel-header');
+    expect(header?.querySelector('.pending-update .skeleton-inline')).toBeTruthy();
+    expect(header?.textContent).not.toContain('15:31');
+    expect(row?.querySelector('.route-estimate .skeleton-inline')).toBeTruthy();
+    expect(row?.textContent).toContain(route.shortName);
+
+    component.arrivals.set({ ...createArrivals(line), stopCode: '630012906', hr: '23:38' });
+    component.isLoading.set(false);
+    fixture.detectChanges();
+    expect(header?.querySelector('.skeleton-inline')).toBeNull();
+    expect(header?.textContent).toContain('Previsões atualizadas às 23:38');
+    expect(row?.querySelector('.skeleton-inline')).toBeNull();
+    expect(row?.textContent).toContain('Sem previsão');
+  });
+
   it('shows slow, empty and failed route lookups within the lines section', () => {
     jest.useFakeTimers();
     fixture.componentRef.setInput('routeListOnly', true);
@@ -176,6 +198,7 @@ describe('StopArrivalsComponent', () => {
     fixture.componentRef.setInput('routesLoading', false);
     fixture.detectChanges();
     expect(section?.querySelector('app-skeleton')).toBeNull();
+    expect(section?.querySelector('.pending-update')).toBeNull();
     expect(section?.querySelector('[role="status"]')?.textContent).toContain('Nenhuma linha encontrada');
     expect(element.querySelector('.arrival-line')).toBeNull();
 
@@ -200,6 +223,7 @@ describe('StopArrivalsComponent', () => {
     fixture.componentRef.setInput('routes', [{ ...route }]);
     fixture.detectChanges();
     expect(fixture.componentInstance.railConnectionsLoading()).toBe(true);
+    expect(fixture.nativeElement.querySelector('.rail-count .skeleton-inline')).toBeTruthy();
     expect(lookup).not.toHaveBeenCalled();
 
     fixture.componentRef.setInput('railConnectionsOverride', [connection]);
@@ -208,6 +232,8 @@ describe('StopArrivalsComponent', () => {
     expect(fixture.componentInstance.railConnections().get(route.routeId)).toEqual(connection);
     expect(fixture.componentInstance.routeServesRail(route)).toBe(true);
     expect(fixture.componentInstance.railConnectionsLoading()).toBe(false);
+    expect(fixture.nativeElement.querySelector('.rail-count .skeleton-inline')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.rail-count mat-icon')).toBeTruthy();
     expect(lookup).not.toHaveBeenCalled();
   });
 
@@ -467,8 +493,9 @@ describe('StopArrivalsComponent', () => {
       departureTime: '2026-10-12T14:05:00-03:00',
       sourceAgency: 'ARTESP',
     };
+    const departures = new Subject<ScheduledBusDepartureGraphQL[]>();
     jest.spyOn(TestBed.inject(GeographyGraphQLService), 'getScheduledBusDepartures')
-      .mockReturnValue(of([departure]));
+      .mockReturnValue(departures);
     fixture.componentRef.setInput('stop', {
       ...stop,
       stopId: 'artesp:42',
@@ -481,6 +508,11 @@ describe('StopArrivalsComponent', () => {
 
     const header = fixture.nativeElement.querySelector('.route-panel-header') as HTMLElement;
     expect(fixture.nativeElement.querySelector('mat-card')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.pending-update')).toBeNull();
+    expect(header.querySelector('.route-estimate .skeleton-inline')).toBeTruthy();
+    departures.next([departure]);
+    fixture.detectChanges();
+    expect(header.querySelector('.route-estimate')).toBeNull();
     expect(header.querySelector('.route-next-arrival')?.textContent).toContain('14:05');
     expect(header.querySelector('.route-next-arrival')?.textContent).toContain('Programado');
     expect(fixture.nativeElement.querySelector('.scheduled-list')).toBeNull();

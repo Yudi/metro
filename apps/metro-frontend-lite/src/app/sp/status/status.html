@@ -71,7 +71,7 @@
     }
     } @else {
     <span class="skeleton-label" role="status">Carregando estado das linhas…</span>
-    @for (row of loadingRows; track $index) {
+    @for (row of loadingRows; track row.code) {
       <div class="line" aria-hidden="true" inert>
         <span class="badge skeleton-bar"></span>
         <span class="skeleton-bar skeleton-title"></span>
@@ -79,6 +79,7 @@
         <span class="skeleton-bar skeleton-icon"></span>
       </div>
     }
+    <div class="updated"><span class="skeleton-bar skeleton-inline skeleton-time" aria-hidden="true"></span></div>
     }
   </div>
 </div>

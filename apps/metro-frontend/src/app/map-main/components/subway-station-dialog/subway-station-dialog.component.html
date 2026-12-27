@@ -78,8 +78,8 @@
               <span class="line-name">{{ card.name }}</span>
               @if (loadingStatus() && !card.status) {
                 <!-- Skeleton for status while loading -->
-                <div class="status-badge status-skeleton">
-                  <span class="skeleton-bar status-skeleton-bar"></span>
+                <div class="status-badge" aria-hidden="true">
+                  <span class="status-text"><span class="skeleton-bar skeleton-inline skeleton-time" aria-hidden="true"></span></span>
                 </div>
               } @else if (card.status; as line) {
                 <!-- Real status loaded -->
@@ -121,6 +121,8 @@
         <p class="last-updated">
           Atualizado às {{ lastUpdated() | date: "HH:mm" }}
         </p>
+      } @else if (loadingStatus()) {
+        <p class="last-updated"><span class="skeleton-bar skeleton-inline skeleton-time" aria-hidden="true"></span></p>
       }
     } @else if (!panelRef && !loadingStatus()) {
       <div class="no-lines-info">

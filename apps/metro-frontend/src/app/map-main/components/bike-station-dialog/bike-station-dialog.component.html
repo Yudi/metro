@@ -33,7 +33,11 @@
         @if (pickupSuspended()) { <span>Retiradas suspensas</span> }
       </div>
       <strong class="availability-count">
-        {{ availabilityUnknown() || pickupSuspended() ? '—' : station().numBikesAvailable }}
+        @if (availabilityUnknown() && !detailsError()) {
+          <span class="skeleton-bar skeleton-inline skeleton-number" aria-hidden="true"></span>
+        } @else {
+          {{ availabilityUnknown() || pickupSuspended() ? '—' : station().numBikesAvailable }}
+        }
       </strong>
     </div>
     <div class="availability-row" [class.unavailable]="returnSuspended()">
@@ -43,7 +47,11 @@
         @if (returnSuspended()) { <span>Devoluções suspensas</span> }
       </div>
       <strong class="availability-count">
-        {{ availabilityUnknown() || returnSuspended() ? '—' : station().numDocksAvailable }}
+        @if (availabilityUnknown() && !detailsError()) {
+          <span class="skeleton-bar skeleton-inline skeleton-number" aria-hidden="true"></span>
+        } @else {
+          {{ availabilityUnknown() || returnSuspended() ? '—' : station().numDocksAvailable }}
+        }
       </strong>
     </div>
   </section>

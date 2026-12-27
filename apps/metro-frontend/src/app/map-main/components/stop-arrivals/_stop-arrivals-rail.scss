@@ -102,7 +102,16 @@
 
 .route-placeholder {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
+  // Match the expansion header typography and the space taken by its indicator.
+  line-height: var(--mat-expansion-header-text-line-height, 24px);
+  .route-summary { padding-inline-end: 8px; }
+
+  .skeleton-badge {
+    width: 5rem;
+    height: 1.75rem;
+  }
 }
 
 .route-panel-header {
@@ -128,10 +137,16 @@
 
 .route-meta {
   grid-column: 2;
+  min-height: 24px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 16px;
+
+  .hint {
+    font-size: 12px;
+    color: var(--mat-sys-on-surface-variant);
+  }
 }
 
 .route-badge {
@@ -154,6 +169,10 @@
   line-height: 1.35;
 }
 
+.rail-count .skeleton-inline {
+  width: 1.75rem;
+}
+
 .rail-count {
   display: inline-flex;
   align-items: center;
@@ -169,6 +188,11 @@
   }
 }
 
+.route-estimate .skeleton-inline:not(.skeleton-summary) {
+  width: 6.5ch;
+}
+
+.route-estimate,
 .route-next-arrival {
   display: inline-flex;
   align-items: center;

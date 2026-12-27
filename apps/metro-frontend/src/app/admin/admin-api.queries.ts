@@ -68,6 +68,17 @@ export const ADMIN_MEDIA_RESOURCES_QUERY = `
   }
 `;
 
+export const ADMIN_IMAGED_MEDIA_RESOURCES_QUERY = `
+  query AdminImagedMediaResources($after: String) {
+    adminImagedMediaResources(after: $after) {
+      resources {
+        ${ADMIN_MEDIA_RESOURCE_FIELDS}
+      }
+      nextCursor
+    }
+  }
+`;
+
 export const ADMIN_IMAGES_QUERY = `
   query AdminImages($identity: String!) {
     adminImages(identity: $identity) {

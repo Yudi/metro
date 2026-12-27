@@ -64,15 +64,15 @@ describe('AdminMediaService', () => {
       {
         type: 'busStop',
         document: {
-          id: '10001',
-          stop_id: '10001',
+          id: '10003',
+          stop_id: '10003',
           stop_name: 'Parada de teste',
           stop_lat: -23.5,
           stop_lon: -46.6,
           is_subway_station: false,
           sourceAgency: 'sptrans',
-          sourceId: '10001',
-          mergedStopIds: ['10001'],
+          sourceId: '10003',
+          mergedStopIds: ['10003'],
         },
       },
     ]);
@@ -81,7 +81,7 @@ describe('AdminMediaService', () => {
     expect(dependencies.typesenseSearch).toHaveBeenCalledWith(
       'Luz',
       ['railStation', 'busStop'],
-      50,
+      100,
     );
     expect(stationAndStop).toContainEqual(
       expect.objectContaining({
@@ -95,7 +95,7 @@ describe('AdminMediaService', () => {
     );
     expect(stationAndStop).toContainEqual(
       expect.objectContaining({
-        identity: MEDIA_STOP_FIXTURE.identity,
+        identity: 'stop:sptrans:10003',
         kind: MEDIA_STOP_FIXTURE.kind,
       }),
     );
@@ -196,7 +196,7 @@ describe('AdminMediaService', () => {
     expect(dependencies.putImage).not.toHaveBeenCalled();
   });
 
-  it('keeps matching terminals visible when stop results fill the resource limit', async () => {
+  it('ranks the terminal first and groups all member stops, including members of a merged search hit', async () => {
     const { service, dependencies } = createHarness();
     dependencies.typesenseSearch.mockResolvedValue(
       Array.from({ length: 50 }, (_, index) => ({
@@ -205,15 +205,32 @@ describe('AdminMediaService', () => {
           stop_id: String(10001 + index),
           stop_name: `Terminal Central plataforma ${index + 1}`,
           sourceAgency: 'sptrans',
+          mergedStopIds: index === 2 ? ['10003', '10001'] : undefined,
         },
       })),
     );
 
-    const resources = await service.searchResources('Central');
+    const resources = await service.searchResources('Terminal Central plataforma 1');
 
-    expect(resources).toHaveLength(50);
-    expect(resources).toContainEqual(MEDIA_TERMINAL_FIXTURE);
-    expect(resources.filter((resource) => resource.kind === 'stop')).toHaveLength(49);
+    expect(resources[0]).toEqual(MEDIA_TERMINAL_FIXTURE);
+    expect(resources).toHaveLength(49);
+    expect(resources.map(({ identity }) => identity)).not.toContain(MEDIA_STOP_FIXTURE.identity);
+    expect(resources.map(({ identity }) => identity)).not.toContain('stop:sptrans:10002');
+  });
+
+  it('lists and updates an existing stop image under its terminal', async () => {
+    const { service } = createHarness();
+    const entry = await service.uploadImage(validAvif(), imageInput({
+      stationIdentity: MEDIA_STOP_FIXTURE.identity,
+    }));
+
+    expect(await service.listImages(MEDIA_TERMINAL_FIXTURE.identity)).toEqual([entry]);
+    const updated = await service.updateImage(entry.key, imageInput({
+      stationIdentity: MEDIA_STOP_FIXTURE.identity,
+      title: 'Imagem da plataforma',
+    }));
+    expect(await service.listImages(MEDIA_TERMINAL_FIXTURE.identity)).toEqual([updated]);
+    expect(updated.stationIdentity).toBe(MEDIA_STOP_FIXTURE.identity);
   });
 
   it('treats nullable GraphQL metadata fields as omitted optional values', () => {
@@ -467,8 +484,10 @@ function createHarness(initialImages: ImageRow[] = []) {
   };
   const typesense = { search: typesenseSearch };
   const terminals = {
-    getCatalog: jest.fn().mockResolvedValue(terminalCatalog),
-    getTerminal: jest.fn().mockResolvedValue(terminalDetail),
+    getCatalogSnapshot: jest.fn().mockResolvedValue({
+      summaries: terminalCatalog,
+      stopsById: new Map(terminalDetail.stops.map((stop) => [stop.stopId, stop])),
+    }),
   };
   const stationImages = {
     putImage,
@@ -478,9 +497,10 @@ function createHarness(initialImages: ImageRow[] = []) {
 
   const stationImage = {
     findMany: jest.fn(async (args: Record<string, unknown> = {}) => {
-      const where = args['where'] as { stationIdentity?: string } | undefined;
+      const where = args['where'] as { stationIdentity?: string | { in: string[] } } | undefined;
+      const identity = where?.stationIdentity;
       const matching = [...rows.values()].filter((row) =>
-        !where?.stationIdentity || row.stationIdentity === where.stationIdentity,
+        typeof identity === 'object' ? identity.in.includes(row.stationIdentity) : !identity || row.stationIdentity === identity,
       ).sort((left, right) => left.position - right.position);
       if (args['select']) return matching.map(({ position }) => ({ position }));
       return matching.map((row) =>

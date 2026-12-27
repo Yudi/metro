@@ -104,51 +104,33 @@ describe('Admin media GraphQL HTTP lifecycle', () => {
         },
       ]),
     };
-    const terminals = {
-      getCatalog: jest.fn().mockResolvedValue([
-        {
-          id: MEDIA_TERMINAL_FIXTURE.identity,
-          name: MEDIA_TERMINAL_FIXTURE.name,
-          aliases: ['Terminal Central', 'Central'],
+    const terminal = {
+      id: MEDIA_TERMINAL_FIXTURE.identity,
+      name: MEDIA_TERMINAL_FIXTURE.name,
+      aliases: ['Terminal Central', 'Central'],
+      latitude: -23.5,
+      longitude: -46.6,
+      stopIds: ['10001', '10002'],
+      platformCodes: ['1', '2'],
+      stops: MEDIA_TERMINAL_FIXTURE.scopes.map((_, index) => {
+        const stopId = String(10001 + index);
+        return {
+          stopId,
+          name: `Plataforma Central ${index + 1}`,
           latitude: -23.5,
           longitude: -46.6,
-          stopIds: ['10001', '10002'],
-          platformCodes: ['1', '2'],
-        },
-      ]),
-      getTerminal: jest.fn().mockResolvedValue({
-        id: MEDIA_TERMINAL_FIXTURE.identity,
-        name: MEDIA_TERMINAL_FIXTURE.name,
-        aliases: ['Terminal Central', 'Central'],
-        latitude: -23.5,
-        longitude: -46.6,
-        stopIds: ['10001', '10002'],
-        platformCodes: ['1', '2'],
-        stops: [
-          {
-            stopId: '10001',
-            name: 'Plataforma Central 1',
-            latitude: -23.5,
-            longitude: -46.6,
-            sourceAgency: 'sptrans',
-            sourceId: '10001',
-            platformCode: '1',
-            mergedStopIds: ['10001'],
-            boardingAllowed: true,
-          },
-          {
-            stopId: '10002',
-            name: 'Plataforma Central 2',
-            latitude: -23.5,
-            longitude: -46.6,
-            sourceAgency: 'sptrans',
-            sourceId: '10002',
-            platformCode: '2',
-            mergedStopIds: ['10002'],
-            boardingAllowed: true,
-          },
-        ],
-        routes: [],
+          sourceAgency: 'sptrans',
+          sourceId: stopId,
+          platformCode: String(index + 1),
+          mergedStopIds: [stopId],
+          boardingAllowed: true,
+        };
+      }),
+    };
+    const terminals = {
+      getCatalogSnapshot: jest.fn().mockResolvedValue({
+        summaries: [terminal],
+        stopsById: new Map(terminal.stops.map((stop) => [stop.stopId, stop])),
       }),
     };
     storedObjects = new Map<string, Buffer>();
@@ -253,6 +235,15 @@ describe('Admin media GraphQL HTTP lifecycle', () => {
     );
     expect(forbidden.payload.errors?.[0]?.extensions?.['code']).toBe('FORBIDDEN');
 
+    const browseQuery = 'query { adminImagedMediaResources { resources { identity } nextCursor } }';
+    const forbiddenBrowse = await executeJson(browseQuery, 'regular');
+    expect(forbiddenBrowse.payload.errors?.[0]?.extensions?.['code']).toBe('FORBIDDEN');
+    const emptyBrowse = await executeJson(browseQuery, 'admin');
+    expect(emptyBrowse.payload.data?.['adminImagedMediaResources']).toEqual({
+      resources: [],
+      nextCursor: null,
+    });
+
     const resources = await executeJson(
       'query { adminMediaResources(query: "Luz") { kind identity name scopes { id label } } }',
       'admin',
@@ -355,6 +346,11 @@ describe('Admin media GraphQL HTTP lifecycle', () => {
       false,
       true,
     ]);
+    const imagedResources = await executeJson(browseQuery, 'admin');
+    expect(imagedResources.payload.data?.['adminImagedMediaResources']).toEqual({
+      resources: [{ identity: MEDIA_STATION_FIXTURE.identity }],
+      nextCursor: null,
+    });
 
     const invalidScope = await uploadPng({
       stationIdentity: MEDIA_TERMINAL_FIXTURE.identity,
@@ -633,6 +629,10 @@ function createPrismaMock() {
     },
     $queryRaw: jest.fn(async (strings: TemplateStringsArray) => {
       const sql = strings.join('');
+      if (sql.includes('imaged_places')) {
+        return [...new Set([...images.values()].map((image) => image.stationIdentity))]
+          .map((identity) => ({ identity, stop_name: null }));
+      }
       if (sql.includes('pg_advisory_xact_lock')) {
         throw new Error('Unsupported column type void');
       }

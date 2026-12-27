@@ -22,6 +22,11 @@ export interface MediaResource {
   readonly scopes: readonly { readonly id: string; readonly label: string }[];
 }
 
+export interface MediaResourcePage {
+  readonly resources: readonly MediaResource[];
+  readonly nextCursor: string | null;
+}
+
 export interface AdminImageEntry extends StationImage {
   readonly stationIdentity: string;
   readonly position: number;

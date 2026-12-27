@@ -15,6 +15,7 @@ import {
   type AdminImageEntry,
   type AdminImageInput,
   type ImageCopyright,
+  type MediaResource,
 } from '@metro/shared/admin-contracts';
 
 const root = resolve(
@@ -43,21 +44,32 @@ const types: Record<string, string> = {
 async function setup(
   page: Page,
   access: 'admin' | 'regular' | 'anonymous' = 'admin',
+  media?: { resources: MediaResource[]; images: AdminImageEntry[] },
 ) {
   let admins: AdminAccount[] = [ADMIN_ACCOUNT_FIXTURE];
   let licenses: ImageCopyright[] = [COPYRIGHT_FIXTURE];
-  let images: AdminImageEntry[] = [IMAGE_ENTRY_FIXTURE];
+  let images: AdminImageEntry[] = media?.images ?? [IMAGE_ENTRY_FIXTURE];
   const mutations: {
     method: string;
     path: string;
     metadata?: AdminImageInput;
   }[] = [];
   const requests: string[] = [];
-  const resources = [
+  const resources = media?.resources ?? [
     MEDIA_STATION_FIXTURE,
     MEDIA_STOP_FIXTURE,
     MEDIA_TERMINAL_FIXTURE,
   ];
+  const resourceIdentities = (resource: MediaResource) => resource.kind === 'terminal'
+    ? [resource.identity, ...resource.scopes.map(({ id }) => `stop:${id}`)]
+    : [resource.identity];
+  const resourceImages = (resource: MediaResource) => {
+    const identities = resourceIdentities(resource);
+    return images.filter((image) => identities.includes(image.stationIdentity));
+  };
+  const terminalMembers = new Set(resources.filter(({ kind }) => kind === 'terminal')
+    .flatMap((terminal) => resourceIdentities(terminal).slice(1)));
+  const visibleResources = resources.filter(({ identity }) => !terminalMembers.has(identity));
 
   await page.route('**/*', async (route) => {
     const request = route.request();
@@ -89,6 +101,7 @@ async function setup(
         'adminAccounts',
         'grantAdmin',
         'revokeAdmin',
+        'adminImagedMediaResources',
         'adminMediaResources',
         'adminImages',
         'adminImageLicenses',
@@ -125,8 +138,18 @@ async function setup(
         admins = admins.filter((account) => account.uid !== variables['uid']);
         return result(true);
       }
-      if (field === 'adminMediaResources')
-        return result(String(variables['query'] ?? '').trim() ? resources : []);
+      if (field === 'adminImagedMediaResources') {
+        const matching = visibleResources.filter((resource) => resourceImages(resource).length > 0)
+          .sort((left, right) => left.identity.localeCompare(right.identity))
+          .filter(({ identity }) => identity.localeCompare(String(variables['after'] ?? '')) > 0);
+        const pageSize = 5;
+        const items = matching.slice(0, pageSize);
+        return result({ resources: items, nextCursor: matching.length > pageSize ? items.at(-1)?.identity : null });
+      }
+      if (field === 'adminMediaResources') {
+        const query = String(variables['query'] ?? '').trim().toLowerCase();
+        return result(query ? visibleResources.filter(({ name }) => name.toLowerCase().includes(query)) : []);
+      }
       if (field === 'adminImageLicenses') return result(licenses);
       if (field === 'createAdminImageLicense') {
         const created = {
@@ -160,12 +183,10 @@ async function setup(
         licenses = licenses.filter((license) => license.id !== variables['id']);
         return result(true);
       }
-      if (field === 'adminImages')
-        return result(
-          images.filter(
-            (image) => image.stationIdentity === variables['identity'],
-          ),
-        );
+      if (field === 'adminImages') {
+        const resource = resources.find(({ identity }) => identity === variables['identity']);
+        return result(resource ? resourceImages(resource) : []);
+      }
       if (field === 'deleteAdminImage') {
         mutations.push({ method: field, path: url.pathname });
         images = images.filter((image) => image.key !== variables['key']);
@@ -422,6 +443,79 @@ test('licenses are shared records while holders stay image-specific', async ({
     .getByRole('button', { name: 'Remover', exact: true })
     .click();
   await expect(page.getByText('CC0 revisada', { exact: true })).toHaveCount(0);
+});
+
+test('image browsing paginates and groups terminal platforms under the terminal', async ({ page }) => {
+  const terminal = {
+    ...MEDIA_TERMINAL_FIXTURE,
+    name: 'Terminal Parque Dom Pedro II',
+    scopes: Array.from({ length: 53 }, (_, index) => ({
+      id: `sptrans:${10001 + index}`,
+      label: `Plataforma ${String((index % 6) + 1).padStart(2, '0')}`,
+    })),
+  };
+  const platform = { ...MEDIA_STOP_FIXTURE, name: `${terminal.name} - Plat 01` };
+  const stations = [
+    { ...MEDIA_STATION_FIXTURE, identity: 'bras', name: 'Brás' },
+    { ...MEDIA_STATION_FIXTURE, identity: 'consolacao', name: 'Consolação' },
+    MEDIA_STATION_FIXTURE,
+    { ...MEDIA_STATION_FIXTURE, identity: 'republica', name: 'República' },
+    { ...MEDIA_STATION_FIXTURE, identity: 'se', name: 'Sé' },
+  ];
+  const unrelatedStop = { ...MEDIA_STOP_FIXTURE, identity: 'stop:sptrans:22000', name: 'Praça da República' };
+  const legacyPhoto = {
+    ...IMAGE_ENTRY_FIXTURE,
+    key: 'station-images/stop/plataforma-01.avif',
+    stationIdentity: platform.identity,
+    title: 'Vista da plataforma 01',
+    label: 'Área de embarque',
+  };
+  const state = await setup(page, 'admin', {
+    resources: [terminal, platform, unrelatedStop, ...stations],
+    images: [
+      ...stations.map(({ identity }) => ({ ...IMAGE_ENTRY_FIXTURE, stationIdentity: identity })),
+      { ...IMAGE_ENTRY_FIXTURE, stationIdentity: unrelatedStop.identity },
+      legacyPhoto,
+    ],
+  });
+  await mkdir(captures, { recursive: true });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/sp/admin/imagens');
+  const search = page.getByRole('searchbox', { name: 'Buscar local' });
+  const browse = page.getByRole('region', { name: 'Locais com imagens' });
+  const more = browse.getByRole('button', { name: 'Carregar mais locais' });
+  await expect(search).toHaveValue('');
+  await expect(browse.getByRole('listitem')).toHaveCount(5);
+  expect(state.requests).not.toContain('admin:adminMediaResources');
+  await page.screenshot({ path: resolve(captures, 'image-browse-first-page.png') });
+
+  await more.click();
+  await expect(browse.getByRole('listitem')).toHaveCount(7);
+  await expect(browse.getByRole('button', { name: /Praça da República/ })).toBeVisible();
+  await expect(more).toHaveCount(0);
+  await page.mouse.move(306, 155);
+  await page.screenshot({ path: resolve(captures, 'image-browse-next-page.png') });
+
+  await search.fill('Terminal Parque Dom Pedro II');
+  const results = page.getByRole('region', { name: 'Resultados da busca' });
+  await expect(results.getByRole('listitem')).toHaveCount(1);
+  await results.getByRole('button', { name: /Terminal Parque Dom Pedro II/ }).click();
+  await expect(page.getByRole('img', { name: legacyPhoto.title })).toBeVisible();
+  await page.getByRole('button', { name: 'Nova imagem', exact: true }).click();
+  const stops = page.getByRole('combobox', { name: 'Paradas' });
+  await expect(stops).toBeVisible();
+  await stops.press('Enter');
+  const firstPlatform = page.getByRole('option', { name: 'Plataforma 01' }).first();
+  await firstPlatform.click();
+  await expect(firstPlatform).toHaveAttribute('aria-selected', 'true');
+  await page.screenshot({
+    path: resolve(captures, 'image-terminal-platforms.png'),
+    fullPage: true,
+    animations: 'disabled',
+  });
+  await page.keyboard.press('Escape');
+  await search.clear();
+  await expect(browse.getByRole('listitem')).toHaveCount(5);
 });
 
 test('station metadata supports per-line images and remains usable on mobile', async ({

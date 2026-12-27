@@ -19,16 +19,19 @@ export function aggregateTerminalSearchHits(
   hits: readonly SearchResult[],
   catalog: readonly BusTerminalSummary[],
   query: string,
+  { keepSpecificStops = true }: { keepSpecificStops?: boolean } = {},
 ): TerminalAwareSearchHit[] {
   const normalized = normalizeTerminalSearchText(query);
   if (!normalized) return [...hits];
   // A precise boarding point request must retain its original identity.
-  const specificPlatform = /\b(?:plataforma|plat|pl)(?:[.\s]+[a-z0-9]{1,3}|\d{1,3})\b/i.test(query);
-  const exactStop = catalog.some((terminal) => terminal.stopIds.includes(query.trim())) ||
-    hits.some((hit) => hit.type === 'busStop' &&
-      [(hit.document as StopDocument).stop_id, (hit.document as StopDocument).sourceId]
-        .includes(query.trim()));
-  if (specificPlatform || exactStop) return [...hits];
+  if (keepSpecificStops) {
+    const specificPlatform = /\b(?:plataforma|plat|pl)(?:[.\s]+[a-z0-9]{1,3}|\d{1,3})\b/i.test(query);
+    const exactStop = catalog.some((terminal) => terminal.stopIds.includes(query.trim())) ||
+      hits.some((hit) => hit.type === 'busStop' &&
+        [(hit.document as StopDocument).stop_id, (hit.document as StopDocument).sourceId]
+          .includes(query.trim()));
+    if (specificPlatform || exactStop) return [...hits];
+  }
 
   const byStopId = new Map<string, BusTerminalSummary>();
   const ambiguousIds = new Set<string>();
@@ -58,13 +61,14 @@ export function aggregateTerminalSearchHits(
   const tokens = normalized.split(/\s+/);
   for (const terminal of catalog) {
     const matches = [terminal.name, ...terminal.aliases].some((alias) => {
-      const label = parseBusTerminalStop(alias)?.name ?? alias;
+      const label = keepSpecificStops ? parseBusTerminalStop(alias)?.name ?? alias : alias;
       const words = normalizeTerminalSearchText(label).split(/\s+/);
       return tokens.every((token) => words.some((word) =>
         token.length >= 3 ? word.startsWith(token) : word === token,
       ));
     });
-    if (matches && !terminals.has(terminal.id)) {
+    if ((matches || (!keepSpecificStops && terminal.stopIds.includes(query.trim()))) &&
+      !terminals.has(terminal.id)) {
       terminals.set(terminal.id, { type: 'busTerminal', document: terminal, score: 0 });
     }
   }

@@ -17,6 +17,7 @@ import {
   AdminImageInputType,
   AdminImageLicenseInputType,
   AdminImageLicenseType,
+  AdminMediaResourcePageType,
   AdminMediaResourceType,
   type NativeUploadFile,
 } from './admin-media.graphql.types';
@@ -32,6 +33,15 @@ export class AdminMediaResolver {
   })
   adminMediaResources(@Args('query', { type: () => String }) query: string) {
     return this.adminMedia.searchResources(query);
+  }
+
+  @Query(() => AdminMediaResourcePageType, {
+    description: 'List current catalog resources with assigned images.',
+  })
+  adminImagedMediaResources(
+    @Args('after', { type: () => String, nullable: true }) after?: string | null,
+  ) {
+    return this.adminMedia.listImagedResources(after ?? null);
   }
 
   @Query(() => [AdminImageEntryType], {

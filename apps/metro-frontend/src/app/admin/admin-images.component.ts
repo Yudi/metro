@@ -33,17 +33,19 @@ import type {
   AdminImageInput,
   ImageCopyright,
   MediaResource,
+  MediaResourcePage,
 } from '@metro/shared/admin-contracts';
 import { RouterLink } from '@angular/router';
 import {
   catchError,
-  debounceTime,
+  distinctUntilChanged,
   map,
   merge,
   of,
   Subject,
   startWith,
   switchMap,
+  timer,
 } from 'rxjs';
 import { firstValueFrom } from 'rxjs';
 import { AdminApiService } from './admin-api.service';
@@ -54,12 +56,6 @@ import {
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 type EditorMode = 'upload' | 'edit' | null;
-type ResourceSearchResult = {
-  readonly state: 'ready' | 'error';
-  readonly resources: readonly MediaResource[];
-  readonly generation: number;
-};
-
 const WEB_URL_PATTERN = /^https?:\/\/\S+$/i;
 
 @Component({
@@ -95,6 +91,10 @@ export class AdminImagesComponent {
   readonly resources = signal<readonly MediaResource[]>([]);
   readonly resourceState = signal<LoadState>('idle');
   readonly resourceError = signal<string | null>(null);
+  readonly browsing = signal(true);
+  readonly nextResourceCursor = signal<string | null>(null);
+  readonly loadingMoreResources = signal(false);
+  readonly resourcePageError = signal(false);
   readonly selectedResource = signal<MediaResource | null>(null);
   readonly entries = signal<readonly AdminImageEntry[]>([]);
   readonly entryState = signal<LoadState>('idle');
@@ -111,9 +111,19 @@ export class AdminImagesComponent {
   readonly pendingDeleteKey = signal<string | null>(null);
   readonly saving = signal(false);
   readonly deletingKey = signal<string | null>(null);
-  readonly resourceScopeOptions = computed(
-    () => this.selectedResource()?.scopes ?? [],
-  );
+  readonly editorResource = computed(() => {
+    const resource = this.selectedResource();
+    const key = this.editingKey();
+    if (!key || resource?.kind !== 'terminal') return resource;
+    const entry = this.entries().find((candidate) => candidate.key === key);
+    if (!entry || entry.stationIdentity === resource.identity) return resource;
+    return {
+      kind: 'stop',
+      identity: entry.stationIdentity,
+      name: this.entryScopeSummary(entry),
+      scopes: [],
+    } satisfies MediaResource;
+  });
 
   readonly form = new FormGroup({
     author: new FormControl('', {
@@ -145,7 +155,7 @@ export class AdminImagesComponent {
   private imageRequestGeneration = 0;
   private searchGeneration = 0;
   private copyrightsGeneration = 0;
-  private readonly refreshSearch = new Subject<void>();
+  private readonly resourceRequests = new Subject<{ query: string; after: string | null }>();
   private readonly sessionRevision = this.api.sessionRevision;
 
   constructor() {
@@ -158,6 +168,10 @@ export class AdminImagesComponent {
       this.searchGeneration += 1;
       this.copyrightsGeneration += 1;
       this.resources.set([]);
+      this.nextResourceCursor.set(null);
+      this.loadingMoreResources.set(false);
+      this.resourceError.set(null);
+      this.resourcePageError.set(false);
       this.selectedResource.set(null);
       this.entries.set([]);
       this.copyrights.set([]);
@@ -173,35 +187,57 @@ export class AdminImagesComponent {
     });
 
     merge(
-      this.search.valueChanges.pipe(startWith('')),
-      this.refreshSearch.pipe(map(() => this.search.value)),
+      this.search.valueChanges.pipe(
+        map((query) => query.trim()),
+        distinctUntilChanged(),
+        map((query) => ({ query, after: null, debounce: query.length > 0 })),
+      ),
+      this.resourceRequests.pipe(map((request) => ({ ...request, debounce: false }))),
     )
       .pipe(
-        map((query) => query.trim()),
-        debounceTime(250),
-        switchMap((query) => {
+        startWith({ query: '', after: null, debounce: false }),
+        switchMap(({ query, after, debounce }) => {
           const generation = ++this.searchGeneration;
-          this.resourceState.set('loading');
+          const append = after !== null;
+          this.browsing.set(!query);
+          this.loadingMoreResources.set(append);
           this.resourceError.set(null);
-          this.resources.set([]);
-          return this.api.searchMediaResources(query).pipe(
-            map((resources): ResourceSearchResult => ({ state: 'ready', resources, generation })),
-            catchError(() =>
-              of<ResourceSearchResult>({ state: 'error', resources: [], generation }),
+          this.resourcePageError.set(false);
+          if (!append) {
+            this.resourceState.set('loading');
+            this.resources.set([]);
+            this.nextResourceCursor.set(null);
+          }
+          return (debounce ? timer(250) : of(0)).pipe(
+            switchMap(() => query
+              ? this.api.searchMediaResources(query).pipe(
+                map((resources): MediaResourcePage => ({ resources, nextCursor: null })),
+              )
+              : this.api.listImagedMediaResources(after),
             ),
+            map((page) => ({ page, generation, append })),
+            catchError(() => of({ page: null, generation, append })),
           );
         }),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((result) => {
-        if (result.generation !== this.searchGeneration) return;
-        this.resources.set(result.resources);
-        this.resourceState.set(result.state);
-        this.resourceError.set(
-          result.state === 'error'
-            ? 'Busca indisponível. Tente novamente.'
-            : null,
-        );
+      .subscribe(({ page, generation, append }) => {
+        if (generation !== this.searchGeneration) return;
+        this.loadingMoreResources.set(false);
+        if (!page) {
+          if (append) {
+            this.resourcePageError.set(true);
+          } else {
+            this.resourceState.set('error');
+            this.resourceError.set(this.browsing()
+              ? 'Não foi possível carregar os locais com imagens.'
+              : 'Não foi possível buscar locais.');
+          }
+          return;
+        }
+        this.resources.set(append ? [...this.resources(), ...page.resources] : page.resources);
+        this.nextResourceCursor.set(page.nextCursor);
+        this.resourceState.set('ready');
       });
 
     void this.loadCopyrights();
@@ -235,7 +271,14 @@ export class AdminImagesComponent {
   }
 
   retryResourceSearch(): void {
-    this.refreshSearch.next();
+    this.resourceRequests.next({ query: this.search.value.trim(), after: null });
+  }
+
+  loadMoreResources(): void {
+    const after = this.nextResourceCursor();
+    if (after && !this.loadingMoreResources()) {
+      this.resourceRequests.next({ query: '', after });
+    }
   }
 
   async retryEntries(): Promise<void> {
@@ -343,8 +386,10 @@ export class AdminImagesComponent {
     this.filePreviewError.set(true);
   }
 
-  imageUrl(key: string): string | null {
-    const category = this.selectedResource()?.kind ?? 'station';
+  imageUrl(key: string, identity?: string): string | null {
+    const category = identity?.startsWith('stop:')
+      ? 'stop'
+      : this.selectedResource()?.kind ?? 'station';
     return resolveAdminImagePreviewUrl(
       key,
       category,
@@ -390,6 +435,10 @@ export class AdminImagesComponent {
       return summary;
     }
     if (resource.kind === 'terminal') {
+      if (entry.stationIdentity !== resource.identity) {
+        return resource.scopes.find((scope) => `stop:${scope.id}` === entry.stationIdentity)?.label
+          ?? 'Parada';
+      }
       if (!entry.stopIds.length) return 'Todas as plataformas';
       const labels = entry.stopIds.map(
         (id) => resource.scopes.find((scope) => scope.id === id)?.label ?? id,
@@ -412,7 +461,9 @@ export class AdminImagesComponent {
       return;
     }
 
-    const metadata = this.createImageInput(resource);
+    const editorResource = this.editorResource();
+    if (!editorResource) return;
+    const metadata = this.createImageInput(editorResource);
 
     const sessionRevision = this.sessionRevision();
     this.saving.set(true);
@@ -444,6 +495,9 @@ export class AdminImagesComponent {
           verticalPosition: 'bottom',
           panelClass: 'admin-feedback',
         });
+      }
+      if (mode === 'upload' && this.browsing() && this.entries().length === 0) {
+        this.retryResourceSearch();
       }
       this.resetEditor();
       this.clearSelectedFile();
@@ -493,6 +547,7 @@ export class AdminImagesComponent {
         verticalPosition: 'bottom',
         panelClass: 'admin-feedback',
       });
+      if (this.browsing() && this.entries().length === 1) this.retryResourceSearch();
       await this.refreshEntries(resource);
     } catch (error: unknown) {
       if (this.isCurrentImageContext(resource, mode, key, sessionRevision)) {

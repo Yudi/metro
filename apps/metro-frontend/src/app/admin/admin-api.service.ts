@@ -12,12 +12,14 @@ import type {
   ImageCopyright,
   ImageCopyrightInput,
   MediaResource,
+  MediaResourcePage,
 } from '@metro/shared/admin-contracts';
 import { Observable, map, tap } from 'rxjs';
 import { StationImagesService } from '../map-main/components/subway-station-dialog/station-images.service';
 import {
   ADMIN_ACCOUNTS_QUERY,
   ADMIN_IMAGE_LICENSES_QUERY,
+  ADMIN_IMAGED_MEDIA_RESOURCES_QUERY,
   ADMIN_IMAGES_QUERY,
   ADMIN_MEDIA_RESOURCES_QUERY,
   CREATE_ADMIN_IMAGE_LICENSE_MUTATION,
@@ -88,6 +90,14 @@ export class AdminApiService {
       ADMIN_MEDIA_RESOURCES_QUERY,
       'adminMediaResources',
       { query },
+    );
+  }
+
+  listImagedMediaResources(after: string | null): Observable<MediaResourcePage> {
+    return this.execute<MediaResourcePage>(
+      ADMIN_IMAGED_MEDIA_RESOURCES_QUERY,
+      'adminImagedMediaResources',
+      { after },
     );
   }
 

@@ -6,6 +6,7 @@ import type {
   ImageCopyright,
   ImageCopyrightInput,
   MediaResource,
+  MediaResourcePage,
 } from '@metro/shared/admin-contracts';
 import type { CustomScalar } from '@nestjs/graphql';
 import type { ImageUploadFile } from './admin-media.validation';
@@ -56,6 +57,15 @@ export class AdminMediaResourceType implements MediaResource {
 
   @Field(() => [AdminMediaResourceScopeType])
   scopes!: MediaResource['scopes'];
+}
+
+@ObjectType('AdminMediaResourcePage')
+export class AdminMediaResourcePageType implements MediaResourcePage {
+  @Field(() => [AdminMediaResourceType])
+  resources!: MediaResourcePage['resources'];
+
+  @Field(() => String, { nullable: true })
+  nextCursor!: string | null;
 }
 
 @ObjectType('AdminImageEntry')

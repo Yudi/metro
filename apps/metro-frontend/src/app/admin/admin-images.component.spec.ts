@@ -8,6 +8,7 @@ import type {
   AdminImageInput,
   ImageCopyright,
   MediaResource,
+  MediaResourcePage,
 } from '@metro/shared/admin-contracts';
 import {
   COPYRIGHT_FIXTURE,
@@ -23,6 +24,11 @@ import { AdminImagesComponent } from './admin-images.component';
 function createAdminApiMock() {
   return {
     sessionRevision: signal(0),
+    listImagedMediaResources: jest.fn(
+      (after: string | null): Observable<MediaResourcePage> => of(after
+        ? { resources: [MEDIA_TERMINAL_FIXTURE], nextCursor: null }
+        : { resources: [MEDIA_STATION_FIXTURE], nextCursor: MEDIA_STATION_FIXTURE.identity }),
+    ),
     searchMediaResources: jest.fn(
       (query: string): Observable<readonly MediaResource[]> =>
         of(
@@ -78,6 +84,50 @@ describe('AdminImagesComponent', () => {
   });
 
   afterEach(() => fixture.destroy());
+
+  it('browses image assignments on load, loads more, and resets pagination when a search is cleared', () => {
+    const nextCursor = MEDIA_STATION_FIXTURE.identity;
+    const more = new Subject<MediaResourcePage>();
+    api.listImagedMediaResources.mockReturnValueOnce(more);
+    fixture.detectChanges();
+    const list = fixture.nativeElement.querySelector('.resource-results') as HTMLElement;
+    expect(list.textContent).toContain(MEDIA_STATION_FIXTURE.name);
+    expect(list.textContent).not.toContain(MEDIA_TERMINAL_FIXTURE.name);
+    expect(api.searchMediaResources).not.toHaveBeenCalled();
+
+    component.loadMoreResources();
+    component.loadMoreResources();
+    expect(api.listImagedMediaResources.mock.calls).toEqual([[null], [nextCursor]]);
+    more.next({ resources: [MEDIA_TERMINAL_FIXTURE], nextCursor: null });
+    expect(component.resources()).toEqual([MEDIA_STATION_FIXTURE, MEDIA_TERMINAL_FIXTURE]);
+
+    component.search.setValue('Terminal');
+    expect(component.browsing()).toBe(false);
+    component.search.setValue(' ');
+    expect(component.browsing()).toBe(true);
+    expect(component.resources()).toEqual([MEDIA_STATION_FIXTURE]);
+    expect(component.nextResourceCursor()).toBe(nextCursor);
+  });
+
+  it('edits a legacy platform image with its original stop identity', async () => {
+    const entry = {
+      ...IMAGE_ENTRY_FIXTURE,
+      key: 'station-images/stop/central-stop.avif',
+      stationIdentity: MEDIA_STOP_FIXTURE.identity,
+    };
+    api.listImages.mockReturnValue(of([entry]));
+    await component.chooseResource(MEDIA_TERMINAL_FIXTURE);
+    component.startEdit(entry);
+    expect(component.editorResource()?.kind).toBe('stop');
+    expect(component.entryScopeSummary(entry)).toBe('Plataforma 1');
+    expect(component.imageUrl(entry.key, entry.stationIdentity)).toContain('/files/stop/');
+
+    await component.save();
+
+    expect(api.updateImage).toHaveBeenCalledWith(entry.key, expect.objectContaining({
+      stationIdentity: MEDIA_STOP_FIXTURE.identity,
+    }));
+  });
 
   it('uses the public image proxy path for stop image previews', () => {
     component.selectedResource.set(MEDIA_STOP_FIXTURE);

@@ -20,20 +20,14 @@
     >
   </mat-form-field>
 
-  @if (resourceError(); as message) {
-    <div class="inline-message error-message" role="alert">
-      <span>{{ message }}</span>
-      <button mat-button type="button" (click)="retryResourceSearch()">
-        Tentar novamente
-      </button>
-    </div>
-  }
-
   <div class="workspace" [class.has-selection]="selectedResource() !== null">
-    <section class="resource-panel" aria-label="Resultados">
+    <section class="resource-panel" aria-labelledby="media-resources-title">
+      <h3 id="media-resources-title" class="resource-heading">
+        {{ browsing() ? "Locais com imagens" : "Resultados da busca" }}
+      </h3>
       @switch (resourceState()) {
         @case ("loading") {
-          <app-skeleton label="Buscando locais">
+          <app-skeleton [label]="browsing() ? 'Carregando locais com imagens' : 'Buscando locais'">
             @for (item of [0, 1, 2]; track item) {
               <div class="resource-option">
                 <span class="skeleton-bar skeleton-icon"></span>
@@ -45,11 +39,21 @@
             }
           </app-skeleton>
         }
+        @case ("error") {
+          <div class="inline-message error-message" role="alert">
+            <span>{{ resourceError() }}</span>
+            <button mat-button type="button" (click)="retryResourceSearch()">
+              Tentar novamente
+            </button>
+          </div>
+        }
         @case ("ready") {
           @if (resources().length === 0) {
-            <p class="empty-search">Nenhum local encontrado.</p>
+            <p class="empty-search">
+              {{ browsing() ? "Nenhum local tem imagens cadastradas." : "Nenhum local encontrado." }}
+            </p>
           } @else {
-            <ul class="resource-results" aria-label="Locais encontrados">
+            <ul class="resource-results">
               @for (resource of resources(); track resource.identity) {
                 <li>
                   <button
@@ -91,6 +95,17 @@
                 </li>
               }
             </ul>
+          }
+          @if (nextResourceCursor()) {
+            <div class="resource-pagination">
+              @if (resourcePageError()) {
+                <span class="error-message" role="alert">Não foi possível carregar mais locais.</span>
+              }
+              <button mat-stroked-button type="button" [disabled]="loadingMoreResources()"
+                (click)="loadMoreResources()">
+                {{ loadingMoreResources() ? "Carregando…" : resourcePageError() ? "Tentar novamente" : "Carregar mais locais" }}
+              </button>
+            </div>
           }
         }
       }
@@ -180,7 +195,7 @@
               <ul class="entry-list" aria-label="Imagens deste local">
                 @for (entry of entries(); track entry.key) {
                   <li class="entry-row">
-                    @if (imageUrl(entry.key); as previewUrl) {
+                    @if (imageUrl(entry.key, entry.stationIdentity); as previewUrl) {
                       <img
                         class="entry-preview"
                         [src]="previewUrl"
@@ -401,7 +416,7 @@
                 }
               </mat-form-field>
 
-              @if (resource.kind === "station" && resource.scopes.length > 0) {
+              @if (editorResource()?.kind === "station" && resource.scopes.length > 0) {
                 <mat-form-field appearance="outline">
                   <mat-label>Linhas</mat-label>
                   <mat-select
@@ -409,7 +424,7 @@
                     [formControl]="form.controls.lineIds"
                     (selectionChange)="onScopeSelectionChanged('station')"
                   >
-                    @for (scope of resourceScopeOptions(); track scope.id) {
+                    @for (scope of resource.scopes; track scope.id) {
                       <mat-option
                         [value]="scope.id"
                         [disabled]="scopeOptionDisabled('station', scope.id)"
@@ -421,7 +436,7 @@
                 </mat-form-field>
               }
 
-              @if (resource.kind === "terminal" && resource.scopes.length > 0) {
+              @if (editorResource()?.kind === "terminal" && resource.scopes.length > 0) {
                 <mat-form-field appearance="outline">
                   <mat-label>Paradas</mat-label>
                   <mat-select
@@ -429,7 +444,7 @@
                     [formControl]="form.controls.stopIds"
                     (selectionChange)="onScopeSelectionChanged('terminal')"
                   >
-                    @for (scope of resourceScopeOptions(); track scope.id) {
+                    @for (scope of resource.scopes; track scope.id) {
                       <mat-option
                         [value]="scope.id"
                         [disabled]="scopeOptionDisabled('terminal', scope.id)"

@@ -34,6 +34,11 @@ function apiFor(
     trainFallback?: boolean;
   } = {},
 ) {
+  const searchResults = options.searchLoading
+    ? NEVER
+    : options.searchError
+      ? throwError(() => new Error('Falha de rede'))
+      : of(options.emptySearch ? [] : [MEDIA_STATION_FIXTURE, MEDIA_STOP_FIXTURE, MEDIA_TERMINAL_FIXTURE]);
   return applicationConfig({
     providers: [
       provideRouter([]),
@@ -45,20 +50,21 @@ function apiFor(
       {
         provide: AdminApiService,
         useValue: {
-          searchMediaResources: () =>
+          searchMediaResources: (query: string) => query.toLowerCase().includes('terminal')
+            ? of([MEDIA_TERMINAL_FIXTURE])
+            : searchResults,
+          listImagedMediaResources: (after: string | null) =>
             options.searchLoading
               ? NEVER
               : options.searchError
                 ? throwError(() => new Error('Falha de rede'))
-                : of(
-                    options.emptySearch
-                      ? []
-                      : [
-                          MEDIA_STATION_FIXTURE,
-                          MEDIA_STOP_FIXTURE,
-                          MEDIA_TERMINAL_FIXTURE,
-                        ],
-                  ),
+                : of(after ? {
+                    resources: [MEDIA_TERMINAL_FIXTURE],
+                    nextCursor: null,
+                  } : {
+                    resources: options.emptySearch ? [] : [MEDIA_STATION_FIXTURE],
+                    nextCursor: options.emptySearch ? null : MEDIA_STATION_FIXTURE.identity,
+                  }),
           listImages: (identity: string) =>
             options.emptyImages || identity !== MEDIA_STATION_FIXTURE.identity
               ? of([])
@@ -158,6 +164,7 @@ export const TerminalESelecaoPadrao: Story = {
   decorators: [apiFor({ emptyImages: true })],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByRole('searchbox'), 'Terminal Central');
     await userEvent.click(
       await canvas.findByRole('button', { name: /Terminal Central/ }),
     );

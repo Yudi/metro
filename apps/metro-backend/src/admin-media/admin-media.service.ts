@@ -11,6 +11,7 @@ import type {
   ImageCopyright,
   ImageCopyrightInput,
   MediaResource,
+  MediaResourcePage,
 } from '@metro/shared/admin-contracts';
 import {
   getLineCodeByColorName,
@@ -23,8 +24,11 @@ import { getImageStopId } from '@metro/shared/station-image-contracts';
 import { randomUUID } from 'node:crypto';
 import type { StationDocument, StopDocument } from '../search/services/typesense.service';
 import { TypesenseService } from '../search/services/typesense.service';
+import type { SearchResult } from '../search/services/typesense.types';
+import { aggregateTerminalSearchHits, type TerminalAwareSearchHit } from '../search/services/terminal-search.utils';
+import { normalizeTerminalSearchText } from '../bus-terminals/bus-terminal-catalog.utils';
 import { BusTerminalService } from '../bus-terminals/bus-terminal.service';
-import type { BusTerminalDetail, BusTerminalSummary } from '@metro/shared/bus-terminal-contracts';
+import type { BusTerminalStop, BusTerminalSummary } from '@metro/shared/bus-terminal-contracts';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   MAX_STATION_IMAGE_BYTES,
@@ -42,6 +46,7 @@ import { AdminImageConversionService } from './admin-image-conversion.service';
 
 const MAX_IMAGES_PER_RESOURCE = 12;
 const MAX_RESOURCE_RESULTS = 50;
+const RESOURCE_PAGE_SIZE = 15;
 const STATION_ID_PATTERN = /^.{1,160}$/u;
 const TERMINAL_ID_PATTERN = /^terminal:[a-z0-9][a-z0-9_-]{0,159}$/;
 const STOP_ID_PATTERN = /^stop:.{1,256}$/u;
@@ -51,9 +56,10 @@ type ImageCategory = 'metro' | 'monorail' | 'rail' | 'terminal' | 'stop';
 interface StationCatalogRow {
   readonly primaryId: number;
   readonly name: string;
-  readonly originalName: string;
   readonly lines: string[];
 }
+
+const STATION_RESOURCE_FIELDS = { primaryId: true, name: true, lines: true } as const;
 
 interface StopCatalogRow {
   readonly stop_id: string;
@@ -84,23 +90,32 @@ export class AdminMediaService {
       this.typesense.search(
         normalizedQuery,
         [SearchTypesEnum.RailStation, SearchTypesEnum.BusStop],
-        MAX_RESOURCE_RESULTS,
+        100,
       ),
-      this.terminals.getCatalog(),
+      this.terminals.getCatalogSnapshot(),
     ]);
-
-    const stationHits = hits.flatMap((hit) =>
-      hit.type === SearchTypesEnum.RailStation
-        ? [(hit.document as StationDocument)]
-        : [],
+    const groupedHits = aggregateTerminalSearchHits(
+      hits.flatMap(expandStopHit),
+      terminalCatalog.summaries,
+      normalizedQuery,
+      { keepSpecificStops: false },
     );
-    const stationIds = stationHits.flatMap((station) => {
-      const id = Number(station.station_code);
+    const searchText = normalizeTerminalSearchText(normalizedQuery);
+    groupedHits.sort((left, right) => {
+      const exactOrder = Number(isExactSearchMatch(right, searchText)) - Number(isExactSearchMatch(left, searchText));
+      const terminalOrder = Number(right.type === 'busTerminal') - Number(left.type === 'busTerminal');
+      return exactOrder || terminalOrder || (right.score ?? 0) - (left.score ?? 0);
+    });
+
+    const stationIds = groupedHits.flatMap((hit) => {
+      if (hit.type !== SearchTypesEnum.RailStation) return [];
+      const id = Number((hit.document as StationDocument).station_code);
       return Number.isSafeInteger(id) && id > 0 ? [id] : [];
     });
     const stationRows = stationIds.length > 0
       ? await this.prisma.mergedRailStation.findMany({
           where: { primaryId: { in: [...new Set(stationIds)] } },
+          select: STATION_RESOURCE_FIELDS,
         })
       : [];
     const stationById = new Map(
@@ -108,57 +123,103 @@ export class AdminMediaService {
     );
     const resources = new Map<string, MediaResource>();
 
-    for (const stationHit of stationHits) {
-      const row = stationById.get(Number(stationHit.station_code));
-      if (!row) continue;
-      const resource = stationResource(row);
-      if (!resource) continue;
-      resources.set(resource.identity, mergeStationResource(resources.get(resource.identity), resource));
+    for (const hit of groupedHits) {
+      let resource: MediaResource | null = null;
+      if (hit.type === 'busTerminal') {
+        resource = terminalResource(hit.document, terminalCatalog.stopsById);
+      } else if (hit.type === SearchTypesEnum.RailStation) {
+        const row = stationById.get(Number((hit.document as StationDocument).station_code));
+        if (row) resource = stationResource(row);
+      } else if (hit.type === SearchTypesEnum.BusStop) {
+        const stop = hit.document as StopDocument;
+        const identity = `stop:${getImageStopId(stop.stop_id, stop.sourceAgency, stop.sourceId)}`;
+        resource = stopResource(identity, stop.stop_name);
+      }
+      if (resource) addResource(resources, resource);
     }
+    return [...resources.values()].slice(0, MAX_RESOURCE_RESULTS);
+  }
 
-    for (const hit of hits) {
-      if (hit.type !== SearchTypesEnum.BusStop) continue;
-      const stop = hit.document as StopDocument;
-      const mergedStopIds = stop.mergedStopIds?.length
-        ? stop.mergedStopIds
-        : undefined;
-      const stopIds = mergedStopIds ?? [stop.stop_id];
-      for (const stopId of stopIds) {
-        const fullStopId = getImageStopId(
-          stopId,
-          stop.sourceAgency ?? 'sptrans',
-          mergedStopIds ? undefined : stop.sourceId,
-        );
-        const identity = `stop:${fullStopId}`;
-        if (resources.has(identity)) continue;
-        resources.set(identity, {
-          kind: 'stop',
-          identity,
-          name: stop.stop_name,
-          scopes: [],
-        });
+  async listImagedResources(after: string | null): Promise<MediaResourcePage> {
+    if (after !== null && (after.length > 261 || hasControlCharacters(after))) {
+      throw new BadRequestException('Invalid media resource cursor');
+    }
+    const [stations, terminalCatalog] = await Promise.all([
+      this.prisma.mergedRailStation.findMany({ select: STATION_RESOURCE_FIELDS }),
+      this.terminals.getCatalogSnapshot(),
+    ]);
+    const catalog = new Map<string, MediaResource>();
+    for (const row of stations) {
+      const station = stationResource(row);
+      if (station) addResource(catalog, station);
+    }
+    const terminalIdsByStop = new Map<string, string>();
+    for (const summary of terminalCatalog.summaries) {
+      const terminal = terminalResource(summary, terminalCatalog.stopsById);
+      catalog.set(terminal.identity, terminal);
+      for (const identity of terminalStopIdentities(terminal)) {
+        terminalIdsByStop.set(identity, terminal.identity);
       }
     }
 
-    const terminalMatches = terminalCatalog
-      .filter((terminal) => terminalMatchesQuery(terminal, normalizedQuery))
-      .slice(0, 20);
-    const terminalResources = await Promise.all(
-      terminalMatches.map((terminal) => this.terminalResource(terminal)),
+    // Group persisted assignments before applying the cursor or limit. The
+    // stationIdentity index also covers legacy stop assignments and lookups.
+    const rows = await this.prisma.$queryRaw<{ identity: string; stop_name: string }[]>`
+      WITH terminal_members AS (
+        SELECT * FROM unnest(
+          ${[...terminalIdsByStop.keys()]}::text[], ${[...terminalIdsByStop.values()]}::text[]
+        ) AS member(stop_identity, terminal_identity)
+      ), imaged_places AS (
+        SELECT image."stationIdentity" AS identity
+        FROM public.station_images image
+        WHERE image."stationIdentity" > ${after ?? ''}
+          AND NOT EXISTS (
+            SELECT 1 FROM terminal_members member WHERE member.stop_identity = image."stationIdentity"
+          )
+        UNION
+        SELECT member.terminal_identity
+        FROM terminal_members member
+        WHERE member.terminal_identity > ${after ?? ''}
+          AND EXISTS (
+            SELECT 1 FROM public.station_images image WHERE image."stationIdentity" = member.stop_identity
+          )
+      )
+      SELECT place.identity, COALESCE(stop.stop_name, place.identity) AS stop_name
+      FROM imaged_places place
+      LEFT JOIN LATERAL (
+        SELECT stop_name FROM public."Gtfs_Stop"
+        WHERE starts_with(place.identity, 'stop:')
+          AND (
+            stop_id = substr(place.identity, 6)
+            OR (
+              source_agency = split_part(place.identity, ':', 2)
+              AND substring(place.identity from '^stop:[^:]+:(.+)$') IN (stop_id, source_id)
+            )
+          )
+        ORDER BY (stop_id = substr(place.identity, 6)) DESC, stop_id
+        LIMIT 1
+      ) stop ON TRUE
+      WHERE place.identity = ANY(${[...catalog.keys()]}::text[]) OR stop.stop_name IS NOT NULL
+      ORDER BY place.identity
+      LIMIT ${RESOURCE_PAGE_SIZE + 1}
+    `;
+
+    const resources = rows.slice(0, RESOURCE_PAGE_SIZE).map(({ identity, stop_name }) =>
+      catalog.get(identity) ?? stopResource(identity, stop_name),
     );
-    // Reserve terminal slots so a full page of individual stops cannot hide them.
-    const remainingCapacity = MAX_RESOURCE_RESULTS - terminalResources.length;
-    return [
-      ...[...resources.values()].slice(0, remainingCapacity),
-      ...terminalResources,
-    ];
+    return {
+      resources,
+      nextCursor: rows.length > RESOURCE_PAGE_SIZE ? resources[RESOURCE_PAGE_SIZE - 1].identity : null,
+    };
   }
 
   async listImages(identity: string): Promise<AdminImageEntry[]> {
     const resource = await this.resolveResource(identity);
     const rows = await this.prisma.stationImage.findMany({
-      where: { stationIdentity: resource.identity },
-      orderBy: { position: 'asc' },
+      where: resource.kind === 'terminal'
+        ? { stationIdentity: { in: [resource.identity, ...terminalStopIdentities(resource)] } }
+        : { stationIdentity: resource.identity },
+      orderBy: [{ stationIdentity: 'desc' }, { position: 'asc' }],
       include: { copyright: true },
     });
     return rows.map((row) => toAdminImageEntry(row));
@@ -434,13 +495,14 @@ export class AdminMediaService {
       throw new BadRequestException('A valid resource identity is required');
     }
     if (TERMINAL_ID_PATTERN.test(identity)) {
-      const terminal = (await this.terminals.getCatalog()).find(
+      const catalog = await this.terminals.getCatalogSnapshot();
+      const terminal = catalog.summaries.find(
         (candidate) => candidate.id === identity,
       );
       if (!terminal) {
         throw new NotFoundException('Media resource not found in the current catalog');
       }
-      return this.terminalResource(terminal);
+      return terminalResource(terminal, catalog.stopsById);
     }
     if (STOP_ID_PATTERN.test(identity) && !hasControlCharacters(identity)) {
       const fullStopId = identity.slice('stop:'.length);
@@ -448,50 +510,19 @@ export class AdminMediaService {
       if (!row) {
         throw new NotFoundException('Media resource not found in the current catalog');
       }
-      return {
-        kind: 'stop',
-        identity,
-        name: row.stop_name,
-        scopes: [],
-      };
+      return stopResource(identity, row.stop_name);
     }
     if (STATION_ID_PATTERN.test(identity) && !hasControlCharacters(identity)) {
-      const rows = await this.prisma.mergedRailStation.findMany();
+      const rows = await this.prisma.mergedRailStation.findMany({ select: STATION_RESOURCE_FIELDS });
       const resources = rows
         .map(stationResource)
         .filter((resource): resource is MediaResource => resource?.identity === identity);
       if (resources.length === 0) {
         throw new NotFoundException('Media resource not found in the current catalog');
       }
-      return resources.reduce((merged, candidate) => mergeStationResource(merged, candidate));
+      return resources.reduce(mergeStationResource);
     }
     throw new BadRequestException('A valid resource identity is required');
-  }
-
-  private async terminalResource(
-    summary: BusTerminalSummary,
-  ): Promise<MediaResource> {
-    let detail: BusTerminalDetail | null = null;
-    try {
-      detail = await this.terminals.getTerminal(summary.id);
-    } catch {
-      // The current catalog is still authoritative for membership. Use IDs as
-      // labels when optional detail enrichment is temporarily unavailable.
-    }
-    const scopes = detail
-      ? detail.stops.map((stop) => ({
-          id: getImageStopId(stop.stopId, stop.sourceAgency, stop.sourceId),
-          label: stop.platformCode
-            ? `Plataforma ${stop.platformCode}`
-            : stop.name,
-        }))
-      : [];
-    return {
-      kind: 'terminal',
-      identity: summary.id,
-      name: summary.name,
-      scopes: deduplicateScopes(scopes),
-    };
   }
 
   private async validateInputForResource(
@@ -572,11 +603,71 @@ function stationResource(row: StationCatalogRow): MediaResource | null {
   };
 }
 
+function expandStopHit(hit: SearchResult): SearchResult[] {
+  if (hit.type !== SearchTypesEnum.BusStop) return [hit];
+  const stop = hit.document as StopDocument;
+  const members = stop.mergedStopIds?.length ? stop.mergedStopIds : [stop.stop_id];
+  return members.map((stopId) => ({
+    ...hit,
+    document: {
+      ...stop,
+      stop_id: stopId,
+      sourceId: stopId === stop.stop_id ? stop.sourceId : undefined,
+    },
+  }));
+}
+
+function isExactSearchMatch(hit: TerminalAwareSearchHit, query: string): boolean {
+  if (!query) return false;
+  if (hit.type === 'busTerminal') {
+    return [hit.document.name, ...hit.document.aliases].some((name) =>
+      normalizeTerminalSearchText(name) === query,
+    );
+  }
+  const name = hit.type === SearchTypesEnum.RailStation
+    ? (hit.document as StationDocument).station_name
+    : (hit.document as StopDocument).stop_name;
+  return Boolean(name && normalizeTerminalSearchText(name) === query);
+}
+
+function stopResource(identity: string, name: string): MediaResource {
+  return { kind: 'stop', identity, name, scopes: [] };
+}
+
+function terminalResource(
+  summary: BusTerminalSummary,
+  stopsById: ReadonlyMap<string, BusTerminalStop>,
+): MediaResource {
+  const scopes = summary.stopIds.flatMap((id) => {
+    const stop = stopsById.get(id);
+    if (!stop) return [];
+    return [{
+      id: getImageStopId(stop.stopId, stop.sourceAgency, stop.sourceId),
+      label: stop.platformCode ? `Plataforma ${stop.platformCode}` : stop.name,
+    }];
+  });
+  return {
+    kind: 'terminal',
+    identity: summary.id,
+    name: summary.name,
+    scopes: deduplicateScopes(scopes),
+  };
+}
+
+function terminalStopIdentities(resource: MediaResource): string[] {
+  return resource.scopes.map(({ id }) => `stop:${id}`);
+}
+
+function addResource(resources: Map<string, MediaResource>, resource: MediaResource): void {
+  const current = resources.get(resource.identity);
+  if (current && resource.kind !== 'station') return;
+  resources.set(resource.identity, current ? mergeStationResource(current, resource) : resource);
+}
+
 function mergeStationResource(
-  current: MediaResource | undefined,
+  current: MediaResource,
   next: MediaResource,
 ): MediaResource {
-  if (!current) return next;
   const scopes = deduplicateScopes([...current.scopes, ...next.scopes]);
   return { ...current, scopes };
 }
@@ -593,24 +684,6 @@ function splitNamespacedStopId(fullStopId: string): {
     sourceAgency: fullStopId.slice(0, delimiter),
     sourceId: fullStopId.slice(delimiter + 1),
   };
-}
-
-function terminalMatchesQuery(
-  terminal: BusTerminalSummary,
-  query: string,
-): boolean {
-  const normalizedQuery = normalizeSearchText(query);
-  return [terminal.name, ...terminal.aliases].some((candidate) =>
-    normalizeSearchText(candidate).includes(normalizedQuery),
-  );
-}
-
-function normalizeSearchText(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase('pt-BR')
-    .trim();
 }
 
 function deduplicateScopes(

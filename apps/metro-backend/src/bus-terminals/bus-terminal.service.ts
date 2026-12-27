@@ -37,11 +37,16 @@ interface BusTerminalSnapshot {
   currentSummary?: BusTerminalSummary;
 }
 
+interface BusTerminalCatalogSnapshot {
+  summaries: BusTerminalSummary[];
+  stopsById: ReadonlyMap<string, BusTerminalStop>;
+}
+
 function compareStrings(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-function mapTerminalStop(row: BusTerminalStopDetailRow): BusTerminalStop {
+function mapTerminalStop(row: BusTerminalRow): BusTerminalStop {
   const sourceAgency = normalizeBusSourceAgency(row.source_agency, row.stop_id);
   const sourceId = row.source_id?.trim() ||
     (sourceAgency === 'artesp' ? row.stop_id.replace(/^artesp:/i, '') : row.stop_id);
@@ -111,12 +116,16 @@ function sameTerminalSnapshot(
 /** Resolves the current feed's explicitly named bus terminals and details. */
 @Injectable()
 export class BusTerminalService {
-  private readonly catalog = new AsyncTtlCache<BusTerminalSummary[]>(60_000, 1);
+  private readonly catalog = new AsyncTtlCache<BusTerminalCatalogSnapshot>(60_000, 1);
   private readonly details = new AsyncTtlCache<BusTerminalDetail | null>(30_000, 128);
 
   constructor(private readonly prisma: PrismaService) {}
 
-  getCatalog(): Promise<BusTerminalSummary[]> {
+  async getCatalog(): Promise<BusTerminalSummary[]> {
+    return (await this.getCatalogSnapshot()).summaries;
+  }
+
+  getCatalogSnapshot(): Promise<BusTerminalCatalogSnapshot> {
     return this.catalog.getOrLoad('full-feed', () => this.loadCatalog());
   }
 
@@ -184,7 +193,7 @@ export class BusTerminalService {
     ) ?? null;
   }
 
-  private async loadCatalog(): Promise<BusTerminalSummary[]> {
+  private async loadCatalog(): Promise<BusTerminalCatalogSnapshot> {
     const rows = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SET LOCAL statement_timeout = '5s'`;
       return tx.$queryRaw<BusTerminalRow[]>`
@@ -193,7 +202,10 @@ export class BusTerminalService {
       `;
     }, { maxWait: 2_000, timeout: 8_000 });
 
-    return buildBusTerminalCatalog(rows);
+    return {
+      summaries: buildBusTerminalCatalog(rows),
+      stopsById: new Map(rows.map((row) => [row.stop_id, mapTerminalStop(row)])),
+    };
   }
 
   private async loadTerminalSnapshot(

@@ -34,9 +34,10 @@
   .search-input-row {
     display: flex;
     gap: 0.5rem;
-    align-items: flex-start;
+    align-items: center;
 
     lite-input {
+      min-width: 0;
       flex: 1;
     }
   }
@@ -67,9 +68,18 @@
 }
 
 .results-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.results-list lite-card {
+  border: none;
+  border-radius: 0;
+  padding: 0.875rem 0.25rem;
+}
+
+.results-list lite-card + lite-card {
+  border-top: 1px solid var(--lite-border, #e5e7eb);
 }
 
 .stop-card-content {
@@ -78,26 +88,13 @@
   gap: 0.75rem;
 
   .stop-icon {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 0.625rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    flex: none;
     font-size: 1.25rem;
-    background-color: var(--lite-surface-hover, #f3f4f6);
-    flex-shrink: 0;
-
-    &.subway {
-      background-color: var(--lite-primary-subtle, rgba(37, 99, 235, 0.1));
-    }
-
-    &.bike {
-      background-color: rgba(22, 163, 74, 0.12);
-    }
+    line-height: 1.2;
   }
 
   .stop-info {
+    overflow-wrap: anywhere;
     flex: 1;
     min-width: 0;
 
@@ -181,6 +178,8 @@
   border-bottom: 1px solid var(--lite-border, #e5e7eb);
 
   .detail-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
     flex: 1;
 
     h2 {
@@ -311,5 +310,27 @@
   p {
     margin: 0;
     color: var(--lite-text-muted, #6b7280);
+  }
+}
+
+@media (max-width: 400px) {
+  .search-page {
+    padding-inline: 0;
+  }
+
+  .results-header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .stop-card-content {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.5rem;
+
+    > lite-chip {
+      grid-column: 2;
+      justify-self: start;
+    }
   }
 }

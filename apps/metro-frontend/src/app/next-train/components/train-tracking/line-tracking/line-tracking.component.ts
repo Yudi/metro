@@ -36,8 +36,4 @@ export class LineTrackingComponent {
   plainIcon(): string {
     return `svg/${this.assetPrefix()}_plain.svg`;
   }
-
-  trackStation(_index: number, station: NextTrainStation): string {
-    return station.code;
-  }
 }

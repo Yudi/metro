@@ -2,12 +2,20 @@ import {
   Component,
   ChangeDetectionStrategy,
   input,
-  HostBinding,
 } from '@angular/core';
 
 @Component({
   selector: 'lite-icon-button',
-  template: `<ng-content></ng-content>`,
+  template: `
+    <button
+      type="button"
+      class="lite-icon-button lite-icon-button--{{ variant() }} lite-icon-button--{{ size() }}"
+      [disabled]="disabled()"
+      [attr.aria-label]="ariaLabel()"
+    >
+      <ng-content></ng-content>
+    </button>
+  `,
   styleUrl: './lite-icon-button.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -16,31 +24,4 @@ export class LiteIconButton {
   readonly size = input<'sm' | 'md' | 'lg'>('md');
   readonly disabled = input(false);
   readonly ariaLabel = input<string>('');
-
-  @HostBinding('class')
-  get hostClass(): string {
-    return [
-      'lite-icon-button',
-      `lite-icon-button--${this.variant()}`,
-      `lite-icon-button--${this.size()}`,
-      this.disabled() ? 'lite-icon-button--disabled' : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
-  }
-
-  @HostBinding('attr.disabled')
-  get isDisabled(): boolean | null {
-    return this.disabled() ? true : null;
-  }
-
-  @HostBinding('attr.aria-label')
-  get label(): string {
-    return this.ariaLabel();
-  }
-
-  @HostBinding('attr.type')
-  get buttonType(): string {
-    return 'button';
-  }
 }

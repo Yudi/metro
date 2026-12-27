@@ -1,8 +1,9 @@
-<mat-form-field appearance="outline" class="search-field">
+<mat-form-field appearance="outline" subscriptSizing="dynamic" class="search-field">
   <mat-label>{{ label() }}</mat-label>
   <input
     matInput
     type="search"
+    [class.has-clear-button]="clearable()"
     #searchInput
     [placeholder]="placeholder()"
     [value]="query()"
@@ -11,10 +12,13 @@
     (keydown.enter)="activated.emit()"
     autocomplete="off"
   />
-  <mat-icon matPrefix aria-hidden="true">search</mat-icon>
-  @if (loading()) {
-    <mat-spinner matSuffix diameter="20" aria-label="Carregando"></mat-spinner>
-  }
+  <span matIconPrefix class="search-prefix">
+    @if (loading()) {
+      <mat-spinner diameter="20" aria-label="Carregando"></mat-spinner>
+    } @else {
+      <mat-icon aria-hidden="true">search</mat-icon>
+    }
+  </span>
   @if (clearable()) {
     <button
       matSuffix

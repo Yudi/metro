@@ -80,12 +80,51 @@ for (const activation of searchActivations) {
       page.locator('.stop-name').filter({ hasText: 'Terminal Central' }),
     ).toBeVisible();
 
+    const back = page.getByRole('button', { name: 'Voltar', exact: true });
+    await expect(back).toBeEnabled();
+    await expect(page.getByText('1 linha', { exact: true })).toBeVisible();
+
     await page
       .locator('lite-card')
       .filter({ hasText: 'Terminal Central' })
       .click();
     await expect(
-      page.getByRole('heading', { name: 'Terminal Central' }),
+      page.getByRole('heading', { name: 'Terminal Central', level: 2 }),
     ).toBeVisible();
+    await back.focus();
+    await expect(back).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.stop-name')).toBeVisible();
   });
 }
+
+test('keeps the clear button separate from the loading indicator on narrow screens', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/graphql', async (route) => {
+    if (route.request().postData()?.includes('LiteSearch')) {
+      await pending;
+    }
+    await route.fulfill({ json: { data: { search: [] } } });
+  });
+  await page.goto('/sp/proxima-chegada');
+  const input = page.getByRole('searchbox');
+  await input.fill('Terminal Central');
+  await input.press('Enter');
+  try {
+    const spinner = page.locator('.lite-input-spinner');
+    const clear = page.getByRole('button', { name: 'Limpar' });
+    await expect(spinner).toBeVisible();
+    const right = await spinner.evaluate((el) => el.getBoundingClientRect().right);
+    const left = await clear.evaluate((el) => el.getBoundingClientRect().left);
+    expect(right).toBeLessThan(left);
+    await clear.click();
+    await expect(input).toHaveValue('');
+    await expect(input).toBeFocused();
+  } finally {
+    release();
+  }
+});

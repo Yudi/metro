@@ -40,6 +40,10 @@ body {
   margin: 0;
 }
 
+:where(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.25;
+}
+
 // Global dialog panel styles
 .search-dialog-panel {
   .mat-mdc-dialog-container {

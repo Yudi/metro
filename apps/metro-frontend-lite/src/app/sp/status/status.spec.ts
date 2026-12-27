@@ -104,12 +104,19 @@ describe('Status', () => {
       expect(() => fixture.detectChanges()).not.toThrow();
       expect(fixture.nativeElement.querySelector('.badge').textContent.trim()).toBe('—');
       expect(fixture.nativeElement.querySelector('.description')).toBeNull();
-      expect(fixture.nativeElement.querySelector('.clickable')).toBeNull();
+      expect(fixture.nativeElement.querySelector('button.line').disabled).toBe(true);
       component.expandedLine.set('8');
       expect(() => component.lineClick(line)).not.toThrow();
       expect(component.expandedLine()).toBe('8');
     },
   );
+
+  it('shows a fetch failure instead of a fresh update time', () => {
+    statusUpdates.next({ ...status, success: false });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.updated')).toBeNull();
+  });
 
   it('toggles descriptions for valid numeric line codes', () => {
     const line = {
@@ -125,10 +132,14 @@ describe('Status', () => {
     status.lines = [line];
     fixture.changeDetectorRef.markForCheck();
     statusUpdates.next({ ...status });
-    component.lineClick(line);
     fixture.detectChanges();
+    const toggle = fixture.nativeElement.querySelector('button.line') as HTMLButtonElement;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(fixture.nativeElement.querySelector('.description').textContent).toContain(line.description);
-    component.lineClick(line);
+    toggle.click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.description')).toBeNull();
   });

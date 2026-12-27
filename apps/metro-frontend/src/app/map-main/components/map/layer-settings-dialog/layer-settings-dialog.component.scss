@@ -6,7 +6,7 @@ $on-surface-variant: var(--mat-sys-on-surface-variant, #49454e);
 $primary: var(--mat-sys-primary, #6750a4);
 
 .layer-settings-dialog {
-  min-width: 320px;
+  min-width: 0;
   max-width: 480px;
   width: 100%;
 
@@ -15,9 +15,13 @@ $primary: var(--mat-sys-primary, #6750a4);
     align-items: center;
     gap: 12px;
     margin: 0;
-    padding: 0;
+    padding: 16px 24px;
     font-size: 1.25rem;
     font-weight: 500;
+
+    &::before {
+      display: none;
+    }
 
     mat-icon {
       color: $primary;
@@ -101,7 +105,6 @@ $primary: var(--mat-sys-primary, #6750a4);
 // Mobile responsive
 @media (max-width: 599px) {
   .layer-settings-dialog {
-    min-width: 280px;
 
     h2[mat-dialog-title] {
       font-size: 1.125rem;

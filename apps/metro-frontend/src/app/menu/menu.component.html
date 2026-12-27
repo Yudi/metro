@@ -48,6 +48,8 @@
   <div class="menu-search">
     <mat-form-field
       appearance="outline"
+      subscriptSizing="dynamic"
+      floatLabel="always"
       class="search-trigger"
       [class.search-trigger--dialog-open]="searchOpen()"
     >
@@ -58,7 +60,7 @@
         matInput
         type="search"
         autocomplete="off"
-        placeholder="Ex.: 477A, Pinheiros ou favoritos"
+        placeholder="Ex.: 477A ou Pinheiros"
         aria-haspopup="dialog"
         [attr.aria-expanded]="searchOpen()"
         [formControl]="searchControl"

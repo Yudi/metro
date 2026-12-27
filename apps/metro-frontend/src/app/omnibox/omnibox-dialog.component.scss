@@ -8,15 +8,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-right: 12px;
+  padding: 12px 12px 12px 24px;
 }
 .dialog-heading h2 {
   margin: 0;
+  padding: 0;
+}
+.dialog-heading h2::before {
+  display: none;
 }
 .search-controls {
   padding: 0 24px 16px;
 }
 .search-tools {
+  margin-top: 12px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -76,10 +81,25 @@ h3:first-child {
   padding-bottom: 16px;
 }
 @media (max-width: 480px) {
+  .dialog-heading {
+    padding-left: 16px;
+  }
   .search-controls {
     padding-inline: 16px;
   }
   .search-content {
     padding-inline: 16px;
+  }
+}
+
+@media (max-height: 480px) {
+  :host {
+    overflow-y: auto;
+  }
+
+  .search-content {
+    flex: none;
+    max-height: none;
+    overflow: visible;
   }
 }

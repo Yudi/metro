@@ -6,7 +6,6 @@
   color-scheme: light dark;
   color: var(--lite-text);
   background: var(--lite-surface);
-  border-radius: 1rem;
   line-height: 1.5;
 }
 
@@ -69,9 +68,8 @@ a:focus-visible, .schedule-toggle:focus-visible {
 
 .page-header lite-button, .account-bar lite-button { flex-shrink: 0; }
 .account-bar {
-  padding: 1rem;
-  border-radius: 0.75rem;
-  background: var(--lite-surface-hover);
+  padding-block: 1rem;
+  border-block: 1px solid var(--lite-border);
 }
 
 .account-copy {
@@ -172,18 +170,12 @@ a:focus-visible, .schedule-toggle:focus-visible {
 
 .empty-state {
   display: grid;
-  justify-items: center;
-  gap: 0.85rem;
-  padding: 3rem 1rem;
-  text-align: center;
+  justify-items: start;
+  gap: 0.5rem;
+  padding-block: 1rem;
 }
 
-.empty-state > lite-icon {
-  width: 2.5rem;
-  height: 2.5rem;
-  color: var(--lite-primary);
-}
-.empty-state h3 { font-size: 1.25rem; }
+.empty-state h3 { font-size: 1.125rem; }
 .empty-state p {
   max-width: 48ch;
   color: var(--lite-text-muted);
@@ -202,5 +194,5 @@ a:focus-visible, .schedule-toggle:focus-visible {
     flex-direction: column;
   }
 
-  .account-bar lite-button { align-self: stretch; }
+  .dashboard-page { padding-inline: 0; }
 }

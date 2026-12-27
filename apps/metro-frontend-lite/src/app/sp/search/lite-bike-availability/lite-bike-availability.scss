@@ -19,8 +19,7 @@
 
 .availability-item,
 .availability-empty {
-  border-radius: 0.5rem;
-  background: var(--lite-surface-hover, #f9fafb);
+  overflow-wrap: anywhere;
   text-align: center;
 }
 

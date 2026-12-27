@@ -66,3 +66,19 @@
 .search-trigger--dialog-open {
   visibility: hidden;
 }
+
+.header-item > mat-icon,
+.header-item > button {
+  flex-shrink: 0;
+}
+
+@media (max-width: 380px) {
+  .header-content span {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  .menu-search {
+    padding-inline: 0;
+  }
+}

@@ -24,7 +24,7 @@
         (click)="onNearbySearch()"
       >
         @if (isRequestingLocation()) {
-        <lite-spinner size="sm"></lite-spinner>
+        <lite-spinner size="sm" color="currentColor"></lite-spinner>
         } @else { 📍 }
       </lite-icon-button>
     </div>
@@ -67,11 +67,7 @@
       (cardClick)="onStopSelect(stop)"
     >
       <div class="stop-card-content">
-        <div
-          class="stop-icon"
-          [class.subway]="stop.kind === 'railStation'"
-          [class.bike]="stop.kind === 'bikeStation'"
-        >
+        <div class="stop-icon" aria-hidden="true">
           {{ getStopIcon(stop) }}
         </div>
         <div class="stop-info">
@@ -114,7 +110,7 @@
         </div>
         @if (stop.kind === 'busStop' && (stop.routes?.length ?? 0) > 0) {
         <lite-chip variant="primary" size="sm">
-          {{ stop.routes?.length }} linhas
+          {{ stop.routes?.length }} {{ stop.routes?.length === 1 ? 'linha' : 'linhas' }}
         </lite-chip>
         } @else if (hasNextTrainData(stop)) {
         <lite-chip variant="primary" size="sm">Tempo real</lite-chip>

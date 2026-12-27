@@ -8,6 +8,7 @@ import {
   RailStatusCode,
   SpecialRailLineStatus,
   isStatusClickable,
+  getContrastColor,
 } from '@metro/shared/utils';
 
 @Component({
@@ -18,6 +19,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Status {
+  readonly badgeTextColor = getContrastColor;
   readonly loadingRows = Array.from({ length: 13 });
   apiService = inject(ApiService);
   lineStatusSignal = toSignal(this.apiService.getRailStatus(), {

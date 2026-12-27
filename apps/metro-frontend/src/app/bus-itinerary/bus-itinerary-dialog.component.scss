@@ -24,7 +24,11 @@
   align-items: center;
   gap: 1rem;
 }
+.dialog-title::before {
+  display: none;
+}
 .dialog-title button {
+  flex-shrink: 0;
   margin-left: auto;
 }
 h2,

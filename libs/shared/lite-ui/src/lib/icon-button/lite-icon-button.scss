@@ -1,5 +1,10 @@
 // Lite Icon Button Styles
 
+:host {
+  display: inline-flex;
+  flex: none;
+}
+
 .lite-icon-button {
   display: inline-flex;
   align-items: center;
@@ -20,7 +25,7 @@
     outline-offset: 2px;
   }
 
-  &:active:not(.lite-icon-button--disabled) {
+  &:active:enabled {
     transform: scale(0.95);
   }
 
@@ -48,7 +53,7 @@
     background-color: var(--lite-surface-hover, #f3f4f6);
     color: var(--lite-text, #1f2937);
 
-    &:hover:not(.lite-icon-button--disabled) {
+    &:hover:enabled {
       background-color: var(--lite-border, #d1d5db);
     }
   }
@@ -57,7 +62,7 @@
     background-color: var(--lite-primary, #2563eb);
     color: var(--lite-on-primary, #ffffff);
 
-    &:hover:not(.lite-icon-button--disabled) {
+    &:hover:enabled {
       background-color: var(--lite-primary-hover, #1d4ed8);
     }
   }
@@ -66,13 +71,13 @@
     background-color: transparent;
     color: var(--lite-text, #1f2937);
 
-    &:hover:not(.lite-icon-button--disabled) {
+    &:hover:enabled {
       background-color: var(--lite-surface-hover, #f3f4f6);
     }
   }
 
   // Disabled state
-  &--disabled {
+  &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
   }

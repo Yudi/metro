@@ -1,31 +1,8 @@
-<div class="container">
-  <div class="station-list">
-    @for (
-      station of stations();
-      track trackStation($index, station);
-      let i = $index
-    ) {
-      <div class="station">
-        <div class="left-time"></div>
-        <div class="icon">
-          <a [href]="stationHref(station.code)">
-            <img [src]="stationIcon(i)" alt="" />
-          </a>
-        </div>
-        <div class="right-time"></div>
-        <div class="station-name">
-          <a [href]="stationHref(station.code)">{{ station.name }}</a>
-        </div>
-      </div>
-      @if (i !== stations().length - 1) {
-        <div class="station">
-          <div class="left-time"></div>
-          <div class="icon">
-            <img [src]="plainIcon()" alt="" />
-          </div>
-          <div class="right-time"></div>
-        </div>
-      }
-    }
-  </div>
-</div>
+@for (station of stations(); track station.code; let i = $index) {
+  <a class="station" [href]="stationHref(station.code)">
+    <span class="track" [style.--track-image]="'url(' + plainIcon() + ')'">
+      <img [src]="stationIcon(i)" width="30" height="30" alt="" />
+    </span>
+    <span class="station-name">{{ station.name }}</span>
+  </a>
+}

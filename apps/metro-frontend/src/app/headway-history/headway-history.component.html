@@ -32,7 +32,7 @@
       (endDateChange)="onEndDateChange($event)"
     />
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>Empresa</mat-label>
       <mat-select
         [ngModel]="selectedAgency()"
@@ -45,7 +45,7 @@
       </mat-select>
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>Linha</mat-label>
       <mat-select
         [ngModel]="selectedLine()"
@@ -58,7 +58,7 @@
       </mat-select>
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>Estação</mat-label>
       <mat-select
         [ngModel]="selectedStation()"
@@ -71,7 +71,7 @@
       </mat-select>
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>Sentido</mat-label>
       <mat-select
         [ngModel]="selectedDirection()"

@@ -39,6 +39,7 @@ export type LiteInputSize = 'sm' | 'md' | 'lg';
           [id]="inputId"
           [type]="type()"
           [placeholder]="placeholder()"
+          [attr.aria-label]="label() ? null : placeholder()"
           [disabled]="disabled()"
           [readonly]="readonly()"
           [attr.autocomplete]="autocomplete()"
@@ -56,7 +57,7 @@ export type LiteInputSize = 'sm' | 'md' | 'lg';
         @if (loading()) {
           <span class="lite-input-spinner"></span>
         }
-        @if (clearable() && value()) {
+        @if (clearable() && value() && !disabled() && !readonly()) {
           <button
             type="button"
             class="lite-input-clear"

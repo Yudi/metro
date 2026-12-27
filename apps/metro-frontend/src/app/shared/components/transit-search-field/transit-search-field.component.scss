@@ -6,3 +6,14 @@
 .search-field {
   width: 100%;
 }
+
+.search-prefix {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+}
+
+.has-clear-button::-webkit-search-cancel-button {
+  appearance: none;
+}

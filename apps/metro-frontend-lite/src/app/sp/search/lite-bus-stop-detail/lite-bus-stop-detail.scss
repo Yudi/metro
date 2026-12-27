@@ -170,9 +170,7 @@
 .loading-state,
 .empty-state,
 .route-detail-state {
-  padding: 1rem;
-  border-radius: 0.5rem;
-  background: var(--lite-surface-hover, #f9fafb);
+  padding-block: 0.75rem;
   color: var(--lite-text-muted, #6b7280);
 }
 
@@ -196,10 +194,7 @@
 
 .arrival-line,
 .route-item {
-  border: 1px solid var(--lite-border, #e5e7eb);
-  border-radius: 0.75rem;
-  background: var(--lite-surface, #ffffff);
-  overflow: hidden;
+  border-top: 1px solid var(--lite-border, #e5e7eb);
 }
 
 .arrival-line {
@@ -268,8 +263,7 @@
   margin-top: 0;
   padding: 0.75rem;
   border-top: 1px solid var(--lite-border, #e5e7eb);
-  border-radius: 0.5rem;
-  background: var(--lite-primary-subtle, rgba(37, 99, 235, 0.08));
+  padding-inline: 0;
 }
 
 .rail-station {
@@ -309,7 +303,7 @@
 }
 
 .route-badge {
-  min-width: 4.5rem;
+  min-width: 3rem;
   padding: 0.35rem 0.5rem;
   text-align: center;
 }

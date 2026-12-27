@@ -6,12 +6,15 @@
   padding-bottom: 0.5rem;
 
   .header-icon {
-    margin-top: 4px;
+    flex-shrink: 0;
+    margin-top: 3px;
     color: var(--mat-sys-primary, #1976d2);
   }
 
   .header-text {
     display: flex;
+    min-width: 0;
+    overflow-wrap: anywhere;
     flex-direction: column;
     gap: 4px;
   }

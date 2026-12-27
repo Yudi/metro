@@ -8,7 +8,7 @@ import { MatInputModule } from '@angular/material/input';
   selector: 'app-history-date-range-fields',
   imports: [FormsModule, MatFormFieldModule, MatInputModule],
   template: `
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>Início</mat-label>
       <input
         matInput
@@ -18,7 +18,7 @@ import { MatInputModule } from '@angular/material/input';
       />
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>Fim</mat-label>
       <input
         matInput

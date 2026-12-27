@@ -287,7 +287,7 @@
           </div>
         </div>
 
-        <mat-form-field appearance="outline">
+        <mat-form-field subscriptSizing="dynamic" appearance="outline">
           <mat-label>Avisar quando faltar até</mat-label>
           <mat-select formControlName="arrivalLeadMinutes">
             <mat-option [value]="2">2 minutos</mat-option>
@@ -318,7 +318,7 @@
 
         <div class="smart-fields">
           @if (form.controls.smart.value) {
-            <mat-form-field appearance="outline">
+            <mat-form-field subscriptSizing="dynamic" appearance="outline">
               <mat-label>Antecedência</mat-label>
               <input
                 matInput
@@ -336,7 +336,7 @@
     }
 
     @if (isRailStatus()) {
-      <mat-form-field appearance="outline" class="wide-field">
+      <mat-form-field subscriptSizing="dynamic" appearance="outline" class="wide-field">
         <mat-label>Quando avisar sobre a operação</mat-label>
         <mat-select formControlName="statusMode">
           <mat-option value="abnormal"

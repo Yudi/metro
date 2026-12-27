@@ -1,6 +1,6 @@
 <div class="container">
   <h2>
-    <a routerLink="/sp">←</a><span class="header"> Estado das linhas</span>
+    <a routerLink="/sp" aria-label="Voltar ao início">←</a><span class="header"> Estado das linhas</span>
   </h2>
 
   <div class="grid">
@@ -8,20 +8,21 @@
     track line) {
     @let code = formatLineCode(line.code);
 
-    <div
+    @let expandable = code !== null && !isOperationNormal(line.statusColor, line.statusCode);
+    <button
+      type="button"
       class="line"
-      [class.clickable]="code !== null && !isOperationNormal(line.statusColor, line.statusCode)"
+      [disabled]="!expandable"
+      [attr.aria-expanded]="expandable ? expandedLine() === code : null"
       (click)="lineClick(line)"
-      (keypress)="lineClick(line)"
-      tabindex="0"
     >
-      <div class="badge" [style.backgroundColor]="line.colorHex || '#000'">
+      <span class="badge" [style.color]="badgeTextColor(line.colorHex || '#000000')" [style.backgroundColor]="line.colorHex || '#000'">
         {{ code ?? '—' }}
-      </div>
-      <div class="line-name">{{ formatLineName(line.colorName) }}</div>
-      <div class="status">{{ statusLabelFormat(line.statusLabel) }}</div>
-      <div [class]="getStatusColor(line.statusColor)"></div>
-    </div>
+      </span>
+      <span class="line-name">{{ formatLineName(line.colorName) }}</span>
+      <span class="status">{{ statusLabelFormat(line.statusLabel) }}</span>
+      <span [class]="getStatusColor(line.statusColor)"></span>
+    </button>
     @if (code !== null && expandedLine() === code) {
     <div class="description">
       <div class="description-title">
@@ -35,19 +36,19 @@
     } } @if ((lineStatus.specialLines?.length ?? 0) > 0) {
     <h3>Serviços especiais</h3>
     @for (line of lineStatus.specialLines ?? []; track line.code) {
-    <div
-      class="line clickable"
+    <button
+      type="button"
+      class="line"
+      [attr.aria-expanded]="expandedLine() === line.code"
       (click)="specialLineClick(line)"
-      (keypress)="specialLineClick(line)"
-      tabindex="0"
     >
-      <div class="badge" [style.backgroundColor]="line.colorHex">
+      <span class="badge" [style.color]="badgeTextColor(line.colorHex || '#000000')" [style.backgroundColor]="line.colorHex">
         {{ line.code }}
-      </div>
-      <div class="line-name">{{ line.line }}</div>
-      <div class="status">{{ statusLabelFormat(line.statusLabel) }}</div>
-      <div [class]="getStatusColor(line.statusColor)"></div>
-    </div>
+      </span>
+      <span class="line-name">{{ line.line }}</span>
+      <span class="status">{{ statusLabelFormat(line.statusLabel) }}</span>
+      <span [class]="getStatusColor(line.statusColor)"></span>
+    </button>
     @if (expandedLine() === line.code) {
     <div class="description">
       <div class="description-title">{{ line.code }} - {{ line.line }}</div>
@@ -61,9 +62,13 @@
       } }
     </div>
     } } }
+    @if (lineStatus.success) {
     <div class="updated">
       Atualizado às {{ lineStatus.lastUpdated | date: "HH:mm" }}
     </div>
+    } @else {
+    <p role="alert">Não foi possível carregar o estado das linhas. Tente novamente.</p>
+    }
     } @else {
     <span class="skeleton-label" role="status">Carregando estado das linhas…</span>
     @for (row of loadingRows; track $index) {

@@ -380,9 +380,22 @@ test('cancels stale results on clear and retries failed Typesense search', async
     name: 'Linhas, paradas e páginas',
     exact: true,
   });
+  await page.setViewportSize({ width: 320, height: 700 });
   await input.fill('paulista');
   await delayedRequestSeen;
-  await page.getByRole('button', { name: 'Limpar busca' }).click();
+  const spinner = page.getByRole('progressbar', { name: 'Carregando' });
+  const clear = page.getByRole('button', { name: 'Limpar busca' });
+  await expect(spinner).toBeVisible();
+  const centers = await Promise.all(
+    [spinner, input, clear].map((control) =>
+      control.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return box.top + box.height / 2;
+      }),
+    ),
+  );
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(2);
+  await clear.click();
   releaseDelayedResponse();
   await expect(page.locator('.result-card')).toHaveCount(0);
 

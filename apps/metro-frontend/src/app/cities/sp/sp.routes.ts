@@ -11,7 +11,7 @@ const page = (label: string, data: Record<string, unknown> = {}) => ({
 export const homeRoute: Route = {
   path: '',
   pathMatch: 'full',
-  ...page('Estado das linhas de trem'),
+  ...page('Estado das linhas de trem', { serverRender: true }),
   loadComponent: () =>
     import('../../home/home.component').then((m) => m.HomeComponent),
 };
@@ -75,13 +75,13 @@ export const spFeatureRoutes: Routes = [
   },
   {
     path: 'sobre',
-    ...page('Sobre'),
+    ...page('Sobre', { serverRender: true }),
     loadComponent: () =>
       import('../../about/about.component').then((m) => m.AboutComponent),
   },
   {
     path: 'telefones',
-    ...page('Telefones úteis'),
+    ...page('Telefones úteis', { serverRender: true }),
     loadComponent: () =>
       import('../../useful-phones/useful-phones.component').then(
         (m) => m.UsefulPhonesComponent,

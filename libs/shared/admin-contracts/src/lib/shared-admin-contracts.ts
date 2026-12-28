@@ -1,3 +1,4 @@
+import type { TransitServiceArea } from '@metro/shared/cities';
 import type { StationImage } from '@metro/shared/station-image-contracts';
 
 export interface AdminAccount {
@@ -16,6 +17,7 @@ export interface ImageCopyright {
 export type ImageCopyrightInput = Omit<ImageCopyright, 'id'>;
 
 export interface MediaResource {
+  readonly serviceArea?: TransitServiceArea;
   readonly kind: 'station' | 'stop' | 'terminal';
   readonly identity: string;
   readonly name: string;

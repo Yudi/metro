@@ -7,6 +7,7 @@ import {
 const row = (
   overrides: Partial<ScheduledStopTimeRow> = {},
 ): ScheduledStopTimeRow => ({
+  sourceAgency: 'artesp',
   routeId: 'artesp:001',
   routeShortName: '001',
   tripId: 'artesp:trip-1',
@@ -22,6 +23,16 @@ const row = (
 });
 
 describe('published Artesp departures', () => {
+  it('preserves the supplied network and uses its local service date', () => {
+    const departures = selectScheduledDepartures(
+      [row({ sourceAgency: 'regional', routeId: 'regional:101', departure: '23:45:00' })],
+      new Date('2026-09-05T03:30:00Z'), 1, undefined, 'America/Manaus',
+    );
+    expect(departures[0]).toMatchObject({
+      routeId: 'regional:101', sourceAgency: 'regional', departureTime: '2026-09-05T03:45:00.000Z',
+    });
+  });
+
   it('interprets the current date in São Paulo even when UTC is the next day', () => {
     const departures = selectScheduledDepartures(
       [
@@ -231,9 +242,8 @@ describe('ScheduledBusService request scope', () => {
     );
     expect(result[0].routeId).toBe('artesp:001');
     expect(query.mock.calls[0][0].join(' ')).toContain('physical_stop_members');
-    expect(query.mock.calls[0][0].join(' ')).toContain(
-      "r.source_agency = 'artesp'",
-    );
+    expect(query.mock.calls[0][0].join(' ')).toContain('r.source_agency = ANY(');
+    expect(query.mock.calls[0]).toContainEqual(['artesp']);
   });
 
   it.each([0, -1, 51, 1.5])(

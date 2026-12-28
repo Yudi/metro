@@ -76,19 +76,19 @@
   </div>
   }
 </section>
-} @if (hasArtespSchedules()) {
+} @if (scheduledAgency(); as agency) {
 <section class="detail-section scheduled-section">
   <div class="section-title-row">
     <div>
       <h3>Horários programados</h3>
       <div class="agency-lockup">
         <img
-          [ngSrc]="getAgencyLogoPath('artesp')"
+          [ngSrc]="getAgencyLogoPath(agency.id)"
           width="20"
           height="20"
           alt=""
         />
-        <span>Artesp</span>
+        <span>{{ agency.name }}</span>
         <span class="section-note"
           >Estes horários não são previsões em tempo real.</span
         >

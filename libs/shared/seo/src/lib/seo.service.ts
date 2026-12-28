@@ -34,10 +34,12 @@ export class SeoService {
         ? this.siteTitle
         : `${title} | ${this.siteTitle}`;
     this.title.setTitle(actualTitle);
+    this.meta.updateTag({ property: 'og:title', content: actualTitle });
     return this;
   }
   setDescription(description: string): SeoService {
     const actualDescription = description || this.city.description;
+    this.meta.updateTag({ property: 'og:description', content: actualDescription });
     this.meta.updateTag({
       name: 'description',
       content: actualDescription,
@@ -60,6 +62,9 @@ export class SeoService {
       this.renderer.setAttribute(link, 'type', attributes.type);
     }
     this.renderer.appendChild(this.document.head, link);
+    if (attributes.rel === 'canonical') {
+      this.meta.updateTag({ property: 'og:url', content: attributes.href });
+    }
 
     return this;
   }

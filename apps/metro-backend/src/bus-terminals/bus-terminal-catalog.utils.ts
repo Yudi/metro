@@ -1,3 +1,5 @@
+import { catalogPlaceKey } from '@metro/shared/cities';
+import { transitConfig } from '../cities/transit-city';
 import type { BusTerminalSummary } from '@metro/shared/bus-terminal-contracts';
 import { createHash } from 'node:crypto';
 import { extractBusPlatform } from '../transit-data/physical-stop-matcher';
@@ -321,8 +323,9 @@ function compareStrings(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-function terminalId(identity: string): string {
-  const slug = identity.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function terminalId(identity: string, cityId: string): string {
+  const local = identity.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const slug = catalogPlaceKey(local, cityId);
   if (slug.length <= 140) return `terminal:${slug}`;
   const suffix = createHash('sha256').update(identity).digest('hex').slice(0, 32);
   return `terminal:${slug.slice(0, 100)}-${suffix}`;
@@ -366,6 +369,7 @@ function filterStreetStopsOutsidePlatforms(candidates: Candidate[]): Candidate[]
  */
 export function buildBusTerminalCatalog(
   rows: readonly BusTerminalRow[],
+  cityId = transitConfig.city.id,
 ): BusTerminalSummary[] {
   const unsafeIdentities = new Set<string>();
   const confirmedCommaMetadataNames = new Set(rows.flatMap((row) =>
@@ -460,7 +464,7 @@ export function buildBusTerminalCatalog(
     ))].sort(compareStrings);
 
     summaries.push({
-      id: terminalId(identity),
+      id: terminalId(identity, cityId),
       name: names[0],
       aliases,
       latitude,

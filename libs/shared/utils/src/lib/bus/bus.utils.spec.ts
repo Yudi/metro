@@ -1,13 +1,19 @@
 import {
+  busAgencyForRoute,
+  busStopAgencyLabels,
+  getBusStopAgencyIds,
+  hasScheduledDepartures,
+  resolveBusAgency,
+  usesRouteIdForVehicles,
   groupScheduledBusDepartures,
   formatBusFare,
   formatScheduledBusDepartureTime,
   getBusRouteIdentity,
   getBusStopIdentityAliases,
-  getSptransStopCode,
-  hasArtespStopData,
+  getRealtimeStopCode,
+  hasScheduledStopData,
   sortBusRoutesByAgency,
-  supportsSptransRealtime,
+  supportsBusPredictions,
 } from './bus.utils';
 
 describe('bus identity and feed helpers', () => {
@@ -22,41 +28,73 @@ describe('bus identity and feed helpers', () => {
     ).toBe('bus:v1:sptrans:001:0~0:0~0:0~0');
   });
 
+  it('does not assign unknown feeds to the legacy agency or enable its capabilities', () => {
+    expect(resolveBusAgency('future:010')).toBe('future');
+    expect(resolveBusAgency('010', ' Other ')).toBe('other');
+    expect(supportsBusPredictions({ routeId: 'future:010', supportsRealtime: true })).toBe(false);
+    expect(supportsBusPredictions({ routeId: 'sptrans:001', sourceAgency: 'other' })).toBe(false);
+    expect(getRealtimeStopCode({ stopId: 'future:42' })).toBeNull();
+    expect(getRealtimeStopCode({ stopId: '42', sourceAgency: 'other', mergedStopIds: ['42'] })).toBeNull();
+    expect(getBusStopAgencyIds({ stopId: 'other:42', mergedStopIds: ['other:42', 'artesp:2'] }))
+      .toEqual(['artesp', 'other']);
+    expect(busStopAgencyLabels({ stopId: '42', sourceAgency: 'Other' }))
+      .toEqual([{ key: null, label: 'Other' }]);
+  });
+
+  it('keeps schedule, prediction and vehicle capabilities independent in another network', () => {
+    const city = {
+      busAgencies: [
+        { id: 'local', name: 'Local', unqualifiedIds: true, scheduledDepartures: true },
+        { id: 'regional', name: 'Regional', vehicleKey: 'routeId', predictions: true },
+      ],
+    } as const;
+    expect(busAgencyForRoute({ routeId: '42' }, city)?.id).toBe('local');
+    expect(hasScheduledDepartures({ routeId: '42' }, city)).toBe(true);
+    expect(usesRouteIdForVehicles({ routeId: '42' }, city)).toBe(false);
+    expect(usesRouteIdForVehicles({ routeId: 'regional:42' }, city)).toBe(true);
+    expect(hasScheduledDepartures({ routeId: 'regional:42' }, city)).toBe(false);
+    const stop = { stopId: '1', mergedStopIds: ['1', 'regional:2'] };
+    expect(getRealtimeStopCode(stop, city)).toBe('2');
+    expect(busStopAgencyLabels(stop, city).map(({ label }) => label)).toEqual(['Local', 'Regional']);
+    expect(resolveBusAgency('42', undefined, {})).toBe('');
+    expect(hasScheduledStopData(stop, {})).toBe(false);
+  });
+
   it('allows realtime only for SPTrans routes', () => {
     expect(
-      supportsSptransRealtime({
+      supportsBusPredictions({
         routeId: '001',
         sourceAgency: 'SPTRANS',
         supportsRealtime: true,
       }),
     ).toBe(true);
     expect(
-      supportsSptransRealtime({
+      supportsBusPredictions({
         routeId: 'artesp:001',
         sourceAgency: 'ARTESP',
         supportsRealtime: true,
       }),
     ).toBe(false);
-    expect(supportsSptransRealtime({ routeId: 'artesp:001' })).toBe(false);
+    expect(supportsBusPredictions({ routeId: 'artesp:001' })).toBe(false);
   });
 
   it('resolves only the SPTrans member of a merged physical stop', () => {
     expect(
-      getSptransStopCode({
+      getRealtimeStopCode({
         stopId: 'artesp:42',
         sourceAgency: 'ARTESP',
         mergedStopIds: ['artesp:42', '123456'],
       }),
     ).toBe('123456');
     expect(
-      getSptransStopCode({
+      getRealtimeStopCode({
         stopId: 'artesp:42',
         sourceAgency: 'ARTESP',
         mergedStopIds: ['artesp:42'],
       }),
     ).toBeNull();
     expect(
-      hasArtespStopData({
+      hasScheduledStopData({
         stopId: '123456',
         sourceAgency: 'SPTRANS',
         mergedStopIds: ['123456', 'artesp:42'],

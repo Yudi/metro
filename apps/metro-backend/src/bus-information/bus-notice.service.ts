@@ -1,3 +1,5 @@
+import { transitConfig } from '../cities/transit-city';
+import { localTime } from '@metro/shared/cities/clock';
 import {
   Injectable,
   Logger,
@@ -34,21 +36,11 @@ interface NoticeState {
 
 /** Two local daily windows, each eligible only after its offset (04:23 / 16:23). */
 export function noticeWindow(now: Date): string | null {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(now);
-  const part = (name: string) =>
-    parts.find((p) => p.type === name)?.value ?? '';
-  const minutes = Number(part('hour')) * 60 + Number(part('minute'));
+  const local = localTime(now, transitConfig.city.timeZone);
+  const minutes = local.hour * 60 + local.minute;
   const slot = minutes >= 720 ? 1 : 0;
   if (minutes < slot * 720 + 263) return null;
-  return `${part('year')}-${part('month')}-${part('day')}:${slot}`;
+  return `${local.toPlainDate()}:${slot}`;
 }
 
 @Injectable()
@@ -71,7 +63,7 @@ export class BusNoticeService
     this.shutdown.abort();
   }
 
-  @Cron('23 4,16 * * *', { timeZone: 'America/Sao_Paulo' })
+  @Cron('23 4,16 * * *', { timeZone: transitConfig.city.timeZone })
   async refresh(now = new Date()): Promise<void> {
     const window = noticeWindow(now);
     if (!window || this.running || this.shutdown.signal.aborted) return;

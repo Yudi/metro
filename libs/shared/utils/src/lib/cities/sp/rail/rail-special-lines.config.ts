@@ -176,20 +176,3 @@ export const TRANSFER_CPTM_METRO_STATUS_LABELS = {
   PAID: 'Tarifada',
   CLOSED: 'Encerrada',
 } as const;
-
-export const SAO_PAULO_LOCAL_HOLIDAYS = [
-  {
-    month: 1,
-    day: 25,
-    name: 'Aniversário da Cidade de São Paulo',
-    type: 'local',
-  },
-  {
-    month: 7,
-    day: 9,
-    name: 'Revolução Constitucionalista de 1932',
-    type: 'local',
-  },
-] as const;
-
-export const SAO_PAULO_CITY_HOLIDAY = SAO_PAULO_LOCAL_HOLIDAYS[0];

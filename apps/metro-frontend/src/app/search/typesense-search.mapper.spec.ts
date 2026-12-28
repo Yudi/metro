@@ -2,6 +2,29 @@ import { mapTypesenseSearchResponse } from './typesense-search.mapper';
 import { BUS_TERMINAL_SUMMARY_FIXTURE } from '@metro/shared/bus-terminal-contracts';
 
 describe('mapTypesenseSearchResponse', () => {
+  it('preserves external service areas and the order of routes, stops and terminals', () => {
+    const serviceArea = { id: 'baixada-santista', name: 'Baixada Santista' };
+    const data = mapTypesenseSearchResponse('Santos', [
+      {
+        __typename: 'SearchBusRoute', route_id: 'artesp:902', route_short_name: '902',
+        route_long_name: 'São Vicente - Santos', route_color: '', route_text_color: '',
+        favoriteCode: 'direction', serviceArea,
+      },
+      {
+        __typename: 'SearchBusStop', stop_id: 'artesp:123', stop_name: 'Centro',
+        stop_lat: -23.96, stop_lon: -46.33, serviceArea,
+      },
+      {
+        ...BUS_TERMINAL_SUMMARY_FIXTURE, __typename: 'SearchBusTerminal',
+        terminalLatitude: -23.96, terminalLongitude: -46.33, serviceArea,
+      },
+    ]);
+    expect(data.results.map(({ document }) => document.id)).toEqual([
+      'direction', 'artesp:123', BUS_TERMINAL_SUMMARY_FIXTURE.id,
+    ]);
+    expect(data.results.every(({ document }) => document.serviceArea === serviceArea)).toBe(true);
+  });
+
   it('preserves the terminal summary and every member without turning its center into a stop', () => {
     const terminal = BUS_TERMINAL_SUMMARY_FIXTURE;
     const result = mapTypesenseSearchResponse(terminal.name, [{

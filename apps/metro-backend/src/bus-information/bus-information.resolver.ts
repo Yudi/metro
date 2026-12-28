@@ -1,3 +1,5 @@
+import { transitConfig } from '../cities/transit-city';
+import { localTime } from '@metro/shared/cities/clock';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Args, Field, Int, ObjectType, Query, Resolver } from '@nestjs/graphql';
 import { PrismaService } from '../prisma/prisma.service';
@@ -58,17 +60,10 @@ export class BusServiceIntervalsService {
     codes: string[],
     now = new Date(),
   ): Promise<BusServiceIntervalsResult> {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/Sao_Paulo',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(now);
-    const part = (key: string) =>
-      parts.find((value) => value.type === key)?.value ?? '';
-    const serviceDate = `${part('year')}-${part('month')}-${part('day')}`;
+    const day = localTime(now, transitConfig.city.timeZone);
+    const serviceDate = day.toPlainDate().toString();
     const date = serviceDate.replace(/-/g, '');
-    const weekday = new Date(`${serviceDate}T12:00:00Z`).getUTCDay();
+    const weekday = day.dayOfWeek % 7;
     try {
       const rows = await this.prisma.$queryRaw<BusServiceInterval[]>`
         SELECT DISTINCT r.route_short_name AS "routeCode", t.trip_headsign AS headsign,
@@ -130,7 +125,7 @@ export class BusInformationResolver {
 
   @Query(() => BusServiceIntervalsResult, {
     description:
-      'GTFS frequency windows for the current Sao Paulo service day, measured at route origin. Not stop arrival predictions or exact departures.',
+      'GTFS frequency windows for the current local service day, measured at route origin. Not stop arrival predictions or exact departures.',
   })
   busServiceIntervals(
     @Args('routeCodes', { type: () => [String] }) codes: string[],

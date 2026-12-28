@@ -223,7 +223,7 @@ export class RailIntegrationClientService
     const years = new Set(
       [-1, 0, 7].map((days) => {
         const date = new Date(now.getTime() + days * 86_400_000);
-        const localDate = this.railHolidayService.getTodayInSaoPaulo(date);
+        const localDate = this.railHolidayService.getServiceDate(date);
         return Number(localDate.slice(0, 4));
       }),
     );

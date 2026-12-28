@@ -17,7 +17,7 @@ import { ObservabilityModule } from '../observability/observability.module';
 import { validatePublicEnvironment } from './public-environment.validation';
 import { RequestContextModule } from '../common/request-context/request-context.module';
 import { NotificationsModule } from '../notifications/notifications.module';
-import { SaoPauloTransitModule } from '../cities/sp/sp-transit.module';
+import { TransitModule } from '../cities/transit.module';
 import { createGraphQLYogaConfig } from '../common/graphql/graphql-yoga.config';
 import { StationImagesModule } from '../station-images/station-images.module';
 import { AdminAuthModule } from '../admin-auth';
@@ -53,7 +53,7 @@ import { AdminMediaModule } from '../admin-media/admin-media.module';
     }),
     HttpModule,
     PrismaModule,
-    SaoPauloTransitModule,
+    TransitModule,
     UserModule,
     NotificationsModule,
     ObservabilityModule,

@@ -11,6 +11,7 @@ import {
   tap,
 } from 'rxjs';
 import { LoggerService } from '@metro/shared/api';
+import { CityContextService } from '@metro/shared/cities/angular';
 import { SearchTypes } from '@metro/shared/utils';
 
 import type {
@@ -45,6 +46,7 @@ interface CachedSearchResults {
 
 @Service()
 export class TypesenseSearchService {
+  private readonly cityContext = inject(CityContextService);
   private http = inject(HttpClient);
   private logger = inject(LoggerService);
   private readonly searchCache = new Map<string, CachedSearchResults>();
@@ -73,7 +75,7 @@ export class TypesenseSearchService {
       }
 
       const canonicalTypes = SearchTypes.filter((type) => types.includes(type));
-      const cacheKey = JSON.stringify([trimmedQuery, canonicalTypes]);
+      const cacheKey = JSON.stringify([this.cityContext.id(), trimmedQuery, canonicalTypes]);
 
       return this.getSearchResults(cacheKey, trimmedQuery, canonicalTypes).pipe(
         map((results) => mapTypesenseSearchResponse(query, results)),

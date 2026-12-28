@@ -27,7 +27,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ToolbarItem } from '../toolbar/toolbar.component';
-import { CityContextService } from '../../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 
 @Component({
   selector: 'app-bottom-toolbar',

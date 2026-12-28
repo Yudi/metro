@@ -1,3 +1,4 @@
+import { busAgencyIds } from '../../cities/transit-city';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { QueryOptimizationService } from './query-optimization.service';
@@ -8,7 +9,7 @@ import { BusStopRow, mapBusStop } from './bus-catalog.utils';
  * Optimized catalog stop service.
  *
  * Every list query first collapses physical_stop_members to one
- * SPTrans-preferred representative. Route lookups still expand the source
+ * preferred representative. Route lookups still expand the source
  * IDs, so matching never loses either feed's service.
  */
 @Injectable()
@@ -108,7 +109,7 @@ export class BusStopServiceOptimized {
       INNER JOIN merged_ids USING (physical_stop_id)
       ORDER BY
         grouped_stops.physical_stop_id,
-        CASE WHEN LOWER(COALESCE(grouped_stops.source_agency, '')) = 'sptrans' THEN 0 ELSE 1 END,
+        array_position(${busAgencyIds}::text[], LOWER(grouped_stops.source_agency)),
         grouped_stops.stop_id
       LIMIT ${limit}
     `;
@@ -229,7 +230,7 @@ export class BusStopServiceOptimized {
           WHEN grouped_stops.stop_name ILIKE ${`%${escapedSearchTerm}%`} ESCAPE '\\' THEN 2
           ELSE 3
         END,
-        CASE WHEN LOWER(COALESCE(grouped_stops.source_agency, '')) = 'sptrans' THEN 0 ELSE 1 END,
+        array_position(${busAgencyIds}::text[], LOWER(grouped_stops.source_agency)),
         grouped_stops.stop_name
       LIMIT ${limit}
     `;

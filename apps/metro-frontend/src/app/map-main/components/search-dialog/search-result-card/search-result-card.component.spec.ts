@@ -30,6 +30,23 @@ describe('SearchResultCardComponent keyboard activation', () => {
     card = fixture.nativeElement.querySelector('.result-card') as HTMLElement;
   });
 
+  it('labels external areas without changing selection or labelling local and unknown stops', () => {
+    const outside = {
+      ...result,
+      serviceArea: { id: 'baixada-santista', name: 'Baixada Santista' },
+    };
+    fixture.componentRef.setInput('result', outside);
+    fixture.detectChanges();
+    expect(card.querySelector('.result-type')?.textContent).toContain('Baixada Santista');
+    card.click();
+    expect(selection).toHaveBeenCalledWith(outside);
+    for (const area of [{ id: 'grande-sao-paulo', name: 'Grande São Paulo' }, undefined]) {
+      fixture.componentRef.setInput('result', { ...result, serviceArea: area });
+      fixture.detectChanges();
+      expect(card.querySelector('.result-type')?.textContent?.trim()).toBe('Ponto de ônibus');
+    }
+  });
+
   it('emits one selection for Enter', () => {
     const event = new KeyboardEvent('keydown', {
       key: 'Enter',

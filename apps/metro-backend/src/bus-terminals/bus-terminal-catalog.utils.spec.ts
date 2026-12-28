@@ -22,6 +22,15 @@ const row = (
 });
 
 describe('bus terminal catalog builder', () => {
+  it('scopes terminal names to the catalog while keeping original terminal keys stable', () => {
+    const rows = [row('123', 'Terminal Central')];
+    const [original] = buildBusTerminalCatalog(rows, 'sp');
+    const [other] = buildBusTerminalCatalog(rows, 'other');
+    expect(original.id).toBe('terminal:terminal-central');
+    expect(other.id).toBe('terminal:other_terminal-central');
+    expect(other.stopIds).toEqual(original.stopIds);
+  });
+
   it('handles long whitespace runs without rejecting long legitimate names', () => {
     const maliciousName = `Terminal Central${' '.repeat(32_000)}!`;
     expect(parseBusTerminalStop(maliciousName)?.name).toBe('Terminal Central !');

@@ -1,3 +1,4 @@
+import { CityContextService } from '@metro/shared/cities/angular';
 import * as dashboardPresentation from './dashboard-presentation';
 import { DashboardApiService } from './dashboard-api.service';
 import type {
@@ -35,12 +36,12 @@ import {
   getRailLineByCode,
   getRailStationIdentityFromFavoriteKey,
   getRailStationIdentityKey,
-  getSptransStopCode,
+  getRealtimeStopCode,
   getBusStopIdentityAliases,
-  supportsSptransRealtime,
+  supportsBusPredictions,
   getOlhoVivoDestination,
   groupScheduledBusDepartures,
-  hasArtespStopData,
+  hasScheduledStopData,
   getTerminalForDestination,
   NextTrainLineCode,
   encodeBusLineFavorite,
@@ -91,6 +92,7 @@ type LiteRailScheduledDeparture = NonNullable<
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Dashboard {
+  readonly cityContext = inject(CityContextService);
   private readonly favoritesService = inject(FavoritesService);
   private readonly dashboardApi = inject(DashboardApiService);
   private readonly realtimeService = inject(LiteRealtimeService);
@@ -480,7 +482,7 @@ export class Dashboard {
     return lines.filter((line) => {
       return selectedRoutes.some(
         (route) =>
-          supportsSptransRealtime(route) &&
+          supportsBusPredictions(route) &&
           route.shortName.trim().toLocaleUpperCase('pt-BR') ===
             line.c.trim().toLocaleUpperCase('pt-BR') &&
           (!route.destination || route.destination.trim().toLocaleUpperCase('pt-BR') ===
@@ -593,10 +595,10 @@ export class Dashboard {
     );
   }
 
-  readonly hasArtespScheduleData = dashboardPresentation.hasArtespScheduleData;
+  readonly hasScheduledServiceData = dashboardPresentation.hasScheduledServiceData;
 
-  readonly hasSptransRealtimeData =
-    dashboardPresentation.hasSptransRealtimeData;
+  readonly hasBusPredictions =
+    dashboardPresentation.hasBusPredictions;
 
   readonly formatScheduledDepartureTime =
     dashboardPresentation.formatScheduledDepartureTime;
@@ -746,7 +748,7 @@ export class Dashboard {
     const arrivals = await Promise.all(
       stopIds.map(async (stopId) => {
         const stop = this.busStopsById().get(stopId);
-        const stopCode = stop ? getSptransStopCode(stop) : null;
+        const stopCode = stop ? getRealtimeStopCode(stop) : null;
         return {
           stopId,
           arrival: stopCode
@@ -773,7 +775,7 @@ export class Dashboard {
   ): Promise<Map<string, LiteScheduledBusDeparture[]>> {
     const stopsWithSchedules = stopIds.filter((stopId) => {
       const stop = this.busStopsById().get(stopId);
-      return stop ? hasArtespStopData(stop) : false;
+      return stop ? hasScheduledStopData(stop) : false;
     });
 
     const schedules = await Promise.all(

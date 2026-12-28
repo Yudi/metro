@@ -14,38 +14,22 @@ import { SearchModule } from '../../search/search.module';
 import { TransitDataModule } from '../../transit-data/transit-data.module';
 import { VectorTilesModule } from '../../vector-tiles/vector-tiles.module';
 
-@Module({
-  imports: [
-    BikeModule,
-    BusInformationModule,
-    DataImportModule,
-    GeographyModule,
-    HistoricalModule,
-    NextTrainModule,
-    RailImportModule,
-    RailIntegrationClientModule,
-    RailModule,
-    RealtimeModule,
-    RoutingModule,
-    SearchModule,
-    TransitDataModule,
-    VectorTilesModule,
-  ],
-  exports: [
-    BikeModule,
-    BusInformationModule,
-    DataImportModule,
-    GeographyModule,
-    HistoricalModule,
-    NextTrainModule,
-    RailImportModule,
-    RailIntegrationClientModule,
-    RailModule,
-    RealtimeModule,
-    RoutingModule,
-    SearchModule,
-    TransitDataModule,
-    VectorTilesModule,
-  ],
-})
+const features = [
+  BikeModule,
+  BusInformationModule,
+  DataImportModule,
+  GeographyModule,
+  HistoricalModule,
+  NextTrainModule,
+  RailImportModule,
+  RailIntegrationClientModule,
+  RailModule,
+  RealtimeModule,
+  RoutingModule,
+  SearchModule,
+  TransitDataModule,
+  VectorTilesModule,
+];
+
+@Module({ imports: features, exports: features })
 export class SaoPauloTransitModule {}

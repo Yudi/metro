@@ -13,7 +13,7 @@ import { LoggerService } from '@metro/shared/api';
 import {
   getOlhoVivoDestination,
   getOlhoVivoOrigin,
-  supportsSptransRealtime,
+  supportsBusPredictions,
 } from '@metro/shared/utils';
 import type { BusVehiclePosition } from '@metro/shared/bus-itinerary-contracts';
 import { MapStateService } from '../components/map/map-state.service';
@@ -278,7 +278,7 @@ export class RealtimeVehicleLayerService {
   private getSelectedRoute(routeKey: string, routeCode: string) {
     return Array.from(this.mapState.selectedRoutes().values()).find((route) =>
       route.id === routeKey || route.routeId === routeKey ||
-      (supportsSptransRealtime({
+      (supportsBusPredictions({
         routeId: route.routeId ?? route.id,
         sourceAgency: route.sourceAgency,
         supportsRealtime: route.supportsRealtime,
@@ -291,7 +291,7 @@ export class RealtimeVehicleLayerService {
     return [...this.mapState.selectedRoutes().values()].some((route) =>
       route.isCircular &&
       (route.id === routeKey || route.routeId === routeKey ||
-        (supportsSptransRealtime({ ...route, routeId: route.routeId ?? route.id }) &&
+        (supportsBusPredictions({ ...route, routeId: route.routeId ?? route.id }) &&
           (route.shortName === routeKey || route.shortName === routeCode))),
     );
   }

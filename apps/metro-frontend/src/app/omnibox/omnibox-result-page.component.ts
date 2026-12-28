@@ -34,7 +34,8 @@ import {
   switchMap,
 } from 'rxjs';
 import { BusItineraryDialogComponent } from '../bus-itinerary/bus-itinerary-dialog.component';
-import { CityContextService } from '../cities/city-context.service';
+import { cityApps } from '../cities/city-apps';
+import { CityContextService } from '@metro/shared/cities/angular';
 import { LineStatusGridComponent } from '../home/components/line-status-grid/line-status-grid.component';
 import { BikeStationDialogComponent } from '../map-main/components/bike-station-dialog/bike-station-dialog.component';
 import { BikeStation } from '../map-main/components/map/map.types';
@@ -113,6 +114,7 @@ export class OmniboxResultPageComponent {
   private readonly bikes = inject(BikeStationsService);
   private readonly terminals = inject(BusTerminalsService);
   readonly cityContext = inject(CityContextService);
+  readonly searchExample = computed(() => cityApps[this.cityContext.id()].presentation.searchExample);
   private readonly urlQuery = toSignal(
     this.route.queryParamMap.pipe(map((params) => params.get('q') ?? '')),
     { initialValue: this.route.snapshot.queryParamMap.get('q') ?? '' },

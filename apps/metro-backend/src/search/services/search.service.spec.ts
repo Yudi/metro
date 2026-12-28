@@ -277,6 +277,31 @@ describe('SearchService selected rail catalog', () => {
 });
 
 describe('SearchService multi-feed catalog', () => {
+  it('carries only unanimous route areas to physical stops and keeps every result', async () => {
+    const routes = [
+      { route_id: 'artesp:902', route_long_name: 'São Vicente - Santos', stop_ids: ['a', 'mixed', 'm1'] },
+      { route_id: 'artesp:903', route_long_name: 'Santos - Cubatão', stop_ids: ['a', 'm2'] },
+      { route_id: 'artesp:001', route_long_name: 'Itaquaquecetuba - Guarulhos', stop_ids: ['b', 'mixed'] },
+    ];
+    const stops = ['a', 'b', 'mixed', 'm1', 'unknown'].map((stop_id) => ({
+      stop_id, stop_name: 'Rua Central', stop_lat: -23.6, stop_lon: -46.6,
+      merged_stop_ids: stop_id === 'm1' ? ['m1', 'm2'] : [stop_id],
+    }));
+    const query = jest.fn().mockResolvedValueOnce(routes).mockResolvedValueOnce(stops);
+    const indexStops = jest.fn();
+    const service = new SearchService(
+      { $queryRaw: query } as never,
+      { indexRoutes: jest.fn(), indexStops } as never,
+      {} as never,
+      { batchGetStopServiceInfo: jest.fn().mockResolvedValue(new Map()) } as never,
+      {} as never,
+    );
+    await service.indexStops(await service.indexRoutes());
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(indexStops.mock.calls[0][0].map((stop: { serviceAreaId?: string }) => stop.serviceAreaId))
+      .toEqual(['baixada-santista', 'grande-sao-paulo', undefined, 'baixada-santista', undefined]);
+  });
+
   it('indexes qualified route identity and its published fare without replacing the short name', async () => {
     const indexRoutes = jest.fn().mockResolvedValue(undefined);
     const service = new SearchService(

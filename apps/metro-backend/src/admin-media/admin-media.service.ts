@@ -1,3 +1,5 @@
+import { busAgencyIds, transitConfig } from '../cities/transit-city';
+import { getStopServiceArea } from '../search/services/bus-search-document';
 import {
   BadRequestException,
   ConflictException,
@@ -80,7 +82,8 @@ export class AdminMediaService {
     private readonly imageConversion: AdminImageConversionService,
   ) {}
 
-  async searchResources(query: string): Promise<MediaResource[]> {
+  async searchResources(cityId: string, query: string): Promise<MediaResource[]> {
+    assertCatalogCity(cityId);
     const normalizedQuery = query.trim();
     if (normalizedQuery.length < 2 || normalizedQuery.length > 120) {
       return [];
@@ -126,21 +129,27 @@ export class AdminMediaService {
     for (const hit of groupedHits) {
       let resource: MediaResource | null = null;
       if (hit.type === 'busTerminal') {
-        resource = terminalResource(hit.document, terminalCatalog.stopsById);
+        resource = {
+          ...terminalResource(hit.document, terminalCatalog.stopsById),
+          serviceArea: hit.serviceArea,
+        };
       } else if (hit.type === SearchTypesEnum.RailStation) {
         const row = stationById.get(Number((hit.document as StationDocument).station_code));
         if (row) resource = stationResource(row);
       } else if (hit.type === SearchTypesEnum.BusStop) {
         const stop = hit.document as StopDocument;
         const identity = `stop:${getImageStopId(stop.stop_id, stop.sourceAgency, stop.sourceId)}`;
-        resource = stopResource(identity, stop.stop_name);
+        if (busAgencyIds.includes(identity.split(':')[1])) {
+          resource = { ...stopResource(identity, stop.stop_name), serviceArea: getStopServiceArea(stop) };
+        }
       }
       if (resource) addResource(resources, resource);
     }
     return [...resources.values()].slice(0, MAX_RESOURCE_RESULTS);
   }
 
-  async listImagedResources(after: string | null): Promise<MediaResourcePage> {
+  async listImagedResources(cityId: string, after: string | null): Promise<MediaResourcePage> {
+    assertCatalogCity(cityId);
     if (after !== null && (after.length > 261 || hasControlCharacters(after))) {
       throw new BadRequestException('Invalid media resource cursor');
     }
@@ -189,6 +198,7 @@ export class AdminMediaService {
       LEFT JOIN LATERAL (
         SELECT stop_name FROM public."Gtfs_Stop"
         WHERE starts_with(place.identity, 'stop:')
+          AND source_agency = ANY(${busAgencyIds}::text[])
           AND (
             stop_id = substr(place.identity, 6)
             OR (
@@ -213,7 +223,8 @@ export class AdminMediaService {
     };
   }
 
-  async listImages(identity: string): Promise<AdminImageEntry[]> {
+  async listImages(cityId: string, identity: string): Promise<AdminImageEntry[]> {
+    assertCatalogCity(cityId);
     const resource = await this.resolveResource(identity);
     const rows = await this.prisma.stationImage.findMany({
       where: resource.kind === 'terminal'
@@ -226,9 +237,11 @@ export class AdminMediaService {
   }
 
   async uploadImage(
+    cityId: string,
     file: Buffer | ImageUploadFile,
     untrustedInput: unknown,
   ): Promise<AdminImageEntry> {
+    assertCatalogCity(cityId);
     const input = parseAdminImageInput(untrustedInput);
     const resource = await this.resolveResource(input.stationIdentity);
     await this.validateInputForResource(input, resource);
@@ -302,7 +315,8 @@ export class AdminMediaService {
     }
   }
 
-  async updateImage(key: string, untrustedInput: unknown): Promise<AdminImageEntry> {
+  async updateImage(cityId: string, key: string, untrustedInput: unknown): Promise<AdminImageEntry> {
+    assertCatalogCity(cityId);
     assertImageKey(key);
     const input = parseAdminImageInput(untrustedInput);
     const resource = await this.resolveResource(input.stationIdentity);
@@ -330,7 +344,7 @@ export class AdminMediaService {
         throw new BadRequestException('Selected license is no longer available');
       }
       const current = await tx.stationImage.findUnique({ where: { key } });
-      if (!current) {
+      if (current?.stationIdentity !== resource.identity) {
         throw new NotFoundException('Image entry not found');
       }
       if (input.isDefault) {
@@ -363,19 +377,20 @@ export class AdminMediaService {
     });
   }
 
-  async deleteImage(key: string): Promise<void> {
+  async deleteImage(cityId: string, key: string): Promise<void> {
+    assertCatalogCity(cityId);
     assertImageKey(key);
+    const existing = await this.prisma.stationImage.findUnique({ where: { key } });
+    if (!existing) throw new NotFoundException('Image entry not found');
+    // A file key by itself does not establish that its place is in this catalog.
+    const resource = await this.resolveResource(existing.stationIdentity);
     let restoreStorage: (() => Promise<void>) | undefined;
     try {
       // Three S3 calls can each take 10 seconds; allow them to finish before removing the row.
       await this.prisma.$transaction(async (tx) => {
-        const existing = await tx.stationImage.findUnique({ where: { key } });
-        if (!existing) {
-          throw new NotFoundException('Image entry not found');
-        }
-        await lockIdentity(tx, existing.stationIdentity);
+        await lockIdentity(tx, resource.identity);
         const current = await tx.stationImage.findUnique({ where: { key } });
-        if (!current) {
+        if (current?.stationIdentity !== resource.identity) {
           throw new NotFoundException('Image entry not found');
         }
         const [category, filename] = imageKeyParts(current.key);
@@ -566,6 +581,7 @@ export class AdminMediaService {
 
   private async findStop(fullStopId: string): Promise<StopCatalogRow | undefined> {
     const parsed = splitNamespacedStopId(fullStopId);
+    if (!busAgencyIds.includes(parsed.sourceAgency)) return undefined;
     const rows = await this.prisma.$queryRaw<StopCatalogRow[]>`
       SELECT stop_id, stop_name, source_agency, source_id
       FROM public."Gtfs_Stop"
@@ -577,7 +593,18 @@ export class AdminMediaService {
       ORDER BY CASE WHEN stop_id = ${fullStopId} THEN 0 ELSE 1 END
       LIMIT 1
     `;
-    return rows[0];
+    const stop = rows[0];
+    if (!stop || getImageStopId(stop.stop_id, stop.source_agency ?? undefined, stop.source_id) !== fullStopId) {
+      return undefined;
+    }
+    return stop;
+  }
+}
+
+/** The current deployment serves one transit catalog. Never fall back for a write. */
+function assertCatalogCity(cityId: string): void {
+  if (cityId !== transitConfig.city.id) {
+    throw new BadRequestException('Unsupported transit catalog');
   }
 }
 
@@ -587,7 +614,7 @@ function stationResource(row: StationCatalogRow): MediaResource | null {
     return code === undefined ? [] : [String(code)];
   }))].sort((left, right) => Number(left) - Number(right));
   const lineCode = lineCodes.length === 1 ? Number(lineCodes[0]) : undefined;
-  const identity = getRailStationImageIdentityKey(row.name, lineCode);
+  const identity = getRailStationImageIdentityKey(row.name, lineCode, transitConfig.city.id);
   if (!identity || !STATION_ID_PATTERN.test(identity) || hasControlCharacters(identity)) {
     return null;
   }
@@ -612,6 +639,7 @@ function expandStopHit(hit: SearchResult): SearchResult[] {
     document: {
       ...stop,
       stop_id: stopId,
+      sourceAgency: stopId === stop.stop_id ? stop.sourceAgency : undefined,
       sourceId: stopId === stop.stop_id ? stop.sourceId : undefined,
     },
   }));
@@ -631,7 +659,10 @@ function isExactSearchMatch(hit: TerminalAwareSearchHit, query: string): boolean
 }
 
 function stopResource(identity: string, name: string): MediaResource {
-  return { kind: 'stop', identity, name, scopes: [] };
+  return {
+    kind: 'stop', identity, name, scopes: [],
+    serviceArea: transitConfig.areas.forAddress(name),
+  };
 }
 
 function terminalResource(
@@ -758,7 +789,7 @@ function getImageCategory(
 ): ImageCategory {
   if (resource.kind === 'terminal') return 'terminal';
   if (resource.kind === 'stop') return 'stop';
-  if (input.lineIds.some((lineId) => lineId === '15' || lineId === '17')) {
+  if (input.lineIds.some((lineId) => transitConfig.monorailLineIds.includes(lineId))) {
     return 'monorail';
   }
   return input.service === 'train' ? 'rail' : 'metro';

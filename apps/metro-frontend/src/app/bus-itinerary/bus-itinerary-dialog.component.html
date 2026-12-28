@@ -472,7 +472,7 @@
             aria-live="polite"
           >
             <h3 id="notice-heading" class="section-title">
-              <mat-icon aria-hidden="true">campaign</mat-icon>Avisos da SPTrans
+              <mat-icon aria-hidden="true">campaign</mat-icon>Avisos da {{ agency() }}
             </h3>
             @if (noticeState(); as state) {
               @if (state.status === "UNAVAILABLE") {

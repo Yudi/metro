@@ -1,3 +1,4 @@
+import { DEFAULT_CITY } from '@metro/shared/cities';
 import { readFileSync } from 'node:fs';
 import { provideHttpClient } from '@angular/common/http';
 import {
@@ -5,7 +6,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CityContextService } from '../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import { AddressSearchService } from '../components/address-search-dialog/address-search.service';
 import { GeolocationService } from '@metro/shared/geolocation';
 import type { RoutingPlan } from '@metro/shared/routing-contracts';
@@ -89,10 +90,7 @@ describe('JourneyPlannerComponent', () => {
         {
           provide: CityContextService,
           useValue: {
-            city: () => ({
-              map: { center: { latitude: -23.55, longitude: -46.63 } },
-              searchPriorityCities: [],
-            }),
+            city: () => DEFAULT_CITY,
           },
         },
         { provide: AddressSearchService, useValue: { search: searchAddress } },

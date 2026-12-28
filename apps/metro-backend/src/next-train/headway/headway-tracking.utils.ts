@@ -1,95 +1,29 @@
+import { transitConfig } from '../../cities/transit-city';
+import { localTime } from '@metro/shared/cities/clock';
 import {
   HEADWAY_BUCKETS,
   type ExtendedNextTrainLineCode,
   type HeadwayBucketId,
 } from '@metro/shared/utils';
 import {
-  SaoPauloDateParts,
   HeadwayPassageDetection,
   TrainSnapshot,
 } from './headway-tracking.types';
 
-export function getCompletedBucketObservedAt(bucketId: HeadwayBucketId): Date {
+export function getCompletedBucketObservedAt(
+  bucketId: HeadwayBucketId,
+  now = new Date(),
+  timeZone = transitConfig.city.timeZone,
+): Date {
   const bucket = HEADWAY_BUCKETS.find(({ id }) => id === bucketId);
-  if (!bucket) {
-    return new Date();
-  }
+  if (!bucket) return now;
 
-  const saoPauloReference = getSaoPauloDateParts(new Date());
-  const endHours = Math.floor(bucket.endMinutes / 60);
-  const endMinutes = bucket.endMinutes % 60;
-  let boundary: SaoPauloDateParts = {
-    ...saoPauloReference,
-    hours: endHours,
-    minutes: endMinutes,
-  };
-
-  if (bucket.endMinutes === 24 * 60) {
-    boundary = {
-      ...saoPauloReference,
-      day: saoPauloReference.day + 1,
-      hours: 0,
-      minutes: 0,
-    };
-  }
-
-  if (
-    buildSaoPauloDate(boundary).getTime() >
-    buildSaoPauloDate(saoPauloReference).getTime()
-  ) {
-    boundary = {
-      ...boundary,
-      day: boundary.day - 1,
-    };
-  }
-
-  return buildSaoPauloDate(boundary);
-}
-
-export function getSaoPauloDateParts(date: Date): SaoPauloDateParts {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date);
-
-  const value = (type: Intl.DateTimeFormatPartTypes) =>
-    Number(parts.find((part) => part.type === type)?.value);
-
-  return {
-    year: value('year'),
-    month: value('month'),
-    day: value('day'),
-    hours: value('hour'),
-    minutes: value('minute'),
-  };
-}
-
-export function buildSaoPauloDate(date: Date | SaoPauloDateParts): Date {
-  const parts =
-    date instanceof Date
-      ? {
-          year: date.getFullYear(),
-          month: date.getMonth() + 1,
-          day: date.getDate(),
-          hours: date.getHours(),
-          minutes: date.getMinutes(),
-        }
-      : date;
-
-  return new Date(
-    Date.UTC(
-      parts.year,
-      parts.month - 1,
-      parts.day,
-      parts.hours + 3,
-      parts.minutes,
-    ),
-  );
+  const local = localTime(now, timeZone);
+  let end = local.toPlainDate().toPlainDateTime()
+    .add({ minutes: bucket.endMinutes })
+    .toZonedDateTime(timeZone);
+  if (end.epochMilliseconds > now.getTime()) end = end.subtract({ days: 1 });
+  return new Date(end.epochMilliseconds);
 }
 
 export async function detectHeadwayPassages({
@@ -222,27 +156,19 @@ export function parseArrivalToMs(
 export function parseClockArrivalTime(
   arrivalTime: string,
   fetchedAt: number,
+  timeZone = transitConfig.city.timeZone,
 ): number | null {
   const match = arrivalTime.match(/^(\d{1,2}):(\d{2})$/);
   if (!match) return null;
 
   const hours = parseInt(match[1], 10);
   const minutes = parseInt(match[2], 10);
-  const now = new Date(fetchedAt);
-  const spParts = getSaoPauloDateParts(now);
-  const spDate = buildSaoPauloDate({ ...spParts, hours, minutes });
-
-  const diff = spDate.getTime() - now.getTime();
-  if (diff < -6 * 3600_000) {
-    return buildSaoPauloDate({
-      ...spParts,
-      day: spParts.day + 1,
-      hours,
-      minutes,
-    }).getTime();
-  }
-
-  return spDate.getTime();
+  if (minutes > 59 || !Number.isFinite(fetchedAt)) return null;
+  const day = localTime(fetchedAt, timeZone).toPlainDate();
+  const arrival = day.toPlainDateTime().add({ hours, minutes }).toZonedDateTime(timeZone);
+  return arrival.epochMilliseconds < fetchedAt - 6 * 3600_000
+    ? arrival.add({ days: 1 }).epochMilliseconds
+    : arrival.epochMilliseconds;
 }
 
 export function groupByDirection(

@@ -1,10 +1,14 @@
+import { routeAgencyIdentity } from '../../../../shared/route-agency';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   output,
 } from '@angular/core';
+import type { TransitServiceArea } from '@metro/shared/cities';
+import { CityContextService } from '@metro/shared/cities/angular';
 import { NgOptimizedImage } from '@angular/common';
 import type { BusTerminalSummary } from '@metro/shared/bus-terminal-contracts';
 
@@ -14,24 +18,15 @@ import { MatIconModule } from '@angular/material/icon';
 
 import { TypesenseRoute } from '../../../../search/typesense-search.service';
 import {
-  AGENCIES_DATA,
-  getAgencyIconPath,
-  getRouteAgency,
   getLineColors,
-  isArtespRoute,
+  hasScheduledDepartures,
   LiveTrainTrackingApiId,
   normalizeHexColor,
   SpecialRailService,
-  TransitAgency,
   formatBusFare,
   getContrastColor,
   getRailLineById,
 } from '@metro/shared/utils';
-
-interface AgencyIdentity {
-  name: string;
-  iconPath: string | null;
-}
 
 /** Search result type */
 export type SearchResultType =
@@ -43,6 +38,7 @@ export type SearchResultType =
 
 /** Internal search result representation */
 export interface SearchResult {
+  serviceArea?: TransitServiceArea;
   id: string;
   name: string;
   type: SearchResultType;
@@ -75,7 +71,9 @@ export interface SearchResult {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchResultCardComponent {
+  private readonly cityContext = inject(CityContextService);
   readonly result = input.required<SearchResult>();
+  readonly otherArea = computed(() => this.cityContext.otherAreaName(this.result().serviceArea));
   readonly resultClick = output<SearchResult>();
 
   /** Computed line codes with colors */
@@ -92,7 +90,12 @@ export class SearchResultCardComponent {
 
   readonly routeAgency = computed(() => {
     const route = this.result().routeData;
-    return route ? this.getAgencyIdentity(route) : null;
+    if (!route) return null;
+    return routeAgencyIdentity({
+      routeId: route.route_id,
+      sourceAgency: route.sourceAgency,
+      railReference: route.source === 'rail' ? route.route_short_name : undefined,
+    }, this.cityContext.city());
   });
 
   readonly routeFareLabel = computed(() => {
@@ -106,10 +109,10 @@ export class SearchResultCardComponent {
       return fares.map((fare) => formatBusFare(fare)).join(', ');
     }
 
-    return isArtespRoute({
+    return hasScheduledDepartures({
       routeId: route.route_id,
       sourceAgency: route.sourceAgency,
-    })
+    }, this.cityContext.city())
       ? 'Tarifa não informada'
       : null;
   });
@@ -219,36 +222,5 @@ export class SearchResultCardComponent {
     return (
       result.type === 'bus_stop' && !!result.routes && result.routes.length > 0
     );
-  }
-
-  private getAgencyIdentity(route: TypesenseRoute): AgencyIdentity | null {
-    let agency: TransitAgency | undefined;
-    const sourceAgency = route.sourceAgency?.trim().toLowerCase();
-
-    if (isArtespRoute({ routeId: route.route_id, sourceAgency })) {
-      agency = TransitAgency.ARTESP;
-    } else if (sourceAgency && this.isTransitAgency(sourceAgency)) {
-      agency = sourceAgency;
-    } else if (route.source === 'rail' && !sourceAgency) {
-      agency = getRouteAgency(route.route_short_name);
-    } else if (!sourceAgency) {
-      // Older SPTrans search records predate sourceAgency in the index.
-      agency = TransitAgency.SPTRANS;
-    }
-
-    if (agency) {
-      return {
-        name: AGENCIES_DATA[agency].shortName,
-        iconPath: getAgencyIconPath(agency),
-      };
-    }
-
-    return sourceAgency
-      ? { name: sourceAgency.toUpperCase(), iconPath: null }
-      : null;
-  }
-
-  private isTransitAgency(value: string): value is TransitAgency {
-    return Object.values(TransitAgency).includes(value as TransitAgency);
   }
 }

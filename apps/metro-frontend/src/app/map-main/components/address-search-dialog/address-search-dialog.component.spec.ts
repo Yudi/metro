@@ -1,9 +1,10 @@
+import { DEFAULT_CITY } from '@metro/shared/cities';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialogRef } from '@angular/material/dialog';
 import { LoggerService } from '@metro/shared/api';
 import { GeolocationService } from '@metro/shared/geolocation';
 import { throwError, of } from 'rxjs';
-import { CityContextService } from '../../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import { AddressSearchService } from './address-search.service';
 import type { AddressSearchResult } from './address-search.service';
 import { AddressSearchDialogComponent } from './address-search-dialog.component';
@@ -37,8 +38,8 @@ describe('AddressSearchDialogComponent', () => {
           provide: CityContextService,
           useValue: {
             city: () => ({
-              map: { center: { latitude: -23.55, longitude: -46.63 } },
-              searchPriorityCities: [],
+              ...DEFAULT_CITY,
+              map: { center: { latitude: -23.55, longitude: -46.63 }, zoom: 11 },
             }),
           },
         },

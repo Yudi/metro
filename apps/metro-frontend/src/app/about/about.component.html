@@ -27,15 +27,11 @@
   Os dados obtidos são inerentemente públicos, fornecidos por órgãos
   governamentais ou por empresas de transporte.
 </p>
-<h3>São Paulo</h3>
+<h3>{{ cityContext.city().name }}</h3>
 <ul>
-  <li><b>Estado dos trilhos</b> - respectivos operadores</li>
-  <li><b>Próximo trem</b> - respectivos operadores</li>
-  <li>
-    <b>Estações e traçado dos trilhos</b> - GeoSampa - Prefeitura de São Paulo
-  </li>
-  <li><b>Linhas de ônibus</b> - respectivos operadores</li>
-  <li><b>Estações de bicicleta</b> - Lyft Urban Solutions</li>
+  @for (source of sources(); track source.subject) {
+    <li><b>{{ source.subject }}</b> - {{ source.attribution }}</li>
+  }
 </ul>
 
 <h1>Licenças</h1>

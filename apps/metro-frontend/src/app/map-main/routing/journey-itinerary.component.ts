@@ -1,7 +1,9 @@
+import { CityContextService } from '@metro/shared/cities/angular';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   output,
 } from '@angular/core';
@@ -21,7 +23,7 @@ import {
   formatRoutingStep,
   groupConsecutiveRoutingSteps,
   hasRoutingStepLevelChange,
-  formatSaoPauloJourneyTime,
+  formatJourneyTime,
   getRoutingDataLabel,
   getRailSuggestionLabel,
   getRoutingLegModeLabel,
@@ -35,6 +37,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JourneyItineraryComponent {
+  private readonly cityContext = inject(CityContextService);
   readonly itinerary = input.required<RoutingItinerary>();
   readonly departureTime = input<string | null>(null);
   readonly walkingSteps = computed(() => {
@@ -54,7 +57,7 @@ export class JourneyItineraryComponent {
   }>();
 
   formatTime(value: string): string {
-    return formatSaoPauloJourneyTime(value, this.departureTime() ?? this.itinerary().startTime);
+    return formatJourneyTime(value, this.departureTime() ?? this.itinerary().startTime, this.cityContext.city());
   }
 
   originalLeg(leg: RoutingLeg): RoutingLeg {

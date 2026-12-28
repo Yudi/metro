@@ -1,3 +1,5 @@
+import { isRailRoute } from '../../geography/services/bus-catalog.utils';
+import { transitConfig } from '../../cities/transit-city';
 import { Client } from 'typesense';
 import type { MultiSearchRequestSchema } from 'typesense/lib/Typesense/Types';
 import type { SearchResponseHit } from 'typesense/lib/Typesense/Documents';
@@ -24,6 +26,12 @@ import {
   StationDocument,
   StopDocument,
 } from './typesense.types';
+
+const busAliases = new Map(
+  transitConfig.city.busAgencies?.flatMap((agency) =>
+    (agency.aliases ?? []).map((alias) => [alias.toLowerCase(), agency.id] as const),
+  ),
+);
 
 type SearchRequest = MultiSearchRequestSchema<SearchDocument, string>;
 type NearbySearchRequest = MultiSearchRequestSchema<
@@ -93,7 +101,9 @@ export async function searchTypesense(
   }
 
   if (types.includes('busRoute')) {
-    const busQuery = query.replace(/\bEMTU\b/gi, 'artesp');
+    const busQuery = query.replace(/\b\w+\b/g, (term) =>
+      busAliases.get(term.toLowerCase()) ?? term,
+    );
     searches.push({
       type: SearchTypesEnum.BusRoute,
       request: {
@@ -333,7 +343,7 @@ function compareStableValues(left: string, right: string): number {
 function isGtfsRailSearchResult(result: SearchResult): boolean {
   if (result.type === SearchTypesEnum.BusRoute) {
     const route = result.document as RouteDocument;
-    return isGtfsRailRouteId(route.route_id);
+    return isRailRoute(route.route_id, route.route_type);
   }
 
   if (result.type === SearchTypesEnum.BusStop) {
@@ -342,10 +352,6 @@ function isGtfsRailSearchResult(result: SearchResult): boolean {
   }
 
   return false;
-}
-
-function isGtfsRailRouteId(routeId: string): boolean {
-  return routeId.startsWith('METRÔ') || routeId.startsWith('CPTM');
 }
 
 export type {

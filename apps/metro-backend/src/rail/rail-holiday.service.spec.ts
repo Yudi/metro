@@ -48,7 +48,7 @@ describe('RailHolidayService', () => {
     const service = new RailHolidayService(prisma);
 
     await expect(
-      service.isHolidayInSaoPaulo(new Date('2026-07-09T15:00:00-03:00')),
+      service.isHoliday(new Date('2026-07-09T15:00:00-03:00')),
     ).resolves.toBe(true);
   });
 });

@@ -1,3 +1,4 @@
+import { predictionAgencyIds, railRoutePatterns } from '../../cities/transit-city';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { isBusDirectionFavorite, isBusLineFavorite } from '@metro/shared/utils';
 import { Prisma } from '../../../generated/prisma/client';
@@ -73,7 +74,7 @@ export class BusVectorTileService {
           SELECT *
           FROM "public"."Gtfs_Route"
           WHERE route_id = ANY(${filters.legacyRouteIds}::text[])
-            AND NOT (route_type IN (1, 2) OR route_id LIKE 'METRÔ%' OR route_id LIKE 'CPTM%')
+            AND NOT (route_type IN (1, 2) OR route_id LIKE ANY(${railRoutePatterns}::text[]))
         ),
         selected_directions AS MATERIALIZED (
           SELECT direction.route_id, direction.direction_id,
@@ -113,8 +114,7 @@ export class BusVectorTileService {
             NULL::text AS favorite_code,
             NULL::integer AS direction_id,
             NULL::boolean AS is_circular,
-            (LOWER(COALESCE(r.source_agency, 'sptrans')) = 'sptrans'
-              AND NOT (r.route_type IN (1, 2) OR r.route_id LIKE 'METRÔ%' OR r.route_id LIKE 'CPTM%')) AS supports_realtime,
+            LOWER(r.source_agency) = ANY(${predictionAgencyIds}::text[]) AS supports_realtime,
             sh.geom
           FROM selected_routes r
           INNER JOIN selected_trips t ON t.route_id = r.route_id
@@ -135,13 +135,12 @@ export class BusVectorTileService {
             direction.favorite_code,
             direction.direction_id,
             direction.is_circular,
-            (LOWER(COALESCE(route.source_agency, 'sptrans')) = 'sptrans'
-              AND NOT (route.route_type IN (1, 2) OR route.route_id LIKE 'METRÔ%' OR route.route_id LIKE 'CPTM%')) AS supports_realtime,
+            LOWER(route.source_agency) = ANY(${predictionAgencyIds}::text[]) AS supports_realtime,
             gtfs_shape.geom
           FROM selected_directions direction
           INNER JOIN "public"."Gtfs_Route" route
             ON route.route_id = direction.route_id
-            AND NOT (route.route_type IN (1, 2) OR route.route_id LIKE 'METRÔ%' OR route.route_id LIKE 'CPTM%')
+            AND NOT (route.route_type IN (1, 2) OR route.route_id LIKE ANY(${railRoutePatterns}::text[]))
           CROSS JOIN LATERAL unnest(direction.shape_ids) AS shape(shape_id)
           INNER JOIN "public"."Gtfs_Trip" trip
             ON trip.route_id = direction.route_id

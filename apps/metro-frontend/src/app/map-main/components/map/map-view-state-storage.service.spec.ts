@@ -1,7 +1,7 @@
 import { PLATFORM_ID, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DEFAULT_CITY, TransitCity } from '@metro/shared/cities';
-import { CityContextService } from '../../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import {
   MapViewStateStorageService,
   SavedMapViewState,

@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { DEFAULT_CITY, getCity } from '@metro/shared/cities';
+import { cityFromUrl } from '@metro/shared/cities';
 import { SeoService } from './seo.service';
 import { Service, inject } from '@angular/core';
 import {
@@ -24,7 +24,7 @@ export class SeoGuard implements CanActivate, CanActivateChild {
     state: RouterStateSnapshot,
   ): boolean {
     this.seo
-      .setCity(getCity(state.url.split(/[/?#]/)[1] ?? '') ?? DEFAULT_CITY)
+      .setCity(cityFromUrl(state.url))
       .setTitle(route.data['title'])
       .setDescription(route.data['desc'])
       .setCanonicalUrl({

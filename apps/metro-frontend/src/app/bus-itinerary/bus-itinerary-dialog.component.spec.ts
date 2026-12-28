@@ -1,3 +1,5 @@
+import { DEFAULT_CITY } from '@metro/shared/cities';
+import { serviceDate } from '@metro/shared/cities/clock';
 import { PLATFORM_ID, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -11,7 +13,6 @@ import {
 import { of, throwError } from 'rxjs';
 import {
   BusItineraryDialogComponent,
-  saoPauloServiceDate,
   serviceDayKind,
   serviceTimeLabel,
 } from './bus-itinerary-dialog.component';
@@ -154,7 +155,7 @@ describe('BusItineraryDialogComponent', () => {
   });
 
   it('formats São Paulo service dates and preserves GTFS hours beyond midnight', () => {
-    expect(saoPauloServiceDate(new Date('2026-09-08T01:30:00Z'))).toBe(
+    expect(serviceDate(new Date('2026-09-08T01:30:00Z'), DEFAULT_CITY.timeZone)).toBe(
       '2026-09-07',
     );
     expect(serviceTimeLabel('25:10:00')).toBe('01:10 (+1 dia)');

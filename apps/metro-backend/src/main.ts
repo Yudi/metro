@@ -1,3 +1,4 @@
+import { transitConfig } from './cities/transit-city';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app/app.module';
@@ -92,7 +93,7 @@ export async function bootstrap() {
     const config = new DocumentBuilder()
       .setTitle('Transporte Metropolitano API')
       .setDescription(
-        'Documentação da API do projeto "Transporte Metropolitano de São Paulo"',
+        `Documentação da API do projeto "${transitConfig.city.siteTitle}"`,
       )
       .build();
     const documentFactory = () => SwaggerModule.createDocument(app, config);

@@ -11,7 +11,7 @@ import { FavoritesService } from '@metro/shared/api';
 import { Router } from '@angular/router';
 import { SpecialRailIssue } from '@metro/shared/utils';
 import { ScheduledDeparturesComponent } from '../../../shared/components/scheduled-departures/scheduled-departures.component';
-import { CityContextService } from '../../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 
 export interface LineScheduleSection {
   title: string;

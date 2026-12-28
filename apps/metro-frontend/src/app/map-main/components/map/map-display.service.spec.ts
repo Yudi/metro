@@ -3,7 +3,7 @@ import { MapDataLoaderService } from './map-data-loader.service';
 import { TestBed } from '@angular/core/testing';
 import { LoggerService } from '@metro/shared/api';
 import { BIKE_STATION_FULL } from '@metro/shared/storybook-mocks';
-import { CityContextService } from '../../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import { FeatureFactoryService } from './feature-factory.service';
 import { LayerType, MapLayerService } from './layers/map-layer.service';
 import { MapLayerStyleService } from './layers/map-layer-style.service';

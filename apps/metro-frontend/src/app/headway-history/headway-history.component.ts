@@ -1,3 +1,5 @@
+import { CityContextService } from '@metro/shared/cities/angular';
+import { serviceDate, serviceDayBoundary } from '@metro/shared/cities/clock';
 import { HistorySkeletonComponent } from '../shared/history/history-skeleton.component';
 import {
   ChangeDetectionStrategy,
@@ -26,9 +28,7 @@ import {
 } from '@metro/shared/utils';
 import {
   HistoryLoadState,
-  daysAgo,
   describeHistoryError,
-  formatDateInput,
   formatTransitDateTime,
   getHistoryTotalPages,
   nextHistoryPage,
@@ -76,13 +76,14 @@ interface HeadwayHistoryRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeadwayHistoryComponent {
+  private readonly city = inject(CityContextService).city;
   private readonly railGraphqlService = inject(RailGraphqlService);
   private readonly pageSize = 30;
   private readonly historyFetchLimit = 500;
 
   readonly columns = ['Data', 'Linha', 'Empresa', 'Estação', 'Sentido', 'Intervalo médio', 'Amostras', 'Fonte'];
-  readonly startDate = signal(formatDateInput(daysAgo(7)));
-  readonly endDate = signal(formatDateInput(new Date()));
+  readonly startDate = signal(serviceDate(Date.now(), this.city().timeZone, -7));
+  readonly endDate = signal(serviceDate(Date.now(), this.city().timeZone));
   readonly selectedAgency = signal('all');
   readonly selectedLine = signal('all');
   readonly selectedStation = signal('all');
@@ -168,8 +169,8 @@ export class HeadwayHistoryComponent {
     this.railGraphqlService
       .fetchHistoricalHeadwaySnapshots({
         filter: {
-          from: this.toIsoDateTime(this.startDate(), 'start'),
-          to: this.toIsoDateTime(this.endDate(), 'end'),
+          from: serviceDayBoundary(this.startDate(), 'start', this.city().timeZone).toISOString(),
+          to: serviceDayBoundary(this.endDate(), 'end', this.city().timeZone).toISOString(),
         },
         limit: this.historyFetchLimit,
         offset: 0,
@@ -229,7 +230,7 @@ export class HeadwayHistoryComponent {
   }
 
   formatDateTime(value: string): string {
-    return formatTransitDateTime(value);
+    return formatTransitDateTime(value, this.city());
   }
 
   formatObservedDuration(startedAt: string, observedAt: string): string {
@@ -340,16 +341,5 @@ export class HeadwayHistoryComponent {
       fallback: (status) =>
         `Não foi possível carregar o histórico de intervalos. O backend respondeu com HTTP ${status}.`,
     });
-  }
-
-  private toIsoDateTime(value: string, edge: 'start' | 'end'): string {
-    const time = edge === 'start' ? '00:00:00.000' : '23:59:59.999';
-    const date = new Date(`${value}T${time}${this.transitOffset()}`);
-
-    return date.toISOString();
-  }
-
-  private transitOffset(): string {
-    return '-03:00';
   }
 }

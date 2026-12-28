@@ -31,6 +31,8 @@
         "./libs/shared/station-image-contracts/src/index.ts"
       ],
       "@metro/shared/cities": ["./libs/shared/cities/src/index.ts"],
+      "@metro/shared/cities/angular": ["./libs/shared/cities/src/angular.ts"],
+      "@metro/shared/cities/clock": ["./libs/shared/cities/src/clock.ts"],
       "@metro/shared/bus-itinerary-contracts/grpc": [
         "./libs/shared/bus-itinerary-contracts/src/grpc.ts"
       ],

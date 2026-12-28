@@ -2,6 +2,7 @@ export const LITE_SEARCH_QUERY = `
     query LiteSearch($input: SearchFiltersInput!) {
       search(input: $input) {
         ... on SearchBusStop {
+          serviceArea { id name }
           id
           type
           stop_id
@@ -57,6 +58,7 @@ export const LITE_NEARBY_QUERY = `
     query LiteNearbyStops($input: NearbyStopsInput!) {
       nearbyStops(input: $input) {
         ... on SearchBusStop {
+          serviceArea { id name }
           id
           type
           stop_id

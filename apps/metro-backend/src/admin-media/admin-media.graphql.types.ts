@@ -1,3 +1,4 @@
+import { ServiceAreaType } from '../common/graphql/service-area.type';
 import { Field, InputType, Int, ObjectType, Scalar } from '@nestjs/graphql';
 import { GraphQLError } from 'graphql';
 import type {
@@ -46,6 +47,9 @@ export class AdminMediaResourceScopeType {
 
 @ObjectType('AdminMediaResource')
 export class AdminMediaResourceType implements MediaResource {
+  @Field(() => ServiceAreaType, { nullable: true })
+  serviceArea?: ServiceAreaType;
+
   @Field(() => String)
   kind!: MediaResource['kind'];
 

@@ -17,7 +17,7 @@ export class BusPublishedRouteInformationResolver {
 
   @Query(() => BusPublishedRouteInformation, {
     description:
-      'Published supplemental route information from an internal sanitized service. Only eligible SPTrans route codes are requested; this data is independent from GTFS itinerary schedules.',
+      'Published supplemental route information from an internal sanitized service. Only eligible route codes are requested; this data is independent from GTFS itinerary schedules.',
   })
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   busPublishedRouteInformation(

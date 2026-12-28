@@ -56,9 +56,9 @@ export type HeadwayBucketId =
 
 export interface HeadwayBucketDefinition {
   id: HeadwayBucketId;
-  /** Start time in minutes from midnight (São Paulo time, inclusive) */
+  /** Start time in minutes from midnight (local time, inclusive) */
   startMinutes: number;
-  /** End time in minutes from midnight (São Paulo time, exclusive) */
+  /** End time in minutes from midnight (local time, exclusive) */
   endMinutes: number;
   /** Display label (Portuguese) */
   label: string;
@@ -66,7 +66,7 @@ export interface HeadwayBucketDefinition {
 
 /**
  * Time-of-day buckets ordered chronologically.
- * All times are in São Paulo timezone (America/Sao_Paulo).
+ * All times are local to the transit network.
  */
 export const HEADWAY_BUCKETS: HeadwayBucketDefinition[] = [
   { id: 'off_hours', startMinutes: 0, endMinutes: 240, label: 'Madrugada' },
@@ -90,26 +90,31 @@ export const HEADWAY_BUCKETS: HeadwayBucketDefinition[] = [
   { id: 'night', startMinutes: 1320, endMinutes: 1440, label: 'Noturno' },
 ];
 
-const SAO_PAULO_TZ = DEFAULT_CITY.timeZone;
 const OFF_HOURS_START_MINUTES = 0;
 const OFF_HOURS_END_MINUTES = 4 * 60;
 const OFF_HOURS_CLOSING_TOLERANCE_MINUTES = 90;
 const OFF_HOURS_OPENING_TOLERANCE_MINUTES = 60;
 
-function getSaoPauloMinutesFromMidnight(timestamp?: number): number {
-  const date = new Date(timestamp ?? Date.now());
-  const spTime = new Date(
-    date.toLocaleString('en-US', { timeZone: SAO_PAULO_TZ }),
-  );
-  return spTime.getHours() * 60 + spTime.getMinutes();
+const minuteFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function minutesFromMidnight(timestamp: number | undefined, timeZone: string): number {
+  let formatter = minuteFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    });
+    minuteFormatters.set(timeZone, formatter);
+  }
+  const [hour, minute] = formatter.format(timestamp ?? Date.now()).split(':').map(Number);
+  return hour * 60 + minute;
 }
 
 /**
- * Determine which bucket a timestamp falls into (São Paulo local time).
+ * Determine which bucket a timestamp falls into (local time).
  * Defaults to the current time when no timestamp is provided.
  */
-export function getHeadwayBucket(timestamp?: number): HeadwayBucketId {
-  const totalMinutes = getSaoPauloMinutesFromMidnight(timestamp);
+export function getHeadwayBucket(timestamp?: number, timeZone = DEFAULT_CITY.timeZone): HeadwayBucketId {
+  const totalMinutes = minutesFromMidnight(timestamp, timeZone);
 
   for (const bucket of HEADWAY_BUCKETS) {
     if (totalMinutes < bucket.endMinutes) {
@@ -125,8 +130,9 @@ export function getHeadwayBucket(timestamp?: number): HeadwayBucketId {
  */
 export function isHeadwayOffHoursSuppressionWindow(
   timestamp?: number,
+  timeZone = DEFAULT_CITY.timeZone,
 ): boolean {
-  const minutes = getSaoPauloMinutesFromMidnight(timestamp);
+  const minutes = minutesFromMidnight(timestamp, timeZone);
   return (
     minutes >= OFF_HOURS_START_MINUTES + OFF_HOURS_CLOSING_TOLERANCE_MINUTES &&
     minutes < OFF_HOURS_END_MINUTES - OFF_HOURS_OPENING_TOLERANCE_MINUTES

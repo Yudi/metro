@@ -1,4 +1,4 @@
-import { TransitAgency } from '../cities/sp/transit/transit-agency.utils';
+import type { RailAgency, TransitAgency } from '../cities/sp/transit/transit-agency.utils';
 import { RAIL_LINES } from '../cities/sp/rail/rail-lines.config';
 import { hardNormalizeString } from '../common/strings.utils';
 import type { StaticRailStation } from './stations/rail-stations.types';
@@ -18,7 +18,7 @@ export interface RailLineInfo {
   lineId: string; // e.g., "L1", "L4"
   colorName: string; // e.g., "Azul", "Amarela"
   colorHex: string; // e.g., "#00529F"
-  agency: TransitAgency;
+  agency: RailAgency;
   fullName: string; // e.g., "Linha 1 - Azul"
   stations: StaticRailStation[];
   carCount: number; // Number of cars in a train on this line
@@ -279,4 +279,27 @@ export function getLineColors(code: number): LineColorInfo {
     };
   }
   return { bg: '#666666', text: '#FFFFFF' };
+}
+
+export function getRouteAgency(routeShortName: string): RailAgency | undefined {
+  const code = routeShortName.trim() === '15' ? 15 : extractLineCodeFromAgency(routeShortName);
+  return code === undefined ? undefined : getRailLineByCode(code)?.agency;
+}
+
+/**
+ * Gets unique agencies from a list of route short names
+ * @param routeShortNames - Array of route short names
+ * @returns Array of unique agency identifiers, sorted for consistency
+ */
+export function getUniqueAgencies(routeShortNames: string[]): TransitAgency[] {
+  const agencies = new Set<TransitAgency>();
+
+  for (const routeName of routeShortNames) {
+    const agency = getRouteAgency(routeName);
+    if (agency) {
+      agencies.add(agency);
+    }
+  }
+
+  return Array.from(agencies).sort();
 }

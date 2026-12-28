@@ -35,29 +35,10 @@ export class BusStopService {
       stops = await this.postGIS.findStopsInBounds(-90, 90, -180, 180, 100);
     }
 
-    // Batch check which stops are subway stations for efficiency
-    const stopIdList = stops.map((s) => s.stop_id);
-    const subwayStopIds = await this.batchCheckSubwayStations(stopIdList);
-    const stopAgencies = await this.batchGetStopAgencies(stopIdList);
-
-    return stops.map((stop) => ({
-      id: stop.stop_id,
-      stopId: stop.stop_id,
-      sourceAgency: 'sptrans' as const,
-      sourceId: stop.stop_id,
-      name: stop.stop_name,
-      description: stop.stop_desc || undefined,
-      latitude: stop.stop_lat,
-      longitude: stop.stop_lon,
-      isSubwayStation: subwayStopIds.has(stop.stop_id),
-      platformCode: undefined,
-      mergedStopIds: [stop.stop_id],
-      agencies: stopAgencies.get(stop.stop_id),
-      geometry: {
-        type: 'Point',
-        coordinates: [[stop.stop_lon, stop.stop_lat]],
-      },
-    }));
+    const serviceInfo = await this.queryOptimization.batchGetStopServiceInfo(
+      stops.map((stop) => stop.stop_id),
+    );
+    return stops.map((stop) => mapBusStop(stop, serviceInfo.get(stop.stop_id)));
   }
 
   async getAllBusStops(): Promise<BusStop[]> {

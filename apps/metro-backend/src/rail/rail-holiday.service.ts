@@ -1,9 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import {
-  SAO_PAULO_LOCAL_HOLIDAYS,
-  SPECIAL_RAIL_TIMEZONE,
-} from '@metro/shared/utils';
-import { format } from 'date-fns';
+import { serviceDate } from '@metro/shared/cities/clock';
+import { transitConfig, type LocalHoliday } from '../cities/transit-city';
 import { PrismaService } from '../prisma/prisma.service';
 
 interface BrasilApiHoliday {
@@ -44,16 +41,12 @@ export class RailHolidayService {
     return this.getStoredHolidays(year);
   }
 
-  getTodayInSaoPaulo(now: Date = new Date()): string {
-    const saoPauloNow = new Date(
-      now.toLocaleString('en-US', { timeZone: SPECIAL_RAIL_TIMEZONE }),
-    );
-
-    return format(saoPauloNow, 'yyyy-MM-dd');
+  getServiceDate(now: Date = new Date()): string {
+    return serviceDate(now, transitConfig.city.timeZone);
   }
 
-  async isHolidayInSaoPaulo(now: Date = new Date()): Promise<boolean> {
-    const today = this.getTodayInSaoPaulo(now);
+  async isHoliday(now: Date = new Date()): Promise<boolean> {
+    const today = this.getServiceDate(now);
     const year = Number.parseInt(today.slice(0, 4), 10);
     const holidays = await this.getHolidaysForYear(year);
 
@@ -117,7 +110,7 @@ export class RailHolidayService {
       uniqueByDate.set(holiday.date, holiday);
     }
 
-    for (const localHoliday of SAO_PAULO_LOCAL_HOLIDAYS) {
+    for (const localHoliday of transitConfig.localHolidays) {
       const localHolidayDate = this.getLocalHolidayDate(year, localHoliday);
       uniqueByDate.set(localHolidayDate, {
         date: localHolidayDate,
@@ -133,7 +126,7 @@ export class RailHolidayService {
 
   private getLocalHolidayDate(
     year: number,
-    holiday: (typeof SAO_PAULO_LOCAL_HOLIDAYS)[number],
+    holiday: LocalHoliday,
   ): string {
     const month = holiday.month.toString().padStart(2, '0');
     const day = holiday.day.toString().padStart(2, '0');

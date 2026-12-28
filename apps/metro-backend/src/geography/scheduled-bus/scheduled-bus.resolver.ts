@@ -8,7 +8,7 @@ export class ScheduledBusResolver {
 
   @Query(() => [ScheduledBusDeparture], {
     description:
-      'Upcoming published Artesp departures within seven days, in America/Sao_Paulo service time. These are schedules, not live arrival predictions.',
+      'Published departures within seven days in the local service time zone. These are schedules, not live arrival predictions.',
   })
   scheduledBusDepartures(
     @Args('stopId') stopId: string,

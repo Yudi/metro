@@ -5,7 +5,7 @@ import { RailLine } from './entities/rail-line-status.entity';
 
 function createLine(params: {
   code: number;
-  statusCode?: 'DadosIndisponiveis' | 'OperacaoNormal' | 'VelocidadeReduzida';
+  statusCode?: RailLine['statusCode'];
   colorName?: string;
   colorHex?: string;
   line?: string;
@@ -22,6 +22,26 @@ function createLine(params: {
 }
 
 describe('RailApiService', () => {
+  it.each([
+    ['DadosIndisponiveis', 'VelocidadeReduzida'],
+    ['StatusDesconhecido', 'VelocidadeReduzida'],
+    ['OperacaoNormal', 'OperacaoNormal'],
+  ] as const)('uses the cached L10 status after a live result of %s only when needed', async (live, expected) => {
+    const liveLine = createLine({ code: 10, statusCode: live });
+    const cachedLine = createLine({ code: 10, statusCode: 'VelocidadeReduzida' });
+    const railStatusSource = {
+      fetchRailStatusLines: jest.fn().mockResolvedValue(new Map([[10, liveLine]])),
+    } as unknown as RailStatusSourcePort;
+    const service = new RailApiService(railStatusSource);
+
+    const result = await service.fetchMergedStatusWithDiagnostics(
+      new Map([[10, cachedLine]]),
+    );
+
+    expect(result.status?.lines.find((line) => line.code === 10)?.statusCode)
+      .toBe(expected);
+  });
+
   it('returns only hardcoded rail lines from provider and cached status data', async () => {
     const unknownLine = createLine({
       code: -1,

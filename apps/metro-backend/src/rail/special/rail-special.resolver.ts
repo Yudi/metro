@@ -41,7 +41,7 @@ export class RailSpecialResolver {
   async getSpecialLinesStatus(): Promise<SpecialRailLine[]> {
     const regularLinesStatus = await this.railService.getLinesStatus();
     const now = new Date();
-    const isHoliday = await this.railHolidayService.isHolidayInSaoPaulo(now);
+    const isHoliday = await this.railHolidayService.isHoliday(now);
     const expressoAeroportoStatus = await this.fetchExpressoAeroportoStatus();
 
     return this.railSpecialLinesService.getSpecialLinesStatus(

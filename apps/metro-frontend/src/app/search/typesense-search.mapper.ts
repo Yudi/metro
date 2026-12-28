@@ -15,6 +15,7 @@ export function mapTypesenseSearchResponse(
         const terminal = {
           id: result.id,
           name: result.name,
+          serviceArea: result.serviceArea ?? undefined,
           aliases: result.aliases,
           latitude: result.terminalLatitude,
           longitude: result.terminalLongitude,
@@ -36,6 +37,7 @@ export function mapTypesenseSearchResponse(
             isCircular: result.isCircular,
             directionId: result.directionId,
             route_id: result.route_id,
+            serviceArea: result.serviceArea ?? undefined,
             route_short_name: result.route_short_name,
             route_long_name: result.route_long_name,
             route_color: result.route_color || '',
@@ -55,6 +57,7 @@ export function mapTypesenseSearchResponse(
           document: {
             id: result.stop_id,
             stop_id: result.stop_id,
+            serviceArea: result.serviceArea ?? undefined,
             stop_name: result.stop_name,
             stop_desc: result.stop_desc || undefined,
             stop_lat: result.stop_lat,
@@ -72,6 +75,7 @@ export function mapTypesenseSearchResponse(
               isCircular: route.isCircular,
               directionId: route.directionId,
               route_id: route.route_id,
+              serviceArea: route.serviceArea ?? undefined,
               route_short_name: route.route_short_name,
               route_long_name: route.route_long_name,
               route_color: route.route_color || '',

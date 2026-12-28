@@ -1,4 +1,4 @@
-import { CityContextService } from '../../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import { Service, effect, inject, signal, untracked } from '@angular/core';
 import { ParamMap } from '@angular/router';
 import {

@@ -22,11 +22,11 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { BottomToolbarComponent } from '../bottom-toolbar/bottom-toolbar.component';
-import { footerLinks } from '../footer/footer.component';
+import { hasCityPage } from '../../../cities/city-apps';
 import { filter, map } from 'rxjs';
 import { isPlatformBrowser, NgOptimizedImage } from '@angular/common';
 import { MapViewStateStorageService } from '../../../map-main/components/map/map-view-state-storage.service';
-import { CityContextService } from '../../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import { MapPanelService } from '../../../map-main/components/map/map-panel/map-panel.service';
 import { getCity } from '@metro/shared/cities';
 
@@ -49,7 +49,6 @@ import { getCity } from '@metro/shared/cities';
 })
 export class ToolbarComponent {
   readonly mapPanel = inject(MapPanelService);
-  readonly footerLinks = footerLinks;
   private readonly safeBackPaths = new Set([
     '/',
     '/proximo-trem',
@@ -64,7 +63,7 @@ export class ToolbarComponent {
     '/notifications',
   ]);
 
-  readonly items: ToolbarItem[] = [
+  private readonly navigation: ToolbarItem[] = [
     {
       label: 'Estado das linhas',
       shortLabel: 'Estado',
@@ -96,6 +95,10 @@ export class ToolbarComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly mapViewStateStorage = inject(MapViewStateStorageService);
   readonly cityContext = inject(CityContextService);
+
+  readonly items = computed(() =>
+    this.navigation.filter((item) => hasCityPage(this.cityContext.city(), item.route)),
+  );
 
   private readonly _opened = signal(false);
 
@@ -262,11 +265,12 @@ export class ToolbarComponent {
     const primaryRoute = urlTree.root.children['primary'];
     const segments = primaryRoute?.segments ?? [];
     if (segments.length === 0) return true;
-    if (!getCity(segments[0].path)) return false;
+    const city = getCity(segments[0].path);
+    if (!city) return false;
     const relativeSegments = segments.slice(1);
     const path = `/${relativeSegments.map((segment) => segment.path).join('/')}`;
 
-    return this.safeBackPaths.has(path);
+    return this.safeBackPaths.has(path) && hasCityPage(city, path);
   }
 }
 

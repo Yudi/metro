@@ -1,3 +1,4 @@
+import { transitConfig } from '../cities/transit-city';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -242,7 +243,7 @@ export class RoutingService {
 
   private estimatedFeedTags(): string[] {
     const value = this.config.get<string>('MOTIS_ESTIMATED_FEED_TAGS');
-    return (value ?? 'sptrans,preferred,artesp')
+    return (value ?? transitConfig.estimatedFeedTags.join(','))
       .split(',')
       .map((tag) => tag.trim())
       .filter(Boolean);

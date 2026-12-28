@@ -27,7 +27,7 @@ export class BusStop {
   stopId!: string;
 
   @Field()
-  sourceAgency!: 'sptrans' | 'artesp';
+  sourceAgency!: string;
 
   @Field()
   sourceId!: string;
@@ -59,7 +59,7 @@ export class BusStop {
   @Field(() => [String], {
     nullable: true,
     description:
-      'Normalized bus and rail agency identifiers, including sptrans and artesp, for icon display',
+      'Normalized bus and rail agency identifiers for icon display',
   })
   agencies?: string[];
 
@@ -97,7 +97,7 @@ export class BusRoute {
   routeId!: string;
 
   @Field()
-  sourceAgency!: 'sptrans' | 'artesp';
+  sourceAgency!: string;
 
   @Field()
   sourceId!: string;
@@ -184,7 +184,7 @@ export class ScheduledBusDeparture {
   departureTime!: string;
 
   @Field()
-  sourceAgency!: 'sptrans' | 'artesp';
+  sourceAgency!: string;
 
   @Field({ nullable: true })
   platformCode?: string;

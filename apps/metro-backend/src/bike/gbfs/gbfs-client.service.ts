@@ -1,10 +1,10 @@
+import { transitConfig } from '../../cities/transit-city';
 import { HttpService } from '@nestjs/axios';
 import { Injectable, Logger } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 import { GbfsAutoDiscovery, GbfsFeedName, GbfsResponse } from './gbfs-v3.types';
 
-const GBFS_AUTO_DISCOVERY_URL =
-  'https://saopaulo.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json';
+const GBFS_AUTO_DISCOVERY_URL = transitConfig.bike.discoveryUrl;
 const GBFS_ORIGIN = new URL(GBFS_AUTO_DISCOVERY_URL).origin;
 
 @Injectable()

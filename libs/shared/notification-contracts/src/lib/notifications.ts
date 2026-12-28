@@ -1,3 +1,5 @@
+import { DEFAULT_CITY, type TransitCity } from '@metro/shared/cities';
+
 export const NOTIFICATION_KINDS = [
   'rail_status',
   'rail_headway',
@@ -12,7 +14,7 @@ export const MAX_NOTIFICATION_TARGETS_PER_TRIGGER = 20;
 export const MAX_NOTIFICATION_BUS_STOP_ROUTES_PER_STOP = 100;
 export const MIN_NOTIFICATION_INTERVAL_MINUTES = 5;
 export const MAX_NOTIFICATION_INTERVAL_MINUTES = 120;
-export const NOTIFICATION_TIMEZONE = 'America/Sao_Paulo';
+export const NOTIFICATION_TIMEZONE = DEFAULT_CITY.timeZone;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 export const NOTIFICATION_LINE_NAME_FORMATS = [
   'full',
@@ -143,7 +145,10 @@ export const TARGET_KIND_FOR_NOTIFICATION: Record<
 };
 
 /** Shared validation is repeated on the server; UI validation is never trusted. */
-export function validateNotificationTrigger(value: unknown): string | null {
+export function validateNotificationTrigger(
+  value: unknown,
+  city: Pick<TransitCity, 'timeZone' | 'name'> = DEFAULT_CITY,
+): string | null {
   if (!value || typeof value !== 'object') return 'Configuração inválida.';
   const v = value as Partial<NotificationTriggerInput>;
   if (typeof v.name !== 'string' || !v.name.trim() || v.name.trim().length > 80)
@@ -170,8 +175,8 @@ export function validateNotificationTrigger(value: unknown): string | null {
     )
   )
     return 'Informe até oito faixas de horário com início e fim diferentes.';
-  if (v.timezone !== NOTIFICATION_TIMEZONE)
-    return 'Os avisos usam exclusivamente o horário de São Paulo.';
+  if (v.timezone !== city.timeZone)
+    return `Os avisos usam exclusivamente o horário de ${city.name}.`;
   if (
     !Number.isInteger(v.leadMinutes) ||
     (v.leadMinutes ?? -1) < 0 ||

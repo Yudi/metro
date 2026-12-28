@@ -36,7 +36,12 @@
         } @else if (result().type === "route" && result().routeData?.destination; as destination) {
           <p class="result-direction">Sentido {{ destination }}</p>
         }
-        <p class="result-type">{{ formatResultType() }}</p>
+        <p class="result-type">
+          {{ formatResultType() }}
+          @if (otherArea(); as area) {
+            <strong> · {{ area }}</strong>
+          }
+        </p>
         @if (routeAgency(); as agency) {
           <div class="agency-identity">
             @if (agency.iconPath; as iconPath) {

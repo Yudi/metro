@@ -49,6 +49,48 @@ const stationCatalog = [
 ];
 
 describe('AdminMediaService', () => {
+  it('rejects every image operation outside the active catalog before reading or writing', async () => {
+    const { service, dependencies, rows } = createHarness([imageRow(0)]);
+    const key = imageRow(0).key;
+    for (const operation of [
+      () => service.searchResources('other', 'Luz'),
+      () => service.listImagedResources('other', null),
+      () => service.listImages('other', 'luz'),
+      () => service.uploadImage('other', validAvif(), imageInput()),
+      () => service.updateImage('other', key, imageInput()),
+      () => service.deleteImage('other', key),
+    ]) {
+      await expect(operation()).rejects.toThrow('Unsupported transit catalog');
+    }
+    expect(dependencies.typesenseSearch).not.toHaveBeenCalled();
+    expect(dependencies.prisma.stationImage.findUnique).not.toHaveBeenCalled();
+    expect(dependencies.convertToAvif).not.toHaveBeenCalled();
+    expect(dependencies.removeImageWithRestore).not.toHaveBeenCalled();
+    expect(rows.has(key)).toBe(true);
+    expect(await service.listCopyrights()).toHaveLength(1);
+  });
+
+  it('checks the actual place of a file before allowing deletion by key', async () => {
+    const image = { ...imageRow(0), stationIdentity: 'other_luz' };
+    const { service, dependencies, rows } = createHarness([image]);
+    await expect(service.deleteImage('sp', image.key)).rejects.toThrow('Media resource not found');
+    await expect(service.listImages('sp', 'stop:other:10001')).rejects.toThrow('Media resource not found');
+    expect(dependencies.removeImageWithRestore).not.toHaveBeenCalled();
+    expect(rows.get(image.key)).toEqual(image);
+  });
+
+  it('labels regional places within the statewide catalog without duplicating scope on images', async () => {
+    const { service, dependencies } = createHarness();
+    dependencies.typesenseSearch.mockResolvedValue([{
+      type: 'busStop',
+      document: { stop_id: 'artesp:43', stop_name: 'Av. Ana Costa, Santos - SP' },
+    }]);
+    expect(await service.searchResources('sp', 'Santos')).toMatchObject([{
+      identity: 'stop:artesp:43',
+      serviceArea: { id: 'baixada-santista', name: 'Baixada Santista' },
+    }]);
+  });
+
   it('uses Typesense, the selected rail catalog, and terminal service scopes', async () => {
     const { service, dependencies } = createHarness();
     dependencies.typesenseSearch.mockResolvedValue([
@@ -77,7 +119,7 @@ describe('AdminMediaService', () => {
       },
     ]);
 
-    const stationAndStop = await service.searchResources('Luz');
+    const stationAndStop = await service.searchResources('sp', 'Luz');
     expect(dependencies.typesenseSearch).toHaveBeenCalledWith(
       'Luz',
       ['railStation', 'busStop'],
@@ -100,7 +142,7 @@ describe('AdminMediaService', () => {
       }),
     );
 
-    const terminal = await service.searchResources('Central');
+    const terminal = await service.searchResources('sp', 'Central');
     expect(terminal).toContainEqual(MEDIA_TERMINAL_FIXTURE);
   });
 
@@ -115,7 +157,7 @@ describe('AdminMediaService', () => {
       { type: 'railStation', document: { station_code: '4' } },
     ]);
 
-    expect(await service.searchResources('Luz')).toEqual([
+    expect(await service.searchResources('sp', 'Luz')).toEqual([
       expect.objectContaining({
         identity: 'luz',
         scopes: [
@@ -124,8 +166,8 @@ describe('AdminMediaService', () => {
         ],
       }),
     ]);
-    const entry = await service.uploadImage(validAvif(), imageInput({ lineIds: ['4'] }));
-    expect(await service.listImages('luz')).toEqual([entry]);
+    const entry = await service.uploadImage('sp', validAvif(), imageInput({ lineIds: ['4'] }));
+    expect(await service.listImages('sp', 'luz')).toEqual([entry]);
   });
 
   it.each([
@@ -143,7 +185,7 @@ describe('AdminMediaService', () => {
       { type: 'railStation', document: { station_code: '8' } },
     ]);
 
-    const resources = await service.searchResources(name);
+    const resources = await service.searchResources('sp', name);
     expect(resources).toEqual([
       expect.objectContaining({
         identity: `${baseIdentity}linha7`,
@@ -157,15 +199,15 @@ describe('AdminMediaService', () => {
       }),
     ]);
 
-    const entry = await service.uploadImage(validAvif(), imageInput({
+    const entry = await service.uploadImage('sp', validAvif(), imageInput({
       stationIdentity: `${baseIdentity}linha7`, lineIds: ['7'],
     }));
-    expect(await service.listImages(`${baseIdentity}linha7`)).toEqual([entry]);
-    expect(await service.listImages(`${baseIdentity}linha${otherCode}`)).toEqual([]);
-    await expect(service.uploadImage(validAvif(), imageInput({
+    expect(await service.listImages('sp', `${baseIdentity}linha7`)).toEqual([entry]);
+    expect(await service.listImages('sp', `${baseIdentity}linha${otherCode}`)).toEqual([]);
+    await expect(service.uploadImage('sp', validAvif(), imageInput({
       stationIdentity: `${baseIdentity}linha7`, lineIds: [otherCode],
     }))).rejects.toThrow(BadRequestException);
-    await expect(service.listImages(baseIdentity)).rejects.toThrow('Media resource not found');
+    await expect(service.listImages('sp', baseIdentity)).rejects.toThrow('Media resource not found');
   });
 
   it('rejects invalid scoped metadata before conversion or storage writes', async () => {
@@ -175,11 +217,11 @@ describe('AdminMediaService', () => {
       isDefault: true,
     });
 
-    await expect(service.uploadImage(Buffer.from('not an image'), input)).rejects.toThrow(
+    await expect(service.uploadImage('sp', Buffer.from('not an image'), input)).rejects.toThrow(
       BadRequestException,
     );
     await expect(
-      service.uploadImage(validAvif(), imageInput({ lineIds: ['3'] })),
+      service.uploadImage('sp', validAvif(), imageInput({ lineIds: ['3'] })),
     ).rejects.toThrow(BadRequestException);
     await expect(
       Promise.resolve().then(() => parseAdminImageInput(input)),
@@ -187,6 +229,7 @@ describe('AdminMediaService', () => {
     const arrayBuffer = jest.fn().mockResolvedValue(new ArrayBuffer(24));
     await expect(
       service.uploadImage(
+        'sp',
         { name: 'untrusted.jpg', size: 24, arrayBuffer },
         imageInput({ lineIds: ['3'] }),
       ),
@@ -210,7 +253,7 @@ describe('AdminMediaService', () => {
       })),
     );
 
-    const resources = await service.searchResources('Terminal Central plataforma 1');
+    const resources = await service.searchResources('sp', 'Terminal Central plataforma 1');
 
     expect(resources[0]).toEqual(MEDIA_TERMINAL_FIXTURE);
     expect(resources).toHaveLength(49);
@@ -220,16 +263,16 @@ describe('AdminMediaService', () => {
 
   it('lists and updates an existing stop image under its terminal', async () => {
     const { service } = createHarness();
-    const entry = await service.uploadImage(validAvif(), imageInput({
+    const entry = await service.uploadImage('sp', validAvif(), imageInput({
       stationIdentity: MEDIA_STOP_FIXTURE.identity,
     }));
 
-    expect(await service.listImages(MEDIA_TERMINAL_FIXTURE.identity)).toEqual([entry]);
-    const updated = await service.updateImage(entry.key, imageInput({
+    expect(await service.listImages('sp', MEDIA_TERMINAL_FIXTURE.identity)).toEqual([entry]);
+    const updated = await service.updateImage('sp', entry.key, imageInput({
       stationIdentity: MEDIA_STOP_FIXTURE.identity,
       title: 'Imagem da plataforma',
     }));
-    expect(await service.listImages(MEDIA_TERMINAL_FIXTURE.identity)).toEqual([updated]);
+    expect(await service.listImages('sp', MEDIA_TERMINAL_FIXTURE.identity)).toEqual([updated]);
     expect(updated.stationIdentity).toBe(MEDIA_STOP_FIXTURE.identity);
   });
 
@@ -261,7 +304,7 @@ describe('AdminMediaService', () => {
     const parsed = parseAdminImageInput(inputWithoutSourceUrl);
     expect(parsed).not.toHaveProperty('sourceUrl');
 
-    const entry = await service.uploadImage(validAvif(), inputWithoutSourceUrl);
+    const entry = await service.uploadImage('sp', validAvif(), inputWithoutSourceUrl);
 
     expect(rows.get(entry.key)?.sourceUrl).toBeNull();
     expect(entry).not.toHaveProperty('sourceUrl');
@@ -269,8 +312,8 @@ describe('AdminMediaService', () => {
 
   it('uploads immutable files, replaces the explicit default, and preserves positions on edit', async () => {
     const { service, dependencies, rows } = createHarness();
-    const first = await service.uploadImage(validAvif(), imageInput({ isDefault: true }));
-    const second = await service.uploadImage(validAvif(), imageInput({
+    const first = await service.uploadImage('sp', validAvif(), imageInput({ isDefault: true }));
+    const second = await service.uploadImage('sp', validAvif(), imageInput({
       title: 'Second image',
       isDefault: true,
     }));
@@ -281,7 +324,7 @@ describe('AdminMediaService', () => {
     expect(second.position).toBe(1);
     expect([...rows.values()].map((row) => row.isDefault)).toEqual([false, true]);
 
-    const updated = await service.updateImage(second.key, imageInput({
+    const updated = await service.updateImage('sp', second.key, imageInput({
       title: 'Edited title',
       isDefault: false,
     }));
@@ -297,7 +340,7 @@ describe('AdminMediaService', () => {
       stopIds: ['sptrans:99999'],
       isDefault: false,
     });
-    await expect(service.uploadImage(validAvif(), invalid)).rejects.toThrow(
+    await expect(service.uploadImage('sp', validAvif(), invalid)).rejects.toThrow(
       BadRequestException,
     );
     expect(dependencies.putImage).not.toHaveBeenCalled();
@@ -307,21 +350,21 @@ describe('AdminMediaService', () => {
       stopIds: ['sptrans:10001'],
       isDefault: false,
     });
-    const terminalEntry = await service.uploadImage(validAvif(), terminalInput);
+    const terminalEntry = await service.uploadImage('sp', validAvif(), terminalInput);
     expect(terminalEntry.key).toMatch(/^station-images\/terminal\//);
-    const other = await service.uploadImage(validAvif(), imageInput({
+    const other = await service.uploadImage('sp', validAvif(), imageInput({
       stationIdentity: MEDIA_TERMINAL_FIXTURE.identity,
       stopIds: ['sptrans:10002'],
       isDefault: false,
       title: 'Second terminal image',
     }));
 
-    await service.deleteImage(terminalEntry.key);
+    await service.deleteImage('sp', terminalEntry.key);
     expect(dependencies.removeImageWithRestore).toHaveBeenCalledWith(
       'terminal',
       terminalEntry.key.split('/')[terminalEntry.key.split('/').length - 1],
     );
-    const remaining = await service.listImages(MEDIA_TERMINAL_FIXTURE.identity);
+    const remaining = await service.listImages('sp', MEDIA_TERMINAL_FIXTURE.identity);
     expect(remaining).toHaveLength(1);
     expect(remaining[0]).toMatchObject({ key: other.key, position: 0 });
   });
@@ -330,7 +373,7 @@ describe('AdminMediaService', () => {
     const { service, dependencies } = createHarness(
       Array.from({ length: 12 }, (_, position) => imageRow(position)),
     );
-    await expect(service.uploadImage(validAvif(), imageInput())).rejects.toThrow(
+    await expect(service.uploadImage('sp', validAvif(), imageInput())).rejects.toThrow(
       ConflictException,
     );
     expect(dependencies.deleteImage).toHaveBeenCalledTimes(1);
@@ -345,13 +388,13 @@ describe('AdminMediaService', () => {
       license: 'CC BY-SA 4.0',
       licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
     });
-    expect(await service.listImages(MEDIA_STATION_FIXTURE.identity)).toMatchObject([
+    expect(await service.listImages('sp', MEDIA_STATION_FIXTURE.identity)).toMatchObject([
       {
         license: 'CC BY-SA 4.0',
         licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
       },
     ]);
-    await service.deleteImage('station-images/metro/luz-0.avif');
+    await service.deleteImage('sp', 'station-images/metro/luz-0.avif');
     await service.deleteCopyright(COPYRIGHT_FIXTURE.id);
     expect(dependencies.removeImageWithRestore).toHaveBeenCalled();
   });
@@ -362,7 +405,7 @@ describe('AdminMediaService', () => {
       new Error('storage unavailable'),
     );
     await expect(
-      service.deleteImage('station-images/metro/luz-0.avif'),
+      service.deleteImage('sp', 'station-images/metro/luz-0.avif'),
     ).rejects.toThrow('storage unavailable');
     expect(rows.has('station-images/metro/luz-0.avif')).toBe(true);
     expect(dependencies.prisma.stationImage.delete).not.toHaveBeenCalled();
@@ -373,7 +416,7 @@ describe('AdminMediaService', () => {
       new Error('database write failed'),
     );
     await expect(
-      service.deleteImage('station-images/metro/luz-0.avif'),
+      service.deleteImage('sp', 'station-images/metro/luz-0.avif'),
     ).rejects.toThrow('database write failed');
     expect(restore).toHaveBeenCalledTimes(1);
     expect(rows.has('station-images/metro/luz-0.avif')).toBe(true);

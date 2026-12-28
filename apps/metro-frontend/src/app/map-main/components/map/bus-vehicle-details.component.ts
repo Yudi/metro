@@ -1,3 +1,4 @@
+import { CityContextService } from '@metro/shared/cities/angular';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -80,6 +81,7 @@ export interface BusVehicleDetails {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BusVehicleDetailsComponent {
+  private readonly cityContext = inject(CityContextService);
   private readonly panelData = inject<BusVehicleDetails | null>(
     MAT_DIALOG_DATA,
     { optional: true },
@@ -108,8 +110,8 @@ export class BusVehicleDetailsComponent {
     if (!Number.isFinite(date.getTime())) return null;
     return {
       iso: date.toISOString(),
-      label: new Intl.DateTimeFormat('pt-BR', {
-        timeZone: 'America/Sao_Paulo',
+      label: new Intl.DateTimeFormat(this.cityContext.city().locale, {
+        timeZone: this.cityContext.city().timeZone,
         dateStyle: 'short',
         timeStyle: 'medium',
       }).format(date),

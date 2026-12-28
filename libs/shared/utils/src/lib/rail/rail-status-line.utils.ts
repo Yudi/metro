@@ -68,7 +68,13 @@ export function mergeRailStatusLineByPriority<
   candidate: TLine,
   options: RailStatusMergeOptions = {},
 ): TLine {
-  if (options.preferCandidate && !isStatusUnavailable(candidate.statusCode)) {
+  const candidateHasKnownStatus =
+    !isStatusUnavailable(candidate.statusCode) &&
+    candidate.statusCode !== 'StatusDesconhecido';
+  if (
+    candidateHasKnownStatus &&
+    (options.preferCandidate || current.statusCode === 'StatusDesconhecido')
+  ) {
     return candidate;
   }
 

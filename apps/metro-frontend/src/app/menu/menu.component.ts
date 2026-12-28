@@ -1,5 +1,6 @@
 import {
   afterNextRender,
+  computed,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -21,7 +22,8 @@ import { MatListModule } from '@angular/material/list';
 import { RouterLink } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { AuthService, authReady, firebaseIsAdmin, firebaseUser } from '@metro/shared/firebase';
-import { CityContextService } from '../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
+import { cityApps, hasCityPage } from '../cities/city-apps';
 import { menuDestinations } from './menu-destinations';
 
 @Component({
@@ -53,12 +55,13 @@ export class MenuComponent {
   readonly cityContext = inject(CityContextService);
   readonly authReady = authReady;
   readonly firebaseUser = firebaseUser;
-  readonly firebaseIsAdmin = firebaseIsAdmin;
   readonly searchControl = new FormControl('', { nonNullable: true });
   readonly searchOpen = signal(false);
   readonly searchError = signal('');
-  readonly menuList = menuDestinations(this.cityContext.city());
-  readonly sections = Object.keys(this.menuList);
+  readonly searchExample = computed(() => cityApps[this.cityContext.id()].presentation.searchExample);
+  readonly showAdmin = computed(() => firebaseIsAdmin() && hasCityPage(this.cityContext.city(), 'admin'));
+  readonly menuList = computed(() => menuDestinations(this.cityContext.city()));
+  readonly sections = computed(() => Object.keys(this.menuList()));
 
   constructor() {
     this.searchControl.valueChanges

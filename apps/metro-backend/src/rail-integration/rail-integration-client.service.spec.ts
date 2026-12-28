@@ -592,7 +592,7 @@ function configService(
 
 function holidayService(): RailHolidayService {
   return {
-    getTodayInSaoPaulo: jest.fn((date: Date) => new Intl.DateTimeFormat('en-CA', {
+    getServiceDate: jest.fn((date: Date) => new Intl.DateTimeFormat('en-CA', {
       timeZone: 'America/Sao_Paulo',
     }).format(date)),
     getHolidaysForYear: jest.fn(async (year: number) =>

@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { CityContextService } from '@metro/shared/cities/angular';
+import { Component, inject, OnInit } from '@angular/core';
 import {
   AGENCIES_DATA,
   AgenciesData,
@@ -14,6 +15,7 @@ import { RouterLink } from '@angular/router';
   imports: [AgencyContacts, RouterLink],
 })
 export class Contacts implements OnInit {
+  readonly cityContext = inject(CityContextService);
   organizedAgencies: {
     rail: Array<{ agencyKey: string } & AgenciesData[TransitAgency]>;
     bus: Array<{ agencyKey: string } & AgenciesData[TransitAgency]>;

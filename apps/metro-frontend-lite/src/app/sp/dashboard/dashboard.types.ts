@@ -29,13 +29,6 @@ export interface BusRouteInsight {
   fares?: Array<{ price: number; currency: string }>;
 }
 
-export type LiteAgencyKey = 'artesp' | 'sptrans';
-
-export interface LiteAgencyDisplay {
-  key: LiteAgencyKey | null;
-  label: string;
-}
-
 export interface BusStopInsight {
   stopId: string;
   name: string;

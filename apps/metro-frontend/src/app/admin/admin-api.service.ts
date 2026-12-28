@@ -1,3 +1,4 @@
+import { CityContextService } from '@metro/shared/cities/angular';
 import {
   HttpClient,
   HttpErrorResponse,
@@ -59,6 +60,7 @@ const GRAPHQL_ERROR_STATUS: Readonly<Record<string, number>> = {
 export class AdminApiService {
   readonly sessionRevision = signal(0);
 
+  private readonly city = inject(CityContextService);
   private readonly http = inject(HttpClient);
   private readonly apiUrl = inject(API_BASE_URL);
   private readonly publicImages = inject(StationImagesService);
@@ -89,7 +91,7 @@ export class AdminApiService {
     return this.execute<readonly MediaResource[]>(
       ADMIN_MEDIA_RESOURCES_QUERY,
       'adminMediaResources',
-      { query },
+      { cityId: this.city.id(), query },
     );
   }
 
@@ -97,7 +99,7 @@ export class AdminApiService {
     return this.execute<MediaResourcePage>(
       ADMIN_IMAGED_MEDIA_RESOURCES_QUERY,
       'adminImagedMediaResources',
-      { after },
+      { cityId: this.city.id(), after },
     );
   }
 
@@ -105,7 +107,7 @@ export class AdminApiService {
     return this.execute<readonly AdminImageEntry[]>(
       ADMIN_IMAGES_QUERY,
       'adminImages',
-      { identity },
+      { cityId: this.city.id(), identity },
     );
   }
 
@@ -118,7 +120,7 @@ export class AdminApiService {
       'operations',
       JSON.stringify({
         query: UPLOAD_ADMIN_IMAGE_MUTATION,
-        variables: { file: null, metadata },
+        variables: { cityId: this.city.id(), file: null, metadata },
       }),
     );
     body.append('map', JSON.stringify({ '0': ['variables.file'] }));
@@ -139,12 +141,13 @@ export class AdminApiService {
     return this.execute<AdminImageEntry>(
       UPDATE_ADMIN_IMAGE_MUTATION,
       'updateAdminImage',
-      { key, metadata },
+      { cityId: this.city.id(), key, metadata },
     ).pipe(tap(() => this.publicImages.invalidate()));
   }
 
   deleteImage(key: string): Observable<boolean> {
     return this.execute<boolean>(DELETE_ADMIN_IMAGE_MUTATION, 'deleteAdminImage', {
+      cityId: this.city.id(),
       key,
     }).pipe(
       tap((deleted) => {

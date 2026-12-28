@@ -1,3 +1,4 @@
+import { CityContextService } from '@metro/shared/cities/angular';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -36,11 +37,11 @@ import { AnalyticsService } from '../../shared/services/analytics.service';
 import {
   formatRoutingDuration,
   formatRoutingDistance,
-  formatSaoPauloDateTime,
-  formatSaoPauloDateTimeInput,
-  formatSaoPauloJourneyTime,
+  formatJourneyDateTime,
+  formatJourneyDateTimeInput,
+  formatJourneyTime,
   ROUTING_PREFERENCES,
-  saoPauloDateTimeToIso,
+  journeyDateTimeToIso,
 } from './routing.utils';
 
 type ItinerarySequenceSegment =
@@ -64,6 +65,7 @@ type ItinerarySequenceSegment =
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JourneyPlannerComponent {
+  readonly cityContext = inject(CityContextService);
   private readonly session = inject(JourneyPlannerSessionService);
   private readonly analytics = inject(AnalyticsService);
   readonly originControl = this.session.originControl;
@@ -203,7 +205,7 @@ export class JourneyPlannerComponent {
     if (mode === 'SCHEDULED') this.mapPanel.setSnap('expanded');
     if (mode === 'SCHEDULED' && !this.departureControl.value) {
       this.departureControl.setValue(
-        formatSaoPauloDateTimeInput(new Date(Date.now() + 15 * 60_000)),
+        formatJourneyDateTimeInput(new Date(Date.now() + 15 * 60_000), this.cityContext.city()),
       );
     }
     this.invalidatePlan();
@@ -214,18 +216,18 @@ export class JourneyPlannerComponent {
   }
 
   formatRequestedDeparture(): string {
-    return formatSaoPauloDateTime(this.requestedDepartureTime() ?? undefined);
+    return formatJourneyDateTime(this.requestedDepartureTime() ?? undefined, this.cityContext.city());
   }
 
   departureLabel(): string {
     if (this.departureMode() === 'NOW') return 'Saída agora';
-    const departureTime = saoPauloDateTimeToIso(this.departureControl.value);
-    return `Saída ${formatSaoPauloDateTime(departureTime ?? undefined)}`;
+    const departureTime = journeyDateTimeToIso(this.departureControl.value, this.cityContext.city());
+    return `Saída ${formatJourneyDateTime(departureTime ?? undefined, this.cityContext.city())}`;
   }
 
   departureError(): string {
     if (!this.showValidation() || this.departureMode() === 'NOW') return '';
-    const departureTime = saoPauloDateTimeToIso(this.departureControl.value);
+    const departureTime = journeyDateTimeToIso(this.departureControl.value, this.cityContext.city());
     if (!departureTime) return 'Informe uma data e um horário válidos.';
 
     const departureAt = Date.parse(departureTime);
@@ -281,7 +283,7 @@ export class JourneyPlannerComponent {
     this.continueSubmitAfterAddressChoice = false;
 
     const departureTime = this.departureMode() === 'SCHEDULED'
-      ? saoPauloDateTimeToIso(this.departureControl.value)
+      ? journeyDateTimeToIso(this.departureControl.value, this.cityContext.city())
       : undefined;
     if (
       !this.hasAddressText(this.originControl.value) ||
@@ -509,7 +511,7 @@ export class JourneyPlannerComponent {
   }
 
   formatTime(value: string): string {
-    return formatSaoPauloJourneyTime(value, this.requestedDepartureTime() ?? this.plan()?.generatedAt);
+    return formatJourneyTime(value, this.requestedDepartureTime() ?? this.plan()?.generatedAt, this.cityContext.city());
   }
 
   formatDuration(seconds: number): string {

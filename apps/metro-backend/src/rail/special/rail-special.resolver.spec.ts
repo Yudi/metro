@@ -16,7 +16,7 @@ describe('RailSpecialResolver', () => {
       { getSpecialLinesStatus: jest.fn().mockReturnValue([]) } as never,
       {} as never,
       {} as never,
-      { isHolidayInSaoPaulo: jest.fn().mockResolvedValue(false) } as never,
+      { isHoliday: jest.fn().mockResolvedValue(false) } as never,
       { fetchSpecialRailStatusLines } as never,
     );
   }

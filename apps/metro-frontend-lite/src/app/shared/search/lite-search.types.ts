@@ -1,3 +1,4 @@
+import type { TransitServiceArea } from '@metro/shared/cities';
 import type {
   BusFare,
   DirectionHeadway,
@@ -36,6 +37,7 @@ export interface LiteBikeAvailability {
 }
 
 export interface LiteSearchStop {
+  serviceArea?: TransitServiceArea;
   id: string;
   kind: LiteSearchResultKind;
   stopId: string;
@@ -118,6 +120,7 @@ export interface GraphQLResponse<T> {
 }
 
 export interface SearchGraphQLResult {
+  serviceArea?: TransitServiceArea | null;
   id: string;
   type: LiteSearchResultKind;
   score?: number | null;

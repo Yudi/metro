@@ -15,6 +15,29 @@ import {
 } from '../testing/search.fixtures';
 
 describe('SearchResolver', () => {
+  it('returns both directions outside the city alongside local routes from the same agency', async () => {
+    const search = jest.fn().mockResolvedValue([
+      busRouteSearchResult({
+        route_id: 'artesp:902', route_short_name: '902',
+        route_long_name: 'São Vicente (Centro) - Santos (Centro)', score: 100,
+      }),
+      busRouteSearchResult({
+        route_id: 'artesp:248', route_short_name: '248',
+        route_long_name: 'Guarulhos (Parque Santos Dumont) - São Paulo (Metrô Penha)', score: 95,
+      }),
+    ]);
+    const forRoutes = jest.fn().mockResolvedValue([
+      { routeId: 'artesp:902', favoriteCode: 'out', directionId: 0, destination: 'Santos' },
+      { routeId: 'artesp:902', favoriteCode: 'back', directionId: 1, destination: 'São Vicente' },
+    ]);
+    const resolver = new SearchResolver({ search } as unknown as TypesenseService, {} as SearchService, { forRoutes } as never);
+    expect(await resolver.search({ query: 'Santos' })).toMatchObject([
+      { id: 'out', serviceArea: { name: 'Baixada Santista' } },
+      { id: 'back', serviceArea: { name: 'Baixada Santista' } },
+      { id: 'artesp:248', serviceArea: { name: 'Grande São Paulo' } },
+    ]);
+  });
+
   it('collapses members before limiting and keeps the catalog complete', async () => {
     const terminal = BUS_TERMINAL_SUMMARY_FIXTURE;
     const search = jest.fn().mockResolvedValue(terminal.stopIds.map((stop_id) =>

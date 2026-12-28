@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { CityContextService } from '@metro/shared/cities/angular';
+import { Component, inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
 
 @Component({
@@ -7,4 +8,6 @@ import { RouterModule } from '@angular/router';
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.css',
 })
-export class MainLayout {}
+export class MainLayout {
+  readonly cityContext = inject(CityContextService);
+}

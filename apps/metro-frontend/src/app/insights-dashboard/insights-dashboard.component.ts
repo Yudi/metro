@@ -1,3 +1,4 @@
+import { routeAgencyId } from '../shared/route-agency';
 import { SkeletonComponent } from '../shared/components/skeleton/skeleton.component';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -21,7 +22,6 @@ import {
   FavoriteRailLineOption,
   createFavoriteRailLineOptions,
   getContrastColor,
-  getRouteAgency,
   getRailLineFavorites,
   getRailLineByCode,
   getRailStationIdentityKey,
@@ -32,7 +32,7 @@ import {
   formatBusFare,
   getBusStopDisplayId,
   getBusStopIdentityAliases,
-  isArtespRoute,
+  hasScheduledDepartures,
   encodeBusLineFavorite,
   isBusDirectionFavorite,
   isBusLineFavorite,
@@ -40,7 +40,6 @@ import {
   parseBusDirectionFavorite,
   parseBusLineFavorite,
   sortBusRoutesByAgency,
-  TransitAgency,
 } from '@metro/shared/utils';
 import { catchError, of, Subscription } from 'rxjs';
 import { LineStatusGridComponent } from '../home/components/line-status-grid/line-status-grid.component';
@@ -55,7 +54,7 @@ import {
 } from '@metro/shared/train-composition';
 import { TrainLineDetailsComponent } from '../shared/components/train-line-details/train-line-details.component';
 import { TransitRouteIdentityComponent } from '../shared/components/transit-route-identity/transit-route-identity.component';
-import { CityContextService } from '../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import type {
   BusFavoritesLookupResponse,
   BusRouteInsight,
@@ -237,7 +236,7 @@ export class InsightsDashboardComponent {
       return route.fares.map((fare) => formatBusFare(fare)).join(', ');
     }
 
-    return isArtespRoute(route) ? 'Tarifa não informada' : null;
+    return hasScheduledDepartures(route, this.cityContext.city()) ? 'Tarifa não informada' : null;
   }
 
   stopDisplayId(stop: BusStopInsight): string {
@@ -245,13 +244,7 @@ export class InsightsDashboardComponent {
   }
 
   routeAgency(route: BusRouteInsight): string {
-    const sourceAgency = route.sourceAgency?.trim().toLowerCase();
-    if (isArtespRoute(route)) {
-      return TransitAgency.ARTESP;
-    }
-    return (
-      sourceAgency || getRouteAgency(route.shortName) || TransitAgency.SPTRANS
-    );
+    return routeAgencyId({ ...route, railReference: route.shortName }, this.cityContext.city());
   }
 
   lineColor(code: number): string {

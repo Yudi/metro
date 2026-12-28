@@ -1,6 +1,6 @@
 import { FormControl } from '@angular/forms';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CityContextService } from '../../../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import { MapHeaderComponent } from './map-header.component';
 
 describe('MapHeaderComponent', () => {

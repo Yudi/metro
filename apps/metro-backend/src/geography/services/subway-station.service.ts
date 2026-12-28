@@ -1,9 +1,10 @@
+import { mapBusStop, type BusStopRow } from './bus-catalog.utils';
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { haversineDistanceKm } from '../../common/utils/geo-distance.util';
 import { BusStop } from '../entities/geography.entity';
 import { BusStopService } from './bus-stop.service';
-import { SAO_PAULO_CITY } from '@metro/shared/cities';
+import { railRoutePatterns, transitConfig } from '../../cities/transit-city';
 import { normalizeStationName, shouldMergeStations } from '@metro/shared/utils';
 
 @Injectable()
@@ -20,44 +21,16 @@ export class SubwayStationService {
       'getSubwayStations called - using GTFS route relationships',
     );
 
-    // First, let's see what subway/metro routes exist
-    const subwayRoutes = await this.prisma.$queryRaw<
-      Array<{
-        route_id: string;
-        route_short_name: string;
-        route_long_name: string;
-      }>
-    >`
-      SELECT DISTINCT route_id, route_short_name, route_long_name
-      FROM "SPTrans_Route"
-      WHERE (route_id LIKE 'METRÔ%' OR route_id LIKE 'CPTM%')
-      ORDER BY route_short_name
-    `;
-    this.logger.debug(
-      `Found subway/metro routes: ${JSON.stringify(subwayRoutes)}`,
-    );
-
-    // Query for subway/metro stations by finding stops that serve routes with "METRÔ" or "CPTM" prefixes
-    const stopData = await this.prisma.$queryRaw<
-      Array<{
-        id: number;
-        stop_id: string;
-        stop_name: string;
-        stop_desc: string | null;
-        stop_lat: number;
-        stop_lon: number;
-      }>
-    >`
-      SELECT DISTINCT s.id, s.stop_id, s.stop_name, s.stop_desc, s.stop_lat, s.stop_lon
-      FROM "SPTrans_Stop" s
-      INNER JOIN "SPTrans_StopTime" st ON s.stop_id = st.stop_id
-      INNER JOIN "SPTrans_Trip" t ON st.trip_id = t.trip_id
-      INNER JOIN "SPTrans_Route" r ON t.route_id = r.route_id
-      WHERE (r.route_id LIKE 'METRÔ%' OR r.route_id LIKE 'CPTM%')
+    const stopData = await this.prisma.$queryRaw<BusStopRow[]>`
+      SELECT DISTINCT s.id, s.stop_id, s.stop_name, s.stop_desc, s.stop_lat, s.stop_lon,
+        s.source_agency, s.source_id, s.platform_code
+      FROM public."Gtfs_Stop" s
+      INNER JOIN public.stop_route_membership membership ON membership.stop_id = s.stop_id
+      INNER JOIN public."Gtfs_Route" r ON r.route_id = membership.route_id
+      WHERE r.route_type IN (1, 2) OR r.route_id LIKE ANY(${railRoutePatterns}::text[])
       ORDER BY s.stop_name
     `;
 
-    // Transform the data to match BusStop interface
     const stopIdList = stopData.map((s) => s.stop_id);
     const stopRouteInfo =
       await this.busStopService.batchGetStopRouteInfo(stopIdList);
@@ -65,31 +38,18 @@ export class SubwayStationService {
     const rawStations: BusStop[] = stopData.map((stop) => {
       const info = stopRouteInfo.get(stop.stop_id);
       return {
-        id: stop.stop_id,
-        stopId: stop.stop_id,
-        sourceAgency: 'sptrans',
-        sourceId: stop.stop_id,
-        name: stop.stop_name,
-        description: stop.stop_desc || undefined,
-        latitude: stop.stop_lat,
-        longitude: stop.stop_lon,
+        ...mapBusStop(stop),
         isSubwayStation: true,
-        platformCode: undefined,
-        mergedStopIds: [stop.stop_id],
         agencies: info?.agencies,
         routeShortNames: info?.routeShortNames,
-        geometry: {
-          type: 'Point',
-          coordinates: [[stop.stop_lon, stop.stop_lat]],
-        },
       };
     });
 
     // Merge stations with identical names (intermodal stations)
     const mergedStations = this.mergeIdenticalStations(
       rawStations,
-      SAO_PAULO_CITY.map.center.latitude,
-      SAO_PAULO_CITY.map.center.longitude,
+      transitConfig.city.map.center.latitude,
+      transitConfig.city.map.center.longitude,
     );
 
     return mergedStations;

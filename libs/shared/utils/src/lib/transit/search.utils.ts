@@ -1,3 +1,4 @@
+import type { TransitServiceArea } from '@metro/shared/cities';
 import {
   getCanonicalRailStationName,
   getLineCodesFromColorNames,
@@ -42,6 +43,7 @@ export type TransitSearchStopSource = 'gtfs' | 'gpkg' | 'bike';
 export type LiveTrainTrackingApiId = 'api1' | 'api2' | 'api3';
 
 export interface TypesenseTransitStopLike {
+  serviceArea?: TransitServiceArea;
   stop_id: string;
   stop_name: string;
   stop_desc?: string | null;
@@ -60,6 +62,7 @@ export interface TypesenseTransitStopLike {
 }
 
 export interface TransitSearchStopResult {
+  serviceArea?: TransitServiceArea;
   id: string;
   name: string;
   type: TransitSearchStopType;
@@ -215,6 +218,7 @@ export function mapTypesenseStopToTransitSearchResult(
     latitude: stop.stop_lat,
     longitude: stop.stop_lon,
     source: 'gtfs',
+    serviceArea: stop.serviceArea,
     lineCodes,
     liveTrainTrackingApiIds: getLiveTrainTrackingApiIds(lineCodes),
     sourceAgency: stop.sourceAgency || undefined,

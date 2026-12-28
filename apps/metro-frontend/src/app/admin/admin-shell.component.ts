@@ -4,6 +4,7 @@ import {
   effect,
   inject,
 } from '@angular/core';
+import { CityContextService } from '@metro/shared/cities/angular';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
@@ -24,6 +25,7 @@ import { AdminApiService } from './admin-api.service';
 })
 export class AdminShellComponent {
   private readonly router = inject(Router);
+  readonly city = inject(CityContextService);
   private readonly api = inject(AdminApiService);
   private initialUid: string | null = null;
 
@@ -34,7 +36,7 @@ export class AdminShellComponent {
       const user = firebaseUser();
       if (!user) {
         this.api.clearSessionData();
-        this.router.navigateByUrl('/sp/menu');
+        this.router.navigateByUrl(this.city.path('/menu'));
         return;
       }
 
@@ -43,7 +45,7 @@ export class AdminShellComponent {
       } else if (this.initialUid !== user.uid) {
         this.initialUid = user.uid;
         this.api.clearSessionData();
-        this.router.navigateByUrl('/sp/menu');
+        this.router.navigateByUrl(this.city.path('/menu'));
         return;
       }
 
@@ -51,7 +53,7 @@ export class AdminShellComponent {
       // instead of treating that temporary state as a revoked admin claim.
       if (firebaseIdToken() !== null && !firebaseIsAdmin()) {
         this.api.clearSessionData();
-        this.router.navigateByUrl('/sp/menu');
+        this.router.navigateByUrl(this.city.path('/menu'));
       }
     });
   }

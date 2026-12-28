@@ -1,3 +1,4 @@
+import { transitConfig } from '../cities/transit-city';
 import { cityPath } from '@metro/shared/cities';
 import { createHash } from 'node:crypto';
 import type { RailStatusCode } from '@metro/shared/utils';
@@ -102,8 +103,8 @@ export function buildNotificationMessage(
       );
     if (!upcoming.length || eligibility.advance) return null;
     arrivalExpiry = Math.min(...upcoming.map((arrival) => arrival.expectedAt));
-    const time = new Intl.DateTimeFormat('pt-BR', {
-      timeZone: 'America/Sao_Paulo',
+    const time = new Intl.DateTimeFormat(transitConfig.city.locale, {
+      timeZone: transitConfig.city.timeZone,
       hour: '2-digit',
       minute: '2-digit',
       hourCycle: 'h23',
@@ -158,7 +159,7 @@ export function buildNotificationMessage(
             },
             settings: {
               operation: 'navigateLastFocusedOrOpen',
-              url: cityPath('notifications').slice(1),
+              url: cityPath('notifications', transitConfig.city.id).slice(1),
             },
           },
         },
@@ -343,7 +344,7 @@ export function buildAggregatedRailStatusMessage(
             },
             settings: {
               operation: 'navigateLastFocusedOrOpen',
-              url: cityPath('notifications').slice(1),
+              url: cityPath('notifications', transitConfig.city.id).slice(1),
             },
           },
         },

@@ -1,4 +1,4 @@
-import { CityContextService } from '../../../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import {
   ChangeDetectionStrategy,
   Component,

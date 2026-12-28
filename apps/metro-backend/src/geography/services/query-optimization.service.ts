@@ -1,3 +1,4 @@
+import { busAgencyIds } from '../../cities/transit-city';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BusFare, BusRoute, BusStop } from '../entities/geography.entity';
@@ -23,7 +24,7 @@ interface StopServiceRow {
  *
  * Catalog reads use the normalized Gtfs_* views. A source stop is expanded
  * through physical_stop_members before route lookups so either side of a
- * matched SPTrans/Artesp stop sees the combined service.
+ * matched multi-agency stop sees the combined service.
  */
 @Injectable()
 export class QueryOptimizationService {
@@ -203,7 +204,7 @@ export class QueryOptimizationService {
 
   /**
    * Find a canonical representative for a source stop and include all of its
-   * matched source IDs. SPTrans is selected first when a group has both feeds.
+   * matched source IDs. Use the configured agency order for shared stops.
    */
   async findStopByMultipleCriteria(stopId: string): Promise<BusStopRow | null> {
     const stops = await this.prisma.$queryRaw<BusStopRow[]>`
@@ -256,7 +257,7 @@ export class QueryOptimizationService {
         ON grouped.physical_stop_id = group_stops.physical_stop_id
       ORDER BY
         group_stops.physical_stop_id,
-        CASE WHEN LOWER(COALESCE(group_stops.source_agency, '')) = 'sptrans' THEN 0 ELSE 1 END,
+        array_position(${busAgencyIds}::text[], LOWER(group_stops.source_agency)),
         group_stops.stop_id
       LIMIT 1
     `;
@@ -349,7 +350,7 @@ export class QueryOptimizationService {
       INNER JOIN grouped USING (physical_stop_id)
       ORDER BY
         route_stops.physical_stop_id,
-        CASE WHEN LOWER(COALESCE(route_stops.source_agency, '')) = 'sptrans' THEN 0 ELSE 1 END,
+        array_position(${busAgencyIds}::text[], LOWER(route_stops.source_agency)),
         route_stops.stop_id
     `;
   }
@@ -433,7 +434,7 @@ export class QueryOptimizationService {
         AND grouped.physical_stop_id = group_stops.physical_stop_id
       ORDER BY
         group_stops.physical_stop_id,
-        CASE WHEN LOWER(COALESCE(group_stops.source_agency, '')) = 'sptrans' THEN 0 ELSE 1 END,
+        array_position(${busAgencyIds}::text[], LOWER(group_stops.source_agency)),
         group_stops.stop_id
     `;
 

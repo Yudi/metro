@@ -1,3 +1,4 @@
+import { transitConfig } from '../../cities/transit-city';
 import DataLoader from 'dataloader';
 import { GeographyServiceOptimized } from '../../geography/services/geography-optimized.service';
 import { SearchBusRoute } from '../entities/search.entity';
@@ -18,6 +19,7 @@ export function createRoutesLoader(
             type: 'busRoute' as const,
             id: route.id,
             route_id: route.routeId,
+            serviceArea: transitConfig.areas.forRoute(route.longName),
             sourceAgency: route.sourceAgency,
             sourceId: route.sourceId,
             supportsRealtime: route.supportsRealtime,

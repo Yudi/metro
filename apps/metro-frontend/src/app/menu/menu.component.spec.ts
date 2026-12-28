@@ -52,7 +52,7 @@ describe('MenuComponent', () => {
   });
 
   it('lists useful phones immediately before the about page', () => {
-    const ungroupedItems = component.menuList['null'];
+    const ungroupedItems = component.menuList()['null'];
 
     expect(ungroupedItems.slice(0, 2)).toEqual([
       expect.objectContaining({

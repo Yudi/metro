@@ -1,6 +1,7 @@
-import { CityContextService } from '../../../cities/city-context.service';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { CityContextService } from '@metro/shared/cities/angular';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatToolbarModule } from '@angular/material/toolbar';
+import { cityApps, hasCityPage } from '../../../cities/city-apps';
 import { RouterLink } from '@angular/router';
 
 @Component({
@@ -12,19 +13,14 @@ import { RouterLink } from '@angular/router';
 })
 export class FooterComponent {
   readonly cityContext = inject(CityContextService);
-  footerLinks = footerLinks;
+  readonly footerLinks = computed(() => {
+    const city = this.cityContext.city();
+    return [
+      ...(hasCityPage(city, 'sobre') ? [{ name: 'Sobre', link: '/sobre', external: false }] : []),
+      ...cityApps[city.id].presentation.links.map(({ label, url }) => ({
+        name: label, link: url, external: true,
+      })),
+      { name: 'Política de privacidade', link: 'https://yudi.com.br/privacy-policy', external: true },
+    ];
+  });
 }
-
-export const footerLinks = [
-  { name: 'Sobre', link: '/sobre', external: false },
-  {
-    name: 'Mapa de criminalidade de São Paulo',
-    link: 'https://criminalidade.yudi.com.br',
-    external: true,
-  },
-  {
-    name: 'Política de privacidade',
-    link: 'https://yudi.com.br/privacy-policy',
-    external: true,
-  },
-];

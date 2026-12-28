@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 import { LoadersService } from './loaders.service';
-import { SaoPauloTransitModule } from '../../cities/sp/sp-transit.module';
+import { TransitModule } from '../../cities/transit.module';
 
 @Module({
   providers: [LoadersService],
-  imports: [SaoPauloTransitModule],
+  imports: [TransitModule],
   exports: [LoadersService],
 })
 export class LoadersModule {}

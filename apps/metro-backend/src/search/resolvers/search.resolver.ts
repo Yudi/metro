@@ -137,7 +137,7 @@ export class SearchResolver {
       );
       return hits.flatMap<SearchResultItem>((hit) => {
         if (hit.type === 'busTerminal') {
-          return [{ ...hit.document, type: 'busTerminal', score: hit.score, highlights: [] }];
+          return [{ ...hit.document, type: 'busTerminal', serviceArea: hit.serviceArea, score: hit.score, highlights: [] }];
         }
         const base = {
           ...this.formatSearchDocument(hit.document, hit.type),

@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { haversineDistanceKm } from '../../common/utils/geo-distance.util';
-import { SAO_PAULO_CITY } from '@metro/shared/cities';
+import { transitConfig } from '../../cities/transit-city';
 import {
   getStationDisplayName,
   getCanonicalRailStationName,
@@ -318,14 +318,14 @@ export class RailStationProcessorService {
       const closestDistance = haversineDistanceKm(
         closest.latitude,
         closest.longitude,
-        SAO_PAULO_CITY.map.center.latitude,
-        SAO_PAULO_CITY.map.center.longitude,
+        transitConfig.city.map.center.latitude,
+        transitConfig.city.map.center.longitude,
       );
       const currentDistance = haversineDistanceKm(
         current.latitude,
         current.longitude,
-        SAO_PAULO_CITY.map.center.latitude,
-        SAO_PAULO_CITY.map.center.longitude,
+        transitConfig.city.map.center.latitude,
+        transitConfig.city.map.center.longitude,
       );
       return currentDistance < closestDistance ? current : closest;
     });

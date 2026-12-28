@@ -1,9 +1,9 @@
-<h1><a routerLink="/sp">🚆 Transporte Metropolitano</a></h1>
+<h1><a [routerLink]="cityContext.path()">🚆 Transporte Metropolitano</a></h1>
 
 <router-outlet />
 
 <footer>
   <p>
-    <a href="https://metro.yudi.com.br/"> Versão completa </a>
+    <a [href]="cityContext.fullAppUrl()"> Versão completa </a>
   </p>
 </footer>

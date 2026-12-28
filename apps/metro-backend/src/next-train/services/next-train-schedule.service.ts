@@ -3,7 +3,6 @@ import {
   isExpressoAeroportoScheduledAt,
   isExpressoLinha10ScheduledAt,
   SPECIAL_RAIL_LINE_CODES,
-  SPECIAL_RAIL_TIMEZONE,
 } from '@metro/shared/utils';
 import { RailHolidayService } from '../../rail/rail-holiday.service';
 import type { LineCode } from './next-train-polling.service';
@@ -27,22 +26,13 @@ export class NextTrainScheduleService {
       return false;
     }
 
-    const dateKey = this.getSaoPauloDateKey(now);
+    const dateKey = this.railHolidayService.getServiceDate(now);
     let isHoliday = this.holidaysByDate.get(dateKey);
     if (isHoliday === undefined) {
-      isHoliday = await this.railHolidayService.isHolidayInSaoPaulo(now);
+      isHoliday = await this.railHolidayService.isHoliday(now);
       this.holidaysByDate.set(dateKey, isHoliday);
     }
 
     return !isHoliday;
-  }
-
-  private getSaoPauloDateKey(now: Date): string {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: SPECIAL_RAIL_TIMEZONE,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(now);
   }
 }

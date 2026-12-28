@@ -1,3 +1,5 @@
+import { CityContextService } from '@metro/shared/cities/angular';
+import { serviceDate } from '@metro/shared/cities/clock';
 import { HistorySkeletonComponent } from '../shared/history/history-skeleton.component';
 import {
   ChangeDetectionStrategy,
@@ -28,9 +30,7 @@ import {
 } from '@metro/shared/utils';
 import {
   HistoryLoadState,
-  daysAgo,
   describeHistoryError,
-  formatDateInput,
   formatTransitDateTime,
   getHistoryTotalPages,
   nextHistoryPage,
@@ -68,12 +68,13 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IncidentHistoryComponent {
+  private readonly city = inject(CityContextService).city;
   private readonly incidentHistoryService = inject(IncidentHistoryService);
   private readonly pageSize = 30;
 
   readonly columns = ['Data', 'Linha', 'Empresa', 'Situação'];
-  readonly startDate = signal(formatDateInput(daysAgo(30)));
-  readonly endDate = signal(formatDateInput(new Date()));
+  readonly startDate = signal(serviceDate(Date.now(), this.city().timeZone, -30));
+  readonly endDate = signal(serviceDate(Date.now(), this.city().timeZone));
   readonly selectedAgency = signal('all');
   readonly selectedLine = signal('all');
   readonly selectedSituation = signal('all');
@@ -247,7 +248,7 @@ export class IncidentHistoryComponent {
   }
 
   formatDateTime(value: string): string {
-    return formatTransitDateTime(value, { assumeTransitOffset: true });
+    return formatTransitDateTime(value, this.city(), { assumeTransitOffset: true });
   }
 
   private resetLocalFilters(): void {

@@ -6,6 +6,7 @@ const ADMIN_ACCOUNT_FIELDS = `
 `;
 
 const ADMIN_MEDIA_RESOURCE_FIELDS = `
+  serviceArea { id name }
   kind
   identity
   name
@@ -61,16 +62,16 @@ export const REVOKE_ADMIN_MUTATION = `
 `;
 
 export const ADMIN_MEDIA_RESOURCES_QUERY = `
-  query AdminMediaResources($query: String!) {
-    adminMediaResources(query: $query) {
+  query AdminMediaResources($cityId: String!, $query: String!) {
+    adminMediaResources(cityId: $cityId, query: $query) {
       ${ADMIN_MEDIA_RESOURCE_FIELDS}
     }
   }
 `;
 
 export const ADMIN_IMAGED_MEDIA_RESOURCES_QUERY = `
-  query AdminImagedMediaResources($after: String) {
-    adminImagedMediaResources(after: $after) {
+  query AdminImagedMediaResources($cityId: String!, $after: String) {
+    adminImagedMediaResources(cityId: $cityId, after: $after) {
       resources {
         ${ADMIN_MEDIA_RESOURCE_FIELDS}
       }
@@ -80,32 +81,32 @@ export const ADMIN_IMAGED_MEDIA_RESOURCES_QUERY = `
 `;
 
 export const ADMIN_IMAGES_QUERY = `
-  query AdminImages($identity: String!) {
-    adminImages(identity: $identity) {
+  query AdminImages($cityId: String!, $identity: String!) {
+    adminImages(cityId: $cityId, identity: $identity) {
       ${ADMIN_IMAGE_FIELDS}
     }
   }
 `;
 
 export const UPLOAD_ADMIN_IMAGE_MUTATION = `
-  mutation UploadAdminImage($file: File!, $metadata: AdminImageInput!) {
-    uploadAdminImage(file: $file, metadata: $metadata) {
+  mutation UploadAdminImage($cityId: String!, $file: File!, $metadata: AdminImageInput!) {
+    uploadAdminImage(cityId: $cityId, file: $file, metadata: $metadata) {
       ${ADMIN_IMAGE_FIELDS}
     }
   }
 `;
 
 export const UPDATE_ADMIN_IMAGE_MUTATION = `
-  mutation UpdateAdminImage($key: String!, $metadata: AdminImageInput!) {
-    updateAdminImage(key: $key, metadata: $metadata) {
+  mutation UpdateAdminImage($cityId: String!, $key: String!, $metadata: AdminImageInput!) {
+    updateAdminImage(cityId: $cityId, key: $key, metadata: $metadata) {
       ${ADMIN_IMAGE_FIELDS}
     }
   }
 `;
 
 export const DELETE_ADMIN_IMAGE_MUTATION = `
-  mutation DeleteAdminImage($key: String!) {
-    deleteAdminImage(key: $key)
+  mutation DeleteAdminImage($cityId: String!, $key: String!) {
+    deleteAdminImage(cityId: $cityId, key: $key)
   }
 `;
 

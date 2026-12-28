@@ -1,3 +1,5 @@
+import { busAgencyForRoute } from '@metro/shared/utils';
+import { transitConfig } from '../cities/transit-city';
 import { Injectable } from '@nestjs/common';
 import { GeographyServiceOptimized } from '../geography/services/geography-optimized.service';
 import { BusRoute } from '../geography/entities/geography.entity';
@@ -13,8 +15,6 @@ import {
 } from './bus-published-route-information.entity';
 import { BusPublishedRouteInformationClient } from './bus-published-route-information.client';
 import { validateItineraryRouteId } from './bus-route-itinerary.service';
-
-const SPTRANS_ROUTE_CODE = /^[0-9A-Z]{4}-\d{1,2}$/;
 
 @Injectable()
 export class BusPublishedRouteInformationService {
@@ -37,10 +37,8 @@ export class BusPublishedRouteInformationService {
     }
 
     const routeCode = route.shortName.trim();
-    if (
-      route.sourceAgency.toLowerCase() !== 'sptrans' ||
-      !SPTRANS_ROUTE_CODE.test(routeCode)
-    ) {
+    const agency = busAgencyForRoute(route, transitConfig.city);
+    if (!agency?.publishedItineraryCode?.test(routeCode)) {
       return this.unavailable(routeCode, route);
     }
 

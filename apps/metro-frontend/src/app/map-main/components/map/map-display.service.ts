@@ -1,4 +1,4 @@
-import { CityContextService } from '../../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import { DestroyRef, Service, effect, inject, untracked } from '@angular/core';
 import { MapService } from './map.service';
 import { MapCameraService, MapFocusRequest } from './map-camera.service';

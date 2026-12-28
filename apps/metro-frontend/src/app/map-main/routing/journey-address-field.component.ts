@@ -16,7 +16,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { CityContextService } from '../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import { GeolocationService } from '@metro/shared/geolocation';
 import type { RoutingLocation } from '@metro/shared/routing-contracts';
 import { Observable, catchError, map, of, switchMap, tap, timer } from 'rxjs';

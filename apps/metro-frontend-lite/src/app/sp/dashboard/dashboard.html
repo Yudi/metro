@@ -1,5 +1,5 @@
 <section class="dashboard-page">
-  <a class="back-link" routerLink="/sp">
+  <a class="back-link" routerLink="..">
     <lite-icon name="arrow-left" /> Início
   </a>
   <header class="page-header">
@@ -78,7 +78,7 @@
     <article class="empty-state">
       <h3>Nenhum favorito salvo</h3>
       <p>Salve pontos, linhas ou estações na versão completa para acompanhar seus favoritos neste painel.</p>
-      <a class="action-link" href="https://metro.yudi.com.br/sp/menu">
+      <a class="action-link" [href]="cityContext.fullAppUrl('/menu')">
         Buscar na versão completa <lite-icon name="arrow-right" />
       </a>
     </article>
@@ -254,11 +254,11 @@
               </div>
               }
             </div>
-            } @else if (!loading() && hasSptransRealtimeData(stop)) {
+            } @else if (!loading() && hasBusPredictions(stop)) {
             <small>Sem previsão de chegada no último carregamento.</small>
             } @let scheduledRouteGroups =
             getBusScheduledRouteGroups(stop.stopId); @if
-            (hasArtespScheduleData(stop)) {
+            (hasScheduledServiceData(stop)) {
             <div class="scheduled-box">
               <div class="scheduled-heading">
                 <span class="agency-lockup">

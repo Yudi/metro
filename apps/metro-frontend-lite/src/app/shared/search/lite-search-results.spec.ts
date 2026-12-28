@@ -6,6 +6,7 @@ describe('processLiteSearchResults', () => {
       {
         id: 'stop-row',
         type: 'busStop',
+        serviceArea: { id: 'baixada-santista', name: 'Baixada Santista' },
         stop_id: 'artesp:stop',
         stop_name: 'Terminal',
         stop_lat: -23.5,
@@ -51,6 +52,7 @@ describe('processLiteSearchResults', () => {
       'bike-central',
     ]);
     expect(results[0]).toMatchObject({
+      serviceArea: { id: 'baixada-santista', name: 'Baixada Santista' },
       platformCode: '2',
       mergedStopIds: ['artesp:stop', 'artesp:other'],
       routes: [

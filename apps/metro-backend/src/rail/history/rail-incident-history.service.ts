@@ -1,3 +1,6 @@
+import { transitConfig } from '../../cities/transit-city';
+import { Temporal } from '@js-temporal/polyfill';
+import { serviceDayBoundary } from '@metro/shared/cities/clock';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import {
   AGENCIES_DATA,
@@ -109,7 +112,7 @@ export class RailIncidentHistoryService {
       );
     }
 
-    const days = (end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000) + 1;
+    const days = Temporal.PlainDate.from(dataInicio).until(dataFim).days + 1;
 
     if (days > MAX_DATE_RANGE_DAYS) {
       throw new BadRequestException(
@@ -131,15 +134,11 @@ export class RailIncidentHistoryService {
       );
     }
 
-    const suffix =
-      boundary === 'start' ? 'T00:00:00.000-03:00' : 'T23:59:59.999-03:00';
-    const parsedDate = new Date(`${value}${suffix}`);
-
-    if (Number.isNaN(parsedDate.getTime())) {
+    try {
+      return serviceDayBoundary(value, boundary, transitConfig.city.timeZone);
+    } catch {
       throw new BadRequestException(`${fieldName} é uma data inválida.`);
     }
-
-    return parsedDate;
   }
 
   private getSystemLineName(eventType: historical_incident_event_type): string {

@@ -7,7 +7,7 @@ import {
   provideRouter,
 } from '@angular/router';
 import { Observable, of, Subject } from 'rxjs';
-import { CityContextService } from '../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import { BikeStation } from '../map-main/components/map/map.types';
 import { BikeStationsService } from '../map-main/geography/bike-stations.service';
 import { BusTerminalsService } from '../map-main/geography/bus-terminals.service';
@@ -69,7 +69,7 @@ describe('OmniboxResultPageComponent', () => {
         { provide: TypesenseSearchService, useValue: search },
         { provide: BikeStationsService, useValue: bikes },
         { provide: BusTerminalsService, useValue: terminals },
-        { provide: CityContextService, useValue: { path: () => '/sp/mapa' } },
+        { provide: CityContextService, useValue: { path: () => '/sp/mapa', id: () => 'sp' } },
       ],
     });
     TestBed.overrideProvider(MatDialog, { useValue: { open: jest.fn() } });

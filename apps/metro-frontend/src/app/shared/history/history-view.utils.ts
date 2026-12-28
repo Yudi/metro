@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { DEFAULT_TRANSIT_TIME_ZONE } from '@metro/shared/utils';
+import type { TransitCity } from '@metro/shared/cities';
+import { localDateTimeToIso } from '@metro/shared/cities/clock';
 
 export type HistoryLoadState = 'idle' | 'loading' | 'loaded' | 'error';
 
@@ -38,40 +39,28 @@ export function nextHistoryPage(page: number, totalPages: number): number {
 
 export function formatTransitDateTime(
   value: string,
+  city: TransitCity,
   options: { assumeTransitOffset?: boolean } = {},
 ): string {
   const normalizedValue =
-    options.assumeTransitOffset && !value.includes('Z')
-      ? `${value.replace(/\.\d+$/, '')}-03:00`
+    options.assumeTransitOffset && !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)
+      ? localDateTimeToIso(value, city.timeZone)
       : value;
+  if (!normalizedValue) return value;
   const date = new Date(normalizedValue);
 
   if (Number.isNaN(date.getTime())) {
     return value;
   }
 
-  return new Intl.DateTimeFormat('pt-BR', {
+  return new Intl.DateTimeFormat(city.locale, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    timeZone: DEFAULT_TRANSIT_TIME_ZONE,
+    timeZone: city.timeZone,
   }).format(date);
-}
-
-export function daysAgo(days: number): Date {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  return date;
-}
-
-export function formatDateInput(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-
-  return `${year}-${month}-${day}`;
 }
 
 export function describeHistoryError(

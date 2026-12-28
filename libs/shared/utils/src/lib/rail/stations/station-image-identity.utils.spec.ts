@@ -1,6 +1,13 @@
 import { getRailStationImageIdentityKey } from './station-image-identity.utils';
 
 describe('getRailStationImageIdentityKey', () => {
+  it('keeps original keys and separates same-named places in other catalogs', () => {
+    expect(getRailStationImageIdentityKey('Central', 1, 'sp')).toBe('central');
+    expect(getRailStationImageIdentityKey('Central', 1, 'another-city')).toBe('another-city_central');
+    expect(getRailStationImageIdentityKey('Central', 1, 'another-city'))
+      .not.toBe(getRailStationImageIdentityKey('Central', 1, 'third-city'));
+  });
+
   it.each(['Lapa', 'Água Branca', 'Mooca'])(
     'keeps %s separate by line and requires an unambiguous identity',
     (name) => {

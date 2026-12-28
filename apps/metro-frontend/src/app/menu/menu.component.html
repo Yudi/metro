@@ -60,7 +60,7 @@
         matInput
         type="search"
         autocomplete="off"
-        placeholder="Ex.: 477A ou Pinheiros"
+        [placeholder]="searchExample()"
         aria-haspopup="dialog"
         [attr.aria-expanded]="searchOpen()"
         [formControl]="searchControl"
@@ -72,20 +72,20 @@
   </div>
   <mat-nav-list aria-label="Páginas do Metro">
     <section>
-      @if (firebaseIsAdmin()) {
+      @if (showAdmin()) {
         <a mat-list-item [routerLink]="cityPath('/admin')">
           <mat-icon matListItemIcon>admin_panel_settings</mat-icon>
           <span matListItemTitle>Administração</span>
         </a>
       }
-      @for (section of sections; track section) {
+      @for (section of sections(); track section) {
         <div>
           @if (section === "null") {
             <div class="null-header"></div>
           } @else {
             <h3 matSubheader>{{ section }}</h3>
           }
-          @for (item of menuList[section] || []; track item.label) {
+          @for (item of menuList()[section] || []; track item.label) {
             @if (item.route) {
               <a
                 mat-list-item

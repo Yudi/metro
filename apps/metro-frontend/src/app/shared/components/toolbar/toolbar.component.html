@@ -35,7 +35,7 @@
 
   <!-- Desktop -->
   <nav class="desktop-nav">
-    @for (item of items; track item.label) {
+    @for (item of items(); track item.label) {
       @if (item.route === "/mapa") {
         <button mat-button type="button" (click)="navigateToItem($event, item)">
           {{ item.label }}
@@ -61,7 +61,7 @@
   <ng-content />
 </main>
 <app-bottom-toolbar
-  [items]="items"
+  [items]="items()"
   [hideProgress]="viewportLayout() ? mapPanel.toolbarHideProgress() : 0"
   [dragging]="viewportLayout() && mapPanel.dragging()"
   (navigateClick)="navigateToItem($event.event, $event.item)"

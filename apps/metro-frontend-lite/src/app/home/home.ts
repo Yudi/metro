@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { CityContextService } from '@metro/shared/cities/angular';
+import { cityRoutes } from '../cities/city-apps';
 
 @Component({
   selector: 'app-home',
@@ -9,22 +11,14 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Home {
-  readonly links = [
-    {
-      label: 'Painel',
-      route: '/sp/painel',
-    },
-    {
-      label: 'Estado dos trens e dos metrôs',
-      route: '/sp/estado',
-    },
-    {
-      label: 'Próxima chegada',
-      route: '/sp/proxima-chegada',
-    },
-    {
-      label: 'Telefones úteis',
-      route: '/sp/telefones',
-    },
-  ];
+  readonly cityContext = inject(CityContextService);
+  readonly links = computed(() =>
+    cityRoutes[this.cityContext.id()]
+      .filter((route) => route.data?.['menuLabel'])
+      .sort((a, b) => a.data?.['menuOrder'] - b.data?.['menuOrder'])
+      .map((route) => ({
+        label: route.data?.['menuLabel'],
+        route: this.cityContext.path(route.path),
+      })),
+  );
 }

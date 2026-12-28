@@ -1,3 +1,4 @@
+import { transitConfig } from '../cities/transit-city';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   NOTIFICATION_KINDS,
@@ -561,8 +562,8 @@ export class NotificationSnapshotService {
     const body = predictions
       .slice(0, 5)
       .map((arrival) => {
-        const time = new Intl.DateTimeFormat('pt-BR', {
-          timeZone: 'America/Sao_Paulo',
+        const time = new Intl.DateTimeFormat(transitConfig.city.locale, {
+          timeZone: transitConfig.city.timeZone,
           hour: '2-digit',
           minute: '2-digit',
           hourCycle: 'h23',

@@ -88,6 +88,23 @@ export const ArtespWithFare: Story = {
   },
 };
 
+export const OtherServiceArea: Story = {
+  args: {
+    result: {
+      ...toSearchResult({
+        ...ROUTE_ARTESP_001,
+        id: 'artesp:902',
+        routeId: 'artesp:902',
+        sourceId: '902',
+        shortName: '902',
+        longName: 'São Vicente (Conjunto Tancredo Neves) - Santos (Centro)',
+        fares: [],
+      }),
+      serviceArea: { id: 'baixada-santista', name: 'Baixada Santista' },
+    },
+  },
+};
+
 export const ArtespWithoutFare: Story = {
   args: {
     result: toSearchResult(ROUTE_ARTESP_WITHOUT_FARE),

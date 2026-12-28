@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router } from '@angular/router';
 import { Subject } from 'rxjs';
-import { CityContextService } from './city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 
 describe('city route context', () => {
   it('provides the default city for isolated components without a router', () => {

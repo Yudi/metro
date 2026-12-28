@@ -1,4 +1,4 @@
-import { CityContextService } from '../../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import {
   Component,
   OnDestroy,
@@ -40,7 +40,7 @@ import { ActivatedRoute } from '@angular/router';
 import { UserLocationLayerService } from './user-location-layer.service';
 import { MapRouteStateService } from './map-route-state.service';
 import { JourneyPlannerSessionService } from '../../routing/journey-planner-session.service';
-import { formatRoutingDuration, formatSaoPauloJourneyTime } from '../../routing/routing.utils';
+import { formatRoutingDuration, formatJourneyTime } from '../../routing/routing.utils';
 import { RoutingAvailabilityService } from '../../routing/routing-availability.service';
 import { JourneyRouteLayerService } from '../../routing/journey-route-layer.service';
 import { AnalyticsService } from '../../../shared/services/analytics.service';
@@ -301,7 +301,7 @@ export class MapComponent implements OnDestroy {
         const trip = this.journeySession.selectedItinerary();
         if (!trip || this.mapPanel.snap() !== 'compact') return 'Planejar rota';
         if (this.journeySession.isPlanStale()) return 'Atualize os horários';
-        const arrival = formatSaoPauloJourneyTime(trip.endTime, this.journeySession.requestedDepartureTime());
+        const arrival = formatJourneyTime(trip.endTime, this.journeySession.requestedDepartureTime(), this.cityContext.city());
         return `${formatRoutingDuration(trip.duration)} · Chegada às ${arrival}`;
       }),
       summary: '',

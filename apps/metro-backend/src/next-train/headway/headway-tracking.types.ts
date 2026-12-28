@@ -32,14 +32,6 @@ export interface CalculatedStationHeadway {
   }[];
 }
 
-export interface SaoPauloDateParts {
-  year: number;
-  month: number;
-  day: number;
-  hours: number;
-  minutes: number;
-}
-
 export interface HeadwayPassageDetection {
   lineCode: ExtendedNextTrainLineCode;
   stationCode: string;

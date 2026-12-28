@@ -1,3 +1,5 @@
+import { routeAgencyIdentity } from '../shared/route-agency';
+import { serviceDate } from '@metro/shared/cities/clock';
 import { SkeletonComponent } from '../shared/components/skeleton/skeleton.component';
 import {
   ChangeDetectionStrategy,
@@ -36,10 +38,9 @@ import {
   matchBusDirectionFavorite,
   parseBusDirectionFavorite,
   formatBusFare,
-  getAgencyIconPath,
+  busAgencyForRoute,
   getContrastColor,
   normalizeHexColor,
-  TransitAgency,
 } from '@metro/shared/utils';
 import type {
   PublishedDayKind,
@@ -52,7 +53,7 @@ import {
 import { BusInformationComponent } from '../map-main/components/bus-information/bus-information.component';
 import { routeNoticeView } from '../map-main/components/bus-information/bus-notice-view';
 import { ScheduledDeparturesComponent } from '../shared/components/scheduled-departures/scheduled-departures.component';
-import { CityContextService } from '../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import {
   BusRouteGraphQL,
   GeographyGraphQLService,
@@ -64,18 +65,6 @@ import {
   PublishedItinerary,
 } from './bus-itinerary.service';
 import { summarizeDepartureIntervals } from './departure-intervals';
-
-export function saoPauloServiceDate(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(now);
-  const part = (type: string) =>
-    parts.find((value) => value.type === type)?.value;
-  return `${part('year')}-${part('month')}-${part('day')}`;
-}
 
 /** Preserve GTFS service-day hours: 25:10 means 01:10 on the following day. */
 export function serviceTimeLabel(value: string): string {
@@ -180,7 +169,7 @@ export class BusItineraryDialogComponent {
   readonly requestedFavoriteIsWholeLine = computed(() =>
     isBusLineFavorite(this.requestedFavoriteCode ?? ''),
   );
-  readonly today = saoPauloServiceDate();
+  readonly today = serviceDate(new Date(), this.cityContext.city().timeZone);
   readonly days = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(`${this.today}T12:00:00Z`);
     date.setUTCDate(date.getUTCDate() + index);
@@ -330,11 +319,13 @@ export class BusItineraryDialogComponent {
       };
     });
   });
-  // Municipal Sunday gratuity applies to the calendar day, not GTFS hours >=24.
-  // https://www.sptrans.com.br/tarifas
+  private readonly busAgency = computed(() => {
+    const route = this.route();
+    return route ? busAgencyForRoute(route, this.cityContext.city()) : undefined;
+  });
   readonly sundayFree = computed(
     () =>
-      this.route()?.sourceAgency?.toLowerCase() === 'sptrans' &&
+      this.busAgency()?.sundayFree === true &&
       (this.published()
         ? this.publishedDayKind()
         : serviceDayKind(this.serviceDate())) === 'sunday',
@@ -354,37 +345,23 @@ export class BusItineraryDialogComponent {
     ),
   );
   readonly agencyLogo = computed(() => {
-    const agency = this.route()?.sourceAgency?.toLowerCase();
-    return agency === 'sptrans'
-      ? getAgencyIconPath(TransitAgency.SPTRANS)
-      : agency === 'artesp'
-        ? getAgencyIconPath(TransitAgency.ARTESP)
-        : null;
+    const route = this.route();
+    return route ? routeAgencyIdentity(route, this.cityContext.city())?.iconPath : null;
   });
   readonly duration = computed(() => {
     const minutes = this.pattern()?.durationMinutes;
     return typeof minutes === 'number' ? `${minutes} min` : 'Não informada';
   });
   readonly agency = computed(() =>
-    this.route()?.sourceAgency?.toLowerCase() === 'artesp'
-      ? 'Artesp'
-      : this.route()?.sourceAgency?.toLowerCase() === 'sptrans'
-        ? 'SPTrans'
-        : this.route()?.sourceAgency || 'Rede não informada',
+    this.busAgency()?.name || this.route()?.sourceAgency || 'Rede não informada',
   );
   readonly noticeCode = computed(() => {
     const route = this.route();
-    return route?.sourceAgency?.toLowerCase() === 'sptrans' &&
-      /^[0-9A-Z]{4}-\d{2}$/.test(route.shortName)
-      ? route.shortName
-      : '';
+    return route && this.busAgency()?.noticeCode?.test(route.shortName) ? route.shortName : '';
   });
   readonly publishedRouteId = computed(() => {
     const route = this.route();
-    return route?.sourceAgency?.toLowerCase() === 'sptrans' &&
-      /^[0-9A-Z]{4}-\d{1,2}$/.test(route.shortName)
-      ? route.routeId
-      : '';
+    return route && this.busAgency()?.publishedItineraryCode?.test(route.shortName) ? route.routeId : '';
   });
   readonly publishedState = toSignal(
     toObservable(this.publishedRouteId).pipe(

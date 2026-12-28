@@ -120,7 +120,7 @@
 
     @if (departureMode() === 'SCHEDULED') {
       <label class="departure-field">
-        Data e horário em São Paulo
+        Data e horário em {{ cityContext.city().name }}
         <input
           type="datetime-local"
           [formControl]="departureControl"
@@ -203,7 +203,7 @@
     } @else if (!isEditing()) {
       <section class="journey-results">
         @if (hasNextDayTimes()) {
-          <p class="journey-day-note">(+1) indica o dia seguinte à saída e (+2), dois dias depois. Horários de São Paulo.</p>
+          <p class="journey-day-note">(+1) indica o dia seguinte à saída e (+2), dois dias depois. Horários de {{ cityContext.city().name }}.</p>
         }
         <div [hidden]="viewingInstructions()">
           <div class="journey-results__toolbar">

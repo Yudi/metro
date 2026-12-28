@@ -1,3 +1,4 @@
+import { DEFAULT_CITY } from '@metro/shared/cities';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,7 +9,7 @@ import {
 } from '@angular/core';
 import { applicationConfig, Meta, moduleMetadata, StoryObj } from '@storybook/angular';
 import { NEVER, Observable, Subject, of, take, throwError } from 'rxjs';
-import { CityContextService } from '../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import { AddressSearchService } from '../components/address-search-dialog/address-search.service';
 import { GeolocationService } from '@metro/shared/geolocation';
 import type { RoutingPlan, RoutingRequest } from '@metro/shared/routing-contracts';
@@ -16,7 +17,7 @@ import { JourneyRouteLayerService } from './journey-route-layer.service';
 import { JourneyPlannerComponent } from './journey-planner.component';
 import { JourneyPlanningService } from './journey-planning.service';
 import { JourneyPlannerSessionService } from './journey-planner-session.service';
-import { formatSaoPauloDateTimeInput } from './routing.utils';
+import { formatJourneyDateTimeInput } from './routing.utils';
 import {
   JOURNEY_STORY_ADDRESSES,
   JOURNEY_STORY_DESTINATION,
@@ -251,7 +252,7 @@ class JourneyPlannerStoryHostComponent {
       });
     }
     if (state === 'overnight') {
-      const day = formatSaoPauloDateTimeInput(new Date(Date.now() + 86_400_000)).slice(0, 10);
+      const day = formatJourneyDateTimeInput(new Date(Date.now() + 86_400_000)).slice(0, 10);
       const departure = `${day}T23:39:00-03:00`;
       const offset = Date.parse(departure) - Date.parse(JOURNEY_STORY_PLAN.itineraries[0].startTime);
       const timeFields = new Set(['startTime', 'endTime', 'scheduledStartTime', 'scheduledEndTime']);
@@ -279,10 +280,7 @@ const meta: Meta<JourneyPlannerStoryArgs> = {
         {
           provide: CityContextService,
           useValue: {
-            city: () => ({
-              map: { center: { latitude: -23.55, longitude: -46.63 } },
-              searchPriorityCities: [],
-            }),
+            city: () => DEFAULT_CITY,
           },
         },
         {

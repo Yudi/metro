@@ -12,7 +12,7 @@
 <div class="search-controls">
   <app-transit-search-field
     label="Linhas, paradas e páginas"
-    placeholder="Ex.: 477A, Pinheiros ou favoritos"
+    [placeholder]="searchExample()"
     [query]="query()"
     [loading]="state().loading"
     [clearable]="!!query()"

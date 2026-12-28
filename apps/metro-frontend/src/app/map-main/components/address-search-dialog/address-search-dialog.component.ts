@@ -1,5 +1,5 @@
 import { TransitListSkeletonComponent } from '../../../shared/components/skeleton/transit-list-skeleton.component';
-import { CityContextService } from '../../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,

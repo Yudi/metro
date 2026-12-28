@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { CityContextService } from '@metro/shared/cities/angular';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import {
-  DEFAULT_TRANSIT_TIME_ZONE,
   ExtendedNextTrainLineCode,
   formatTransitTime,
   getLineColors,
@@ -44,7 +44,7 @@ export class LiteRailNextTrains {
   readonly loading = input(false);
   readonly error = input<string | null>(null);
 
-  private readonly transitTimeZone = DEFAULT_TRANSIT_TIME_ZONE;
+  private readonly city = inject(CityContextService).city;
 
   getLineName(lineCode: ExtendedNextTrainLineCode): string {
     return (
@@ -109,7 +109,7 @@ export class LiteRailNextTrains {
     }
 
     return formatTransitTime(train.arrivalTime, {
-      timeZone: this.transitTimeZone,
+      timeZone: this.city().timeZone,
     });
   }
 

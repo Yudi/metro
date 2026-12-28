@@ -1,3 +1,5 @@
+import { DEFAULT_CITY, type TransitBusAgency, type TransitCity } from '@metro/shared/cities';
+
 /**
  * A fare published by a bus feed.
  *
@@ -78,100 +80,139 @@ export function normalizeBusSourceAgency(
   return normalized || null;
 }
 
-export function isArtespRoute(route: BusRouteIdentityLike): boolean {
-  return (
-    normalizeBusSourceAgency(route.sourceAgency) === 'artesp' ||
-    /^artesp[:/]/i.test(route.routeId)
+type BusCity = Pick<TransitCity, 'busAgencies'>;
+
+function qualifiedAgency(id: string): string | undefined {
+  return /^([^:/]+)[:/]/.exec(id.trim())?.[1]?.toLowerCase();
+}
+
+/** A namespace wins over stale metadata. Only legacy bare IDs inherit an agency. */
+export function resolveBusAgency(
+  id: string,
+  sourceAgency?: string | null,
+  city: BusCity = DEFAULT_CITY,
+): string {
+  return qualifiedAgency(id) ?? normalizeBusSourceAgency(sourceAgency)
+    ?? city.busAgencies?.find((agency) => agency.unqualifiedIds)?.id ?? '';
+}
+
+export function busAgencyForRoute(
+  route: BusAgencySortableLike,
+  city: BusCity = DEFAULT_CITY,
+): TransitBusAgency | undefined {
+  const id = resolveBusAgency(route.routeId, route.sourceAgency, city);
+  return city.busAgencies?.find((agency) => agency.id === id);
+}
+
+export function busRouteAgencyLabel(
+  route: BusAgencySortableLike,
+  city: BusCity = DEFAULT_CITY,
+): string {
+  return busAgencyForRoute(route, city)?.name
+    ?? resolveBusAgency(route.routeId, route.sourceAgency, city).toUpperCase();
+}
+
+export function usesRouteIdForVehicles(
+  route: BusAgencySortableLike,
+  city: BusCity = DEFAULT_CITY,
+): boolean {
+  return busAgencyForRoute(route, city)?.vehicleKey === 'routeId';
+}
+
+export function supportsBusPredictions(
+  route: BusRouteIdentityLike,
+  city: BusCity = DEFAULT_CITY,
+): boolean {
+  const agency = busAgencyForRoute(route, city);
+  const declared = normalizeBusSourceAgency(route.sourceAgency);
+  return agency?.predictions === true && (!declared || declared === agency.id)
+    && (route.supportsRealtime === undefined || route.supportsRealtime === true);
+}
+
+export function hasScheduledDepartures(
+  route: BusAgencySortableLike,
+  city: BusCity = DEFAULT_CITY,
+): boolean {
+  return busAgencyForRoute(route, city)?.scheduledDepartures === true;
+}
+
+export function busAgencyRank(id: string, city: BusCity = DEFAULT_CITY): number {
+  const agencies = city.busAgencies ?? [];
+  const index = agencies.findIndex((agency) => agency.id === id);
+  return index === -1 ? agencies.length : index;
+}
+
+export function getBusAgencyOrder(route: BusAgencySortableLike, city: BusCity = DEFAULT_CITY): number {
+  return busAgencyRank(resolveBusAgency(route.routeId, route.sourceAgency, city), city);
+}
+
+function memberAgency(stop: BusStopIdentityLike, id: string, city: BusCity): string {
+  // Only the primary ID is described by sourceAgency. Other bare members
+  // retain their original source even when another member represents the stop.
+  return resolveBusAgency(id, id === stop.stopId ? stop.sourceAgency : undefined, city);
+}
+
+export function getBusStopAgencyIds(
+  stop: BusStopIdentityLike & { agencies?: readonly string[] | null },
+  city: BusCity = DEFAULT_CITY,
+): string[] {
+  const agencies = new Set((stop.agencies ?? []).map((id) => id.trim().toLowerCase()));
+  for (const id of getBusStopIdentityAliases(stop)) {
+    agencies.add(memberAgency(stop, id, city));
+  }
+  return [...agencies].filter(Boolean).sort((a, b) =>
+    busAgencyRank(a, city) - busAgencyRank(b, city) || a.localeCompare(b),
   );
 }
 
-/**
- * Realtime is deliberately restricted to the SPTrans feed. The undefined
- * fallback preserves the legacy SPTrans contract while older API responses
- * are being upgraded; an explicitly identified non-SPTrans route is never
- * treated as realtime-capable.
- */
-export function supportsSptransRealtime(route: BusRouteIdentityLike): boolean {
-  if (/^artesp[:/]/i.test(route.routeId)) {
-    return false;
-  }
+export function busStopAgencyLabels(
+  stop: BusStopIdentityLike & { agencies?: readonly string[] | null },
+  city: BusCity = DEFAULT_CITY,
+): Array<{ key: string | null; label: string }> {
+  const ids = getBusStopAgencyIds(stop, city);
+  const known = city.busAgencies?.filter((agency) => ids.includes(agency.id)) ?? [];
+  if (known.length) return known.map(({ id, name }) => ({ key: id, label: name }));
 
-  const sourceAgency = normalizeBusSourceAgency(route.sourceAgency);
-  if (sourceAgency && sourceAgency !== 'sptrans') {
-    return false;
-  }
-
-  return (
-    route.supportsRealtime === undefined || route.supportsRealtime === true
-  );
+  const source = stop.sourceAgency?.trim() || ids[0];
+  return source ? [{ key: null, label: source }] : [];
 }
 
-/**
- * Resolves the SPTrans stop code used by the realtime socket. A merged
- * physical stop may be represented by an Artesp record, in which case the
- * namespaced SPTrans member is the only valid realtime target.
- */
-export function getSptransStopCode(stop: BusStopIdentityLike): string | null {
-  const sourceAgency = normalizeBusSourceAgency(stop.sourceAgency);
-  if (sourceAgency === 'sptrans' && !/^artesp[:/]/i.test(stop.stopId)) {
-    return stop.stopId || null;
-  }
-
-  for (const mergedStopId of stop.mergedStopIds ?? []) {
-    const normalizedId = mergedStopId.trim();
-    const match = /^sptrans[:/](.+)$/i.exec(normalizedId);
-    if (match?.[1]) {
-      return match[1];
-    }
-
-    // The physical-stop matcher stores the original SPTrans member as a
-    // bare source ID and Artesp members with their feed prefix.
-    if (
-      normalizedId &&
-      !/^artesp[:/]/i.test(normalizedId) &&
-      !/^[^:/]+[:/]/.test(normalizedId)
-    ) {
-      return normalizedId;
+export function getRealtimeStopCode(
+  stop: BusStopIdentityLike,
+  city: BusCity = DEFAULT_CITY,
+): string | null {
+  for (const id of getBusStopIdentityAliases(stop)) {
+    const agency = memberAgency(stop, id, city);
+    if (city.busAgencies?.some((item) => item.id === agency && item.predictions)) {
+      return getBusStopDisplayId({ stopId: id }) || null;
     }
   }
-
-  if (!sourceAgency && !/^artesp[:/]/i.test(stop.stopId)) {
-    return stop.stopId || null;
-  }
-
   return null;
 }
 
-export function hasArtespStopData(stop: BusStopIdentityLike): boolean {
-  return (
-    normalizeBusSourceAgency(stop.sourceAgency) === 'artesp' ||
-    (stop.mergedStopIds ?? []).some((id) => /^artesp[:/]/i.test(id.trim()))
+export function getScheduledStopAgency(
+  stop: BusStopIdentityLike,
+  city: BusCity = DEFAULT_CITY,
+): TransitBusAgency | undefined {
+  const aliases = getBusStopIdentityAliases(stop);
+  return city.busAgencies?.find((agency) =>
+    agency.scheduledDepartures && aliases.some((id) => memberAgency(stop, id, city) === agency.id),
   );
 }
 
-export function getBusAgencyOrder(route: BusAgencySortableLike): number {
-  const sourceAgency = normalizeBusSourceAgency(route.sourceAgency);
-  if (sourceAgency === 'artesp' || /^artesp[:/]/i.test(route.routeId)) {
-    return 1;
-  }
-  if (
-    sourceAgency === 'sptrans' ||
-    (!sourceAgency && !/^artesp[:/]/i.test(route.routeId)) ||
-    /^sptrans[:/]/i.test(route.routeId)
-  ) {
-    return 0;
-  }
-  return 2;
+export function hasScheduledStopData(stop: BusStopIdentityLike, city: BusCity = DEFAULT_CITY): boolean {
+  return getScheduledStopAgency(stop, city) !== undefined;
 }
 
 export function sortBusRoutesByAgency<T extends BusAgencySortableLike>(
   routes: T[],
+  city: BusCity = DEFAULT_CITY,
 ): T[] {
   return routes
     .map((route, index) => ({ route, index }))
     .sort(
       (a, b) =>
-        getBusAgencyOrder(a.route) - getBusAgencyOrder(b.route) ||
+        getBusAgencyOrder(a.route, city) - getBusAgencyOrder(b.route, city) ||
         a.index - b.index,
     )
     .map(({ route }) => route);
@@ -195,17 +236,18 @@ export function formatBusFare(fare: BusFare): string {
 export function formatScheduledBusDepartureTime(
   departureTime: string,
   now = new Date(),
+  city: Pick<TransitCity, 'locale' | 'timeZone'> = DEFAULT_CITY,
 ): string {
   const parsed = new Date(departureTime);
   if (Number.isFinite(parsed.getTime())) {
-    const timeFormatter = new Intl.DateTimeFormat('pt-BR', {
-      timeZone: 'America/Sao_Paulo',
+    const timeFormatter = new Intl.DateTimeFormat(city.locale, {
+      timeZone: city.timeZone,
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
     });
-    const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
-      timeZone: 'America/Sao_Paulo',
+    const dateFormatter = new Intl.DateTimeFormat(city.locale, {
+      timeZone: city.timeZone,
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -216,13 +258,18 @@ export function formatScheduledBusDepartureTime(
       return timeFormatter.format(parsed);
     }
 
-    const tomorrow = new Date(now.getTime() + 86_400_000);
-    if (departureDate === dateFormatter.format(tomorrow)) {
+    // Compare calendar days instead of assuming a fixed 24-hour offset.
+    const dayNumber = (date: Date) => {
+      const parts = dateFormatter.formatToParts(date);
+      const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
+      return Date.UTC(part('year'), part('month') - 1, part('day'));
+    };
+    if (dayNumber(parsed) - dayNumber(now) === 86_400_000) {
       return `${timeFormatter.format(parsed)}, amanhã`;
     }
 
-    const weekday = new Intl.DateTimeFormat('pt-BR', {
-      timeZone: 'America/Sao_Paulo',
+    const weekday = new Intl.DateTimeFormat(city.locale, {
+      timeZone: city.timeZone,
       weekday: 'short',
     })
       .format(parsed)

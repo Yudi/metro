@@ -2,7 +2,7 @@
   <mat-toolbar-row class="footer-content">
     <span class="footer-text">{{ cityContext.city().siteTitle }}</span>
     <span class="footer-links">
-      @for (item of footerLinks; track item.name) {
+      @for (item of footerLinks(); track item.name) {
         @if (item.external) {
           <a [href]="item.link" class="footer-link" rel="noopener">
             {{ item.name }}

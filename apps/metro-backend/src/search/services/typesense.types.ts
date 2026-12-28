@@ -17,6 +17,7 @@ export interface RouteDocument {
 }
 
 export interface StopDocument {
+  serviceAreaId?: string;
   id: string;
   type?: 'busStop';
   stop_id: string;

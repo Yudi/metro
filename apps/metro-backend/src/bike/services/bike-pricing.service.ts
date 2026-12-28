@@ -1,3 +1,4 @@
+import { transitConfig } from '../../cities/transit-city';
 import { Injectable } from '@nestjs/common';
 import { BikePricingPlan } from '@metro/shared/bike-contracts';
 import {
@@ -6,30 +7,17 @@ import {
   GbfsVehicleType,
 } from '../gbfs/gbfs-v3.types';
 
-const PRICING_PLAN_IDS = {
-  conventional: {
-    weekday: '243',
-    weekend: '231',
-  },
-  monthly: {
-    base: '247-124',
-    electric: '247-122',
-  },
-} as const;
-
-const ELECTRIC_WEEKDAY_INCLUDED_MINUTES = 60;
-const ELECTRIC_WEEKEND_INCLUDED_MINUTES = 120;
-const ELECTRIC_MAX_USAGE_MINUTES = 120;
+const { bike, city } = transitConfig;
 
 @Injectable()
 export class BikePricingService {
-  private readonly priceFormatter = new Intl.NumberFormat('pt-BR', {
+  private readonly priceFormatter = new Intl.NumberFormat(city.locale, {
     style: 'currency',
-    currency: 'BRL',
+    currency: bike.currency,
     maximumFractionDigits: 2,
   });
   private readonly weekdayFormatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: city.timeZone,
     weekday: 'short',
   });
 
@@ -60,11 +48,11 @@ export class BikePricingService {
     plans: Map<string, GbfsPricingPlan>,
     now: Date,
   ): BikePricingPlan | null {
-    const weekend = this.isWeekendInSaoPaulo(now);
+    const weekend = this.isWeekend(now);
     const plan = plans.get(
       weekend
-        ? PRICING_PLAN_IDS.conventional.weekend
-        : PRICING_PLAN_IDS.conventional.weekday,
+        ? bike.plans.conventional.weekend
+        : bike.plans.conventional.weekday,
     );
 
     if (!plan) {
@@ -86,8 +74,8 @@ export class BikePricingService {
     plans: Map<string, GbfsPricingPlan>,
     now: Date,
   ): BikePricingPlan | null {
-    const basePlan = plans.get(PRICING_PLAN_IDS.monthly.base);
-    const electricPlan = plans.get(PRICING_PLAN_IDS.monthly.electric);
+    const basePlan = plans.get(bike.plans.monthly.base);
+    const electricPlan = plans.get(bike.plans.monthly.electric);
     if (!basePlan || !electricPlan) {
       return null;
     }
@@ -100,7 +88,7 @@ export class BikePricingService {
       return null;
     }
 
-    const weekend = this.isWeekendInSaoPaulo(now);
+    const weekend = this.isWeekend(now);
     return this.buildPlan({
       plan: {
         ...electricPlan,
@@ -110,9 +98,9 @@ export class BikePricingService {
       activationFee: activationFee.rate,
       perMinute,
       includedMinutes: weekend
-        ? ELECTRIC_WEEKEND_INCLUDED_MINUTES
-        : ELECTRIC_WEEKDAY_INCLUDED_MINUTES,
-      maxUsageMinutes: ELECTRIC_MAX_USAGE_MINUTES,
+        ? bike.electric.weekendMinutes
+        : bike.electric.weekdayMinutes,
+      maxUsageMinutes: bike.electric.maxMinutes,
     });
   }
 
@@ -128,7 +116,7 @@ export class BikePricingService {
     return {
       planId: plan.plan_id,
       name: params.name,
-      currency: 'BRL',
+      currency: bike.currency,
       initialPrice: plan.price,
       initialPriceFormatted: this.priceFormatter.format(plan.price),
       activationFee,
@@ -166,7 +154,7 @@ export class BikePricingService {
       : `${formatted} a cada ${interval} min`;
   }
 
-  private isWeekendInSaoPaulo(date: Date): boolean {
+  private isWeekend(date: Date): boolean {
     const weekday = this.weekdayFormatter.format(date);
     return weekday === 'Sat' || weekday === 'Sun';
   }

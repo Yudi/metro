@@ -1,7 +1,9 @@
+import { CityContextService } from '@metro/shared/cities/angular';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   signal,
 } from '@angular/core';
@@ -29,9 +31,12 @@ import {
   formatScheduledBusDepartureTime,
   getBusRouteIdentity,
   groupScheduledBusDepartures,
-  getSptransStopCode,
-  hasArtespStopData,
-  isArtespRoute,
+  getRealtimeStopCode,
+  busAgencyForRoute,
+  busRouteAgencyLabel,
+  supportsBusPredictions,
+  getScheduledStopAgency,
+  hasScheduledDepartures,
   sortBusRoutesByAgency,
 } from '@metro/shared/utils';
 
@@ -43,6 +48,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LiteBusStopDetail {
+  private readonly city = inject(CityContextService).city;
   readonly stop = input.required<LiteSearchStop>();
   readonly arrivals = input<LiteStopArrivalUpdate | undefined>(undefined);
   readonly connected = input(false);
@@ -57,7 +63,7 @@ export class LiteBusStopDetail {
   readonly expandedScheduledRoutes = signal<Set<string>>(new Set());
 
   readonly routes = computed(() =>
-    sortBusRoutesByAgency(this.stop().routes ?? []),
+    sortBusRoutesByAgency(this.stop().routes ?? [], this.city()),
   );
   readonly scheduledRows = computed(() =>
     this.scheduledDepartures().map((departure) => {
@@ -110,14 +116,14 @@ export class LiteBusStopDetail {
   readonly arrivalLines = computed(() => this.arrivals()?.p?.l ?? []);
   readonly hasArrivals = computed(() => this.arrivalLines().length > 0);
   readonly hasRealtimeSupport = computed(
-    () => getSptransStopCode(this.stop()) !== null,
+    () => getRealtimeStopCode(this.stop(), this.city()) !== null,
   );
-  readonly hasArtespSchedules = computed(() => hasArtespStopData(this.stop()));
+  readonly scheduledAgency = computed(() => getScheduledStopAgency(this.stop(), this.city()));
   readonly connectionMap = computed(() => {
     const map = new Map<string, LiteRouteRailConnection>();
     for (const connection of this.railConnections()) {
       map.set(connection.routeId, connection);
-      if (!/^artesp[:/]/i.test(connection.routeId)) {
+      if (supportsBusPredictions(connection, this.city())) {
         map.set(connection.routeShortName, connection);
       }
     }
@@ -151,7 +157,7 @@ export class LiteBusStopDetail {
       return byIdentity;
     }
 
-    return isArtespRoute(route)
+    return !supportsBusPredictions(route, this.city())
       ? null
       : (this.connectionMap().get(route.shortName) ?? null);
   }
@@ -206,7 +212,7 @@ export class LiteBusStopDetail {
   }
 
   getMinutesUntilArrival(arrivalTime: string): string {
-    const diffMins = getTransitTimeDifferenceMinutes(arrivalTime);
+    const diffMins = getTransitTimeDifferenceMinutes(arrivalTime, this.city());
     if (diffMins === null) {
       return arrivalTime;
     }
@@ -227,37 +233,23 @@ export class LiteBusStopDetail {
       return route.fares.map((fare) => formatBusFare(fare)).join(', ');
     }
 
-    return isArtespRoute(route) ? 'Tarifa não informada' : null;
+    return hasScheduledDepartures(route, this.city()) ? 'Tarifa não informada' : null;
   }
 
   getRouteAgencyLabel(route: LiteBusRoute): string {
-    const agency = route.sourceAgency?.trim().toLowerCase();
-    if (agency === 'artesp' || isArtespRoute(route)) {
-      return 'Artesp';
-    }
-    if (agency === 'sptrans' || !agency) {
-      return 'SPTrans';
-    }
-    return agency.toUpperCase();
+    return busRouteAgencyLabel(route, this.city());
   }
 
-  getRouteAgencyKey(route: LiteBusRoute): 'artesp' | 'sptrans' | null {
-    const agency = route.sourceAgency?.trim().toLowerCase();
-    if (agency === 'artesp' || isArtespRoute(route)) {
-      return 'artesp';
-    }
-    if (agency === 'sptrans' || !agency) {
-      return 'sptrans';
-    }
-    return null;
+  getRouteAgencyKey(route: LiteBusRoute): string | null {
+    return busAgencyForRoute(route, this.city())?.id ?? null;
   }
 
-  getAgencyLogoPath(agency: 'artesp' | 'sptrans'): string {
+  getAgencyLogoPath(agency: string): string {
     return `/public/shared/agencies/${agency}.svg`;
   }
 
   formatScheduledDepartureTime(departureTime: string): string {
-    return formatScheduledBusDepartureTime(departureTime);
+    return formatScheduledBusDepartureTime(departureTime, new Date(), this.city());
   }
 
   getScheduledDepartureKey(departure: LiteScheduledBusDeparture): string {
@@ -324,7 +316,7 @@ export class LiteBusStopDetail {
     const normalizedRoute = this.normalizeRouteCode(routeShortName);
     return Array.from(this.connectionMap().values()).find(
       (connection) =>
-        !/^artesp[:/]/i.test(connection.routeId) &&
+        supportsBusPredictions(connection, this.city()) &&
         this.normalizeRouteCode(connection.routeShortName) === normalizedRoute,
     );
   }

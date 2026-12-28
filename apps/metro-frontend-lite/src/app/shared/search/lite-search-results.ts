@@ -11,6 +11,7 @@ export function processLiteSearchResults(
       results.push({
         id: result.id,
         kind: 'busStop',
+        serviceArea: result.serviceArea ?? undefined,
         stopId: result.stop_id || result.id,
         name: result.stop_name || '',
         isSubway: false,

@@ -346,7 +346,7 @@ describe('StopArrivalsComponent', () => {
   });
 
   it('keeps same-code directions separate and shows estimates only while closed', () => {
-    jest.useFakeTimers().setSystemTime(new Date(2026, 9, 10, 12, 0));
+    jest.useFakeTimers().setSystemTime(new Date('2026-10-10T12:00:00-03:00'));
     const inboundRoute: BusRouteGraphQL = {
       ...route,
       favoriteCode: 'saved-inbound',

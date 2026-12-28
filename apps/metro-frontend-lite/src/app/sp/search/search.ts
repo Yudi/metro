@@ -1,3 +1,4 @@
+import { CityContextService } from '@metro/shared/cities/angular';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -21,8 +22,9 @@ import { LiteRealtimeService } from '../../shared/realtime/lite-realtime.service
 import { GeolocationService } from '@metro/shared/geolocation';
 import {
   getLineColors,
-  getSptransStopCode,
-  hasArtespStopData,
+  busStopAgencyLabels,
+  getRealtimeStopCode,
+  hasScheduledStopData,
   getBusRouteIdentity,
 } from '@metro/shared/utils';
 import {
@@ -42,12 +44,6 @@ import { LiteBusStopDetail } from './lite-bus-stop-detail/lite-bus-stop-detail';
 import { LiteBikeAvailability } from './lite-bike-availability/lite-bike-availability';
 
 type ViewState = 'search' | 'results' | 'detail';
-type LiteAgencyKey = 'artesp' | 'sptrans';
-
-interface LiteAgencyDisplay {
-  key: LiteAgencyKey | null;
-  label: string;
-}
 
 @Component({
   selector: 'app-search',
@@ -68,6 +64,7 @@ interface LiteAgencyDisplay {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Search {
+  readonly cityContext = inject(CityContextService);
   @ViewChild(LiteInput) searchInput!: LiteInput;
 
   readonly searchService = inject(LiteSearchService);
@@ -107,7 +104,7 @@ export class Search {
     if (!stop || stop.kind !== 'busStop') {
       return undefined;
     }
-    const stopCode = getSptransStopCode(stop);
+    const stopCode = getRealtimeStopCode(stop, this.cityContext.city());
     return stopCode
       ? this.realtimeService.stopArrivals().get(stopCode)
       : undefined;
@@ -152,7 +149,7 @@ export class Search {
         return;
       }
 
-      const stopCode = getSptransStopCode(stop);
+      const stopCode = getRealtimeStopCode(stop, this.cityContext.city());
       if (!stopCode) {
         return;
       }
@@ -331,7 +328,7 @@ export class Search {
   }
 
   private loadBusSchedules(stop: LiteSearchStop): void {
-    if (!hasArtespStopData(stop)) {
+    if (!hasScheduledStopData(stop, this.cityContext.city())) {
       return;
     }
 
@@ -386,43 +383,15 @@ export class Search {
       return 'Estação de bicicletas';
     }
 
-    return 'Ponto de ônibus';
+    const area = this.cityContext.otherAreaName(stop.serviceArea);
+    return area ? `Ponto de ônibus · ${area}` : 'Ponto de ônibus';
   }
 
-  getStopAgencies(stop: LiteSearchStop): LiteAgencyDisplay[] {
-    if (stop.kind !== 'busStop') {
-      return [];
-    }
-
-    const sourceAgency = stop.sourceAgency?.trim();
-    const normalizedAgency = sourceAgency?.toLowerCase();
-    const hasArtesp =
-      normalizedAgency === 'artesp' ||
-      (stop.mergedStopIds ?? []).some((id) => /^artesp[:/]/i.test(id));
-    const hasSptrans =
-      normalizedAgency === 'sptrans' ||
-      (stop.mergedStopIds ?? []).some((id) => /^sptrans[:/]/i.test(id));
-    const agencies: LiteAgencyDisplay[] = [];
-
-    if (hasSptrans) {
-      agencies.push({ key: 'sptrans', label: 'SPTrans' });
-    }
-    if (hasArtesp) {
-      agencies.push({ key: 'artesp', label: 'Artesp' });
-    }
-    if (
-      agencies.length === 0 &&
-      sourceAgency &&
-      normalizedAgency !== 'sptrans' &&
-      normalizedAgency !== 'artesp'
-    ) {
-      agencies.push({ key: null, label: sourceAgency });
-    }
-
-    return agencies;
+  getStopAgencies(stop: LiteSearchStop) {
+    return stop.kind === 'busStop' ? busStopAgencyLabels(stop, this.cityContext.city()) : [];
   }
 
-  getAgencyLogoPath(agency: LiteAgencyKey): string {
+  getAgencyLogoPath(agency: string): string {
     return `/public/shared/agencies/${agency}.svg`;
   }
 

@@ -8,6 +8,7 @@ import {
   LINE_AGENCY_MAPPING,
   RAIL_LINE_TRAFFIC_HANDS,
   RAIL_LINES,
+  getRouteAgency,
 } from '../../../rail/rail-line.utils';
 import {
   getLiveTrainTrackingApiIds,
@@ -15,7 +16,6 @@ import {
 } from '../../../transit/search.utils';
 import {
   AGENCIES_DATA,
-  getRouteAgency,
   TransitAgency,
   TRIVIATRENS_LIVE_DATA_ENABLED,
 } from '../transit/transit-agency.utils';
@@ -27,6 +27,15 @@ import {
 } from './viamobilidade-stations';
 
 describe('rail station name aliases', () => {
+  it('keeps direct station references and operator lookups on the configured lines', () => {
+    for (const line of RAIL_LINES) {
+      expect(line.stations).toBe(getStaticRailStationsByLine(line.lineId));
+      expect(AGENCIES_DATA[line.agency].type).toBe('rail');
+      expect(getRouteAgency(line.lineId)).toBe(line.agency);
+      expect(LINE_AGENCY_MAPPING[line.code]).toBe(line.agency);
+    }
+  });
+
   it.each(['L4', 'L8', 'L9'] satisfies NextTrainLineCode[])(
     'uses the canonical catalog as the %s next-train station source',
     (lineCode) => {

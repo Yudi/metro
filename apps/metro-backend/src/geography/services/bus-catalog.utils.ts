@@ -1,7 +1,12 @@
+import {
+  getBusRouteDisplayId,
+  getBusStopDisplayId,
+  resolveBusAgency,
+  supportsBusPredictions,
+} from '@metro/shared/utils';
+import { transitConfig } from '../../cities/transit-city';
 import { extractBusPlatform } from '../../transit-data/physical-stop-matcher';
 import { BusFare, BusRoute, BusStop } from '../entities/geography.entity';
-
-export type BusSourceAgency = 'sptrans' | 'artesp';
 
 export interface BusRouteRow {
   route_id: string;
@@ -40,43 +45,24 @@ export interface StopServiceInfoLike {
 }
 
 export function normalizeBusSourceAgency(
-  value: unknown,
+  value: string | null | undefined,
   sourceId?: string | null,
-): BusSourceAgency {
-  if (
-    String(value ?? '')
-      .trim()
-      .toLowerCase() === 'artesp'
-  ) {
-    return 'artesp';
-  }
-
-  return String(sourceId ?? '')
-    .toLowerCase()
-    .startsWith('artesp:')
-    ? 'artesp'
-    : 'sptrans';
+): string {
+  return resolveBusAgency(sourceId ?? '', value, transitConfig.city);
 }
 
 export function isRailRoute(routeId: string, routeType?: number): boolean {
-  return (
-    routeType === 1 ||
-    routeType === 2 ||
-    routeId.startsWith('METRÔ') ||
-    routeId.startsWith('CPTM')
-  );
+  return routeType === 1 || routeType === 2 ||
+    transitConfig.railRoutePrefixes.some((prefix) => routeId.startsWith(prefix));
 }
 
 export function supportsBusRealtime(
   routeId: string,
-  sourceAgency: unknown,
+  sourceAgency: string | null | undefined,
   routeType?: number,
 ): boolean {
-  return (
-    !/^artesp[:/]/i.test(routeId) &&
-    normalizeBusSourceAgency(sourceAgency) === 'sptrans' &&
-    !isRailRoute(routeId, routeType)
-  );
+  return !isRailRoute(routeId, routeType) &&
+    supportsBusPredictions({ routeId, sourceAgency }, transitConfig.city);
 }
 
 export function parseBusFares(value: unknown): BusFare[] {
@@ -118,9 +104,7 @@ export function mapBusRoute(row: BusRouteRow): BusRoute {
     row.route_id,
   );
   const routeId = row.route_id;
-  const sourceId =
-    row.source_id?.trim() ||
-    (sourceAgency === 'artesp' ? routeId.replace(/^artesp:/i, '') : routeId);
+  const sourceId = getBusRouteDisplayId({ routeId, sourceId: row.source_id });
 
   return {
     id: routeId,
@@ -134,7 +118,7 @@ export function mapBusRoute(row: BusRouteRow): BusRoute {
     textColor: row.route_text_color || '',
     supportsRealtime: supportsBusRealtime(
       routeId,
-      sourceAgency,
+      row.source_agency,
       row.route_type,
     ),
     fares: parseBusFares(row.fares),
@@ -150,11 +134,7 @@ export function mapBusStop(
 ): BusStop {
   const sourceAgency = normalizeBusSourceAgency(row.source_agency, row.stop_id);
   const stopId = row.physical_stop_id || row.stop_id;
-  const sourceId =
-    row.source_id?.trim() ||
-    (sourceAgency === 'artesp'
-      ? row.stop_id.replace(/^artesp:/i, '')
-      : row.stop_id);
+  const sourceId = getBusStopDisplayId({ stopId: row.stop_id, sourceId: row.source_id });
   const mergedStopIds = Array.from(
     new Set(row.merged_stop_ids?.filter(Boolean) ?? [row.stop_id]),
   ).sort();

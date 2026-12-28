@@ -1,7 +1,9 @@
+import type { TransitServiceArea } from '@metro/shared/cities';
 import type { BusFare } from '@metro/shared/utils';
 import type { BusTerminalSummary } from '@metro/shared/bus-terminal-contracts';
 
 export interface TypesenseRoute {
+  serviceArea?: TransitServiceArea | null;
   favoriteCode?: string;
   destination?: string;
   isCircular?: boolean;
@@ -20,6 +22,7 @@ export interface TypesenseRoute {
 }
 
 export interface TypesenseStop {
+  serviceArea?: TransitServiceArea;
   id: string;
   stop_id: string;
   stop_name: string;
@@ -38,7 +41,7 @@ export interface TypesenseStop {
 export type TypesenseSearchResult =
   | { type: 'route'; document: TypesenseRoute }
   | { type: 'stop'; document: TypesenseStop }
-  | { type: 'terminal'; document: BusTerminalSummary };
+  | { type: 'terminal'; document: BusTerminalSummary & { serviceArea?: TransitServiceArea } };
 
 export interface TypesenseSearchResponse {
   success: boolean;
@@ -66,6 +69,7 @@ export interface SearchGraphQLBusRoute
 
 export interface SearchGraphQLBusStop extends SearchGraphQLResultBase {
   __typename: 'SearchBusStop';
+  serviceArea?: TransitServiceArea | null;
   stop_id: string;
   stop_name: string;
   stop_desc?: string | null;
@@ -81,6 +85,7 @@ export interface SearchGraphQLBusStop extends SearchGraphQLResultBase {
 export interface SearchGraphQLBusTerminal
   extends SearchGraphQLResultBase, Omit<BusTerminalSummary, 'latitude' | 'longitude'> {
   __typename: 'SearchBusTerminal';
+  serviceArea?: TransitServiceArea | null;
   terminalLatitude: number;
   terminalLongitude: number;
 }

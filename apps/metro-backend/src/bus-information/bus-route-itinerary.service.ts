@@ -138,7 +138,7 @@ export class BusRouteItineraryService {
     }
 
     const route = this.mapRoute(routeRow);
-    const sourceAgency = normalizeBusSourceAgency(routeRow.source_agency);
+    const sourceAgency = normalizeBusSourceAgency(routeRow.source_agency, routeRow.route_id);
 
     try {
       const trips = await this.getActiveTripPatterns(
@@ -198,7 +198,7 @@ export class BusRouteItineraryService {
 
   private async getActiveTripPatterns(
     routeId: string,
-    sourceAgency: 'sptrans' | 'artesp',
+    sourceAgency: string,
     date: string,
     weekday: number,
   ): Promise<ItineraryTripPatternRow[]> {
@@ -271,7 +271,7 @@ export class BusRouteItineraryService {
 
   private async getRepresentativeStops(
     tripIds: string[],
-    sourceAgency: 'sptrans' | 'artesp',
+    sourceAgency: string,
   ): Promise<ItineraryStopMap> {
     const rows = await this.prisma.$queryRaw<ItineraryStopRow[]>`
       SELECT
@@ -309,7 +309,7 @@ export class BusRouteItineraryService {
 
   private async getFrequencies(
     tripIds: string[],
-    sourceAgency: 'sptrans' | 'artesp',
+    sourceAgency: string,
   ): Promise<Map<string, ItineraryFrequencyRow[]>> {
     const rows = await this.prisma.$queryRaw<ItineraryFrequencyRow[]>`
       SELECT

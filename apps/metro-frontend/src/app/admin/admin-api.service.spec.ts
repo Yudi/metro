@@ -20,6 +20,7 @@ import {
   ADMIN_ACCOUNTS_QUERY,
   ADMIN_IMAGE_LICENSES_QUERY,
   ADMIN_IMAGES_QUERY,
+  ADMIN_IMAGED_MEDIA_RESOURCES_QUERY,
   ADMIN_MEDIA_RESOURCES_QUERY,
   CREATE_ADMIN_IMAGE_LICENSE_MUTATION,
   DELETE_ADMIN_IMAGE_LICENSE_MUTATION,
@@ -84,12 +85,18 @@ describe('AdminApiService', () => {
   });
 
   it('uses GraphQL variables for media resource search and image listing', () => {
+    service.listImagedMediaResources('previous').subscribe();
+    const page = http.expectOne('/api/graphql');
+    expect(page.request.body.query).toBe(ADMIN_IMAGED_MEDIA_RESOURCES_QUERY);
+    expect(page.request.body.variables).toEqual({ cityId: 'sp', after: 'previous' });
+    page.flush({ data: { adminImagedMediaResources: { resources: [], nextCursor: null } } });
+
     service.searchMediaResources('Estação Luz').subscribe((resources) => {
       expect(resources).toEqual([MEDIA_STATION_FIXTURE]);
     });
     const search = http.expectOne('/api/graphql');
     expect(search.request.body.query).toBe(ADMIN_MEDIA_RESOURCES_QUERY);
-    expect(search.request.body.variables).toEqual({ query: 'Estação Luz' });
+    expect(search.request.body.variables).toEqual({ cityId: 'sp', query: 'Estação Luz' });
     search.flush({ data: { adminMediaResources: [MEDIA_STATION_FIXTURE] } });
 
     service.listImages(MEDIA_STATION_FIXTURE.identity).subscribe((images) => {
@@ -97,7 +104,7 @@ describe('AdminApiService', () => {
     });
     const images = http.expectOne('/api/graphql');
     expect(images.request.body.query).toBe(ADMIN_IMAGES_QUERY);
-    expect(images.request.body.variables).toEqual({ identity: 'luz' });
+    expect(images.request.body.variables).toEqual({ cityId: 'sp', identity: 'luz' });
     images.flush({ data: { adminImages: [IMAGE_ENTRY_FIXTURE] } });
   });
 
@@ -127,7 +134,7 @@ describe('AdminApiService', () => {
       variables: { file: null; metadata: AdminImageInput };
     };
     expect(operations.query).toBe(UPLOAD_ADMIN_IMAGE_MUTATION);
-    expect(operations.variables).toEqual({ file: null, metadata });
+    expect(operations.variables).toEqual({ cityId: 'sp', file: null, metadata });
     expect(JSON.parse(body.get('map') as string)).toEqual({
       '0': ['variables.file'],
     });
@@ -150,6 +157,7 @@ describe('AdminApiService', () => {
     const update = http.expectOne('/api/graphql');
     expect(update.request.body.query).toBe(UPDATE_ADMIN_IMAGE_MUTATION);
     expect(update.request.body.variables).toEqual({
+      cityId: 'sp',
       key: IMAGE_ENTRY_FIXTURE.key,
       metadata,
     });
@@ -161,7 +169,7 @@ describe('AdminApiService', () => {
     });
     const remove = http.expectOne('/api/graphql');
     expect(remove.request.body.query).toBe(DELETE_ADMIN_IMAGE_MUTATION);
-    expect(remove.request.body.variables).toEqual({ key: IMAGE_ENTRY_FIXTURE.key });
+    expect(remove.request.body.variables).toEqual({ cityId: 'sp', key: IMAGE_ENTRY_FIXTURE.key });
     remove.flush({ data: { deleteAdminImage: false } });
     expect(invalidatePublicImages).toHaveBeenCalledTimes(1);
 

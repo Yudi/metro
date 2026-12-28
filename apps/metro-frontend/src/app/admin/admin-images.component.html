@@ -1,7 +1,7 @@
 <section class="admin-page" aria-labelledby="images-title">
   <header class="page-heading">
     <div>
-      <h2 id="images-title">Imagens</h2>
+      <h2 id="images-title">Imagens · {{ cityContext.city().name }}</h2>
     </div>
   </header>
 
@@ -142,7 +142,7 @@
         } @else if (copyrights().length === 0) {
           <p class="license-notice">
             Cadastre uma licença antes de enviar.
-            <a routerLink="/sp/admin/direitos-autorais">Gerenciar licenças</a>
+            <a routerLink="../direitos-autorais">Gerenciar licenças</a>
           </p>
         }
 

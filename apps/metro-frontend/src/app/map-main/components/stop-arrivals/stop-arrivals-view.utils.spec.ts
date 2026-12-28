@@ -37,7 +37,7 @@ describe('next arrival estimate', () => {
   afterEach(() => jest.useRealTimers());
 
   it('uses the nearest valid vehicle time across the route arrivals', () => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-10-10T12:00:00'));
+    jest.useFakeTimers().setSystemTime(new Date('2026-10-10T12:00:00-03:00'));
 
     expect(
       getNextArrivalEstimate([
@@ -65,15 +65,21 @@ describe('next arrival estimate', () => {
   });
 
   it('keeps the header estimate and vehicle countdown aligned at the current minute', () => {
-    jest.useFakeTimers().setSystemTime(new Date(2026, 9, 10, 12, 0, 59));
+    jest.useFakeTimers().setSystemTime(new Date('2026-10-10T12:00:59-03:00'));
     const timedLine = { ...line, vs: [createVehicle(1, '12:00')] };
 
     expect(getNextArrivalEstimate([timedLine])).toBe('0 min');
     expect(getMinutesUntilArrival('12:00')).toBe('Chegando');
   });
 
+  it('interprets wall-clock predictions in the service network even when the device clock differs', () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-10-10T16:00:00Z'));
+    expect(getMinutesUntilArrival('12:08', 'America/Manaus')).toBe('Em 8 min');
+    expect(getMinutesUntilArrival('13:08', 'America/Sao_Paulo')).toBe('Em 8 min');
+  });
+
   it('switches to hours at one hour and handles estimates across midnight', () => {
-    jest.useFakeTimers().setSystemTime(new Date(2026, 9, 10, 12, 0));
+    jest.useFakeTimers().setSystemTime(new Date('2026-10-10T12:00:00-03:00'));
 
     expect(getNextArrivalEstimate([{ ...line, vs: [createVehicle(1, '12:59')] }])).toBe(
       '59 min',
@@ -86,7 +92,7 @@ describe('next arrival estimate', () => {
     );
     expect(getMinutesUntilArrival('13:05')).toBe('Em 1h05min');
 
-    jest.setSystemTime(new Date(2026, 9, 10, 23, 50));
+    jest.setSystemTime(new Date('2026-10-10T23:50:00-03:00'));
     expect(getNextArrivalEstimate([{ ...line, vs: [createVehicle(1, '00:55')] }])).toBe(
       '1h05min',
     );

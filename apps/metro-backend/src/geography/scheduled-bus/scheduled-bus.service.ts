@@ -1,13 +1,15 @@
+import { scheduledAgencyIds, transitConfig } from '../../cities/transit-city';
+import { localTime } from '@metro/shared/cities/clock';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { extractBusPlatform } from '../../transit-data/physical-stop-matcher';
 import { ScheduledBusDeparture } from '../entities/geography.entity';
 
-const TIME_ZONE = 'America/Sao_Paulo';
 const LOOKAHEAD_DAYS = 7;
 const DAY_MS = 86_400_000;
 
 export interface ScheduledStopTimeRow {
+  sourceAgency: string;
   routeId: string;
   routeShortName: string;
   tripId: string;
@@ -24,38 +26,16 @@ export interface ScheduledStopTimeRow {
   exceptions: Array<{ date: string; exceptionType: number }> | null;
 }
 
-function serviceDays(now: Date) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(now);
-  const part = (type: string) =>
-    Number(parts.find((item) => item.type === type)?.value);
-  const civilMidnight = Date.UTC(part('year'), part('month') - 1, part('day'));
-  const offsets = new Intl.DateTimeFormat('en-US', {
-    timeZone: TIME_ZONE,
-    timeZoneName: 'longOffset',
-  });
-  // The importer accepts GTFS hours 00..99, so check four previous service days.
+function serviceDays(now: Date, timeZone: string) {
+  const today = localTime(now, timeZone).toPlainDate();
+  // GTFS permits 00..99 hours. Its day starts twelve hours before local noon.
   return Array.from({ length: LOOKAHEAD_DAYS + 5 }, (_, index) => {
-    const civilDate = new Date(civilMidnight + (index - 4) * DAY_MS);
-    const offsetName =
-      offsets
-        .formatToParts(new Date(civilDate.getTime() + DAY_MS / 2))
-        .find((item) => item.type === 'timeZoneName')?.value ?? '';
-    const offset = /GMT([+-])(\d{2}):(\d{2})/.exec(offsetName);
-    if (!offset) throw new Error('Unable to determine GTFS service timezone');
-    const offsetMs =
-      (Number(offset[2]) * 60 + Number(offset[3])) *
-      60_000 *
-      (offset[1] === '+' ? 1 : -1);
+    const date = today.add({ days: index - 4 });
+    const noon = date.toZonedDateTime({ timeZone, plainTime: '12:00' });
     return {
-      date: civilDate.toISOString().slice(0, 10).replace(/-/g, ''),
-      weekday: civilDate.getUTCDay(),
-      // GTFS service time is measured from local noon minus twelve hours.
-      start: civilDate.getTime() - offsetMs,
+      date: date.toString().replace(/-/g, ''),
+      weekday: date.dayOfWeek % 7,
+      start: noon.epochMilliseconds - DAY_MS / 2,
     };
   });
 }
@@ -66,8 +46,9 @@ export function selectScheduledDepartures(
   now: Date,
   limit: number,
   perRouteLimit?: number,
+  timeZone = transitConfig.city.timeZone,
 ): ScheduledBusDeparture[] {
-  const days = serviceDays(now);
+  const days = serviceDays(now, timeZone);
   const from = now.getTime();
   const until = from + LOOKAHEAD_DAYS * DAY_MS;
   const result: ScheduledBusDeparture[] = [];
@@ -110,7 +91,7 @@ export function selectScheduledDepartures(
         headsign: row.headsign,
         directionId: row.directionId,
         departureTime,
-        sourceAgency: 'artesp',
+        sourceAgency: row.sourceAgency,
         platformCode: extractBusPlatform(
           row.stopName,
           row.stopDescription,
@@ -169,7 +150,7 @@ export class ScheduledBusService {
     }
     // Retrieve only this physical stop's scheduled rows through indexed source IDs.
     // Calendar evaluation happens once per row in the pure, time-testable selector.
-    // Frequency templates are not exact departures; this Artesp snapshot has none.
+    // Only agencies publishing exact departures participate. Exclude frequency templates.
     const rows = await this.prisma.$queryRaw<ScheduledStopTimeRow[]>`
       WITH physical_stop AS (
         SELECT COALESCE((SELECT physical_stop_id FROM public.physical_stop_members
@@ -182,7 +163,7 @@ export class ScheduledBusService {
         SELECT service_id, jsonb_agg(jsonb_build_object('date', date, 'exceptionType', exception_type)) AS dates
         FROM public."Gtfs_CalendarDate" GROUP BY service_id
       )
-      SELECT DISTINCT r.route_id AS "routeId", r.route_short_name AS "routeShortName",
+      SELECT DISTINCT r.source_agency AS "sourceAgency", r.route_id AS "routeId", r.route_short_name AS "routeShortName",
         t.trip_id AS "tripId", t.trip_headsign AS headsign, t.direction_id AS "directionId",
         st.departure_time AS departure, s.stop_name AS "stopName", s.stop_desc AS "stopDescription",
         s.platform_code AS "platformCode", c.start_date AS "startDate", c.end_date AS "endDate",
@@ -191,7 +172,7 @@ export class ScheduledBusService {
       FROM members
       JOIN public."Gtfs_StopTime" st ON st.stop_id = members.stop_id
       JOIN public."Gtfs_Trip" t ON t.trip_id = st.trip_id
-      JOIN public."Gtfs_Route" r ON r.route_id = t.route_id AND r.source_agency = 'artesp'
+      JOIN public."Gtfs_Route" r ON r.route_id = t.route_id AND r.source_agency = ANY(${scheduledAgencyIds}::text[])
       JOIN public."Gtfs_Stop" s ON s.stop_id = st.stop_id
       LEFT JOIN public."Gtfs_Calendar" c ON c.service_id = t.service_id
       LEFT JOIN exceptions ON exceptions.service_id = t.service_id

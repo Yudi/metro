@@ -6,25 +6,33 @@ import {
   formatRoutingStep,
   groupConsecutiveRoutingSteps,
   hasRoutingStepLevelChange,
-  formatSaoPauloDateTimeInput,
-  formatSaoPauloTime,
-  formatSaoPauloJourneyTime,
+  formatJourneyDateTimeInput,
+  formatJourneyClock,
+  formatJourneyTime,
   getRoutingDataLabel,
   getItineraryCoordinates,
-  saoPauloDateTimeToIso,
+  journeyDateTimeToIso,
 } from './routing.utils';
 import { JOURNEY_STORY_PLAN } from './routing.fixtures';
 
 describe('routing.utils', () => {
+  it('uses the selected city for input, departure and day rollover', () => {
+    const city = { timeZone: 'America/Manaus', locale: 'pt-BR' };
+    const reference = '2026-10-17T03:30:00Z';
+    expect(formatJourneyDateTimeInput(new Date(reference), city)).toBe('2026-10-16T23:30');
+    expect(journeyDateTimeToIso('2026-10-16T23:30', city)).toBe('2026-10-17T03:30:00.000Z');
+    expect(formatJourneyTime('2026-10-17T04:10:00Z', reference, city)).toBe('00:10 (+1)');
+  });
+
   it('marks later service days without repeating calendar dates', () => {
     const requested = '2026-10-17T02:30:00Z'; // 16 October, 23:30 in São Paulo.
-    expect(formatSaoPauloJourneyTime('2026-10-17T02:39:00Z', requested)).toBe('23:39');
-    expect(formatSaoPauloJourneyTime('2026-10-17T04:14:00Z', requested)).toBe('01:14 (+1)');
-    expect(formatSaoPauloJourneyTime('2026-10-17T08:00:00Z', requested)).toBe('05:00 (+1)');
-    expect(formatSaoPauloJourneyTime('2026-10-18T08:00:00Z', requested)).toBe('05:00 (+2)');
-    expect(formatSaoPauloJourneyTime('2027-01-01T08:00:00Z', '2027-01-01T02:30:00Z'))
+    expect(formatJourneyTime('2026-10-17T02:39:00Z', requested)).toBe('23:39');
+    expect(formatJourneyTime('2026-10-17T04:14:00Z', requested)).toBe('01:14 (+1)');
+    expect(formatJourneyTime('2026-10-17T08:00:00Z', requested)).toBe('05:00 (+1)');
+    expect(formatJourneyTime('2026-10-18T08:00:00Z', requested)).toBe('05:00 (+2)');
+    expect(formatJourneyTime('2027-01-01T08:00:00Z', '2027-01-01T02:30:00Z'))
       .toBe('05:00 (+1)');
-    expect(formatSaoPauloJourneyTime('2026-10-16T17:04:00Z', '2026-10-19T17:00:00Z'))
+    expect(formatJourneyTime('2026-10-16T17:04:00Z', '2026-10-19T17:00:00Z'))
       .toBe('14:04');
   });
 
@@ -48,16 +56,16 @@ describe('routing.utils', () => {
   });
 
   it('converts São Paulo wall-clock input into a UTC instant', () => {
-    expect(saoPauloDateTimeToIso('2026-10-16T12:30')).toBe(
+    expect(journeyDateTimeToIso('2026-10-16T12:30')).toBe(
       '2026-10-16T15:30:00.000Z',
     );
-    expect(saoPauloDateTimeToIso('2026-02-30T12:30')).toBeNull();
-    expect(saoPauloDateTimeToIso('2026-10-16T25:30')).toBeNull();
+    expect(journeyDateTimeToIso('2026-02-30T12:30')).toBeNull();
+    expect(journeyDateTimeToIso('2026-10-16T25:30')).toBeNull();
   });
 
   it('formats the planner time input and trip times in São Paulo time', () => {
-    expect(formatSaoPauloTime('2026-10-16T15:30:00.000Z')).toBe('12:30');
-    expect(formatSaoPauloDateTimeInput(new Date('2026-10-16T15:30:00.000Z')))
+    expect(formatJourneyClock('2026-10-16T15:30:00.000Z')).toBe('12:30');
+    expect(formatJourneyDateTimeInput(new Date('2026-10-16T15:30:00.000Z')))
       .toBe('2026-10-16T12:30');
   });
 

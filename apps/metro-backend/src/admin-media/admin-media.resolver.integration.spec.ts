@@ -220,9 +220,21 @@ describe('Admin media GraphQL HTTP lifecycle', () => {
     convertToAvif.mockClear();
   });
 
+  it('requires a supported catalog for image operations even for an administrator', async () => {
+    for (const query of [
+      'query { adminMediaResources(query: "Luz") { identity } }',
+      'query { adminImagedMediaResources(cityId: "other") { nextCursor } }',
+      'mutation { deleteAdminImage(cityId: "other", key: "station-images/metro/luz.avif") }',
+    ]) {
+      const response = await executeJson(query, 'admin');
+      expect(response.payload.errors?.length).toBeGreaterThan(0);
+    }
+    expect(removeImageWithRestore).not.toHaveBeenCalled();
+  });
+
   it('guards GraphQL operations, searches scopes, converts real PNG bytes, updates attribution, and deletes records', async () => {
     const unauthenticated = await executeJson(
-      'query { adminMediaResources(query: "Luz") { identity } }',
+      'query { adminMediaResources(cityId: "sp", query: "Luz") { identity } }',
     );
     expect(unauthenticated.response.headers.get('cache-control')).toBe('no-store');
     expect(unauthenticated.payload.errors?.[0]?.extensions?.['code']).toBe(
@@ -230,12 +242,12 @@ describe('Admin media GraphQL HTTP lifecycle', () => {
     );
 
     const forbidden = await executeJson(
-      'query { adminMediaResources(query: "Luz") { identity } }',
+      'query { adminMediaResources(cityId: "sp", query: "Luz") { identity } }',
       'regular',
     );
     expect(forbidden.payload.errors?.[0]?.extensions?.['code']).toBe('FORBIDDEN');
 
-    const browseQuery = 'query { adminImagedMediaResources { resources { identity } nextCursor } }';
+    const browseQuery = 'query { adminImagedMediaResources(cityId: "sp") { resources { identity } nextCursor } }';
     const forbiddenBrowse = await executeJson(browseQuery, 'regular');
     expect(forbiddenBrowse.payload.errors?.[0]?.extensions?.['code']).toBe('FORBIDDEN');
     const emptyBrowse = await executeJson(browseQuery, 'admin');
@@ -245,7 +257,7 @@ describe('Admin media GraphQL HTTP lifecycle', () => {
     });
 
     const resources = await executeJson(
-      'query { adminMediaResources(query: "Luz") { kind identity name scopes { id label } } }',
+      'query { adminMediaResources(cityId: "sp", query: "Luz") { kind identity name serviceArea { id name } scopes { id label } } }',
       'admin',
     );
     const resourceRows = resources.payload.data?.['adminMediaResources'] as Array<{
@@ -260,7 +272,7 @@ describe('Admin media GraphQL HTTP lifecycle', () => {
       ]),
     }));
     const terminalResources = await executeJson(
-      'query { adminMediaResources(query: "Central") { identity scopes { id label } } }',
+      'query { adminMediaResources(cityId: "sp", query: "Central") { identity scopes { id label } } }',
       'admin',
     );
     expect(terminalResources.payload.data?.['adminMediaResources']).toContainEqual(
@@ -367,7 +379,7 @@ describe('Admin media GraphQL HTTP lifecycle', () => {
 
     const updateResult = await executeJson(`
       mutation UpdateImage($key: String!, $metadata: AdminImageInput!) {
-        updateAdminImage(key: $key, metadata: $metadata) { ${IMAGE_FIELDS} }
+        updateAdminImage(cityId: "sp", key: $key, metadata: $metadata) { ${IMAGE_FIELDS} }
       }
     `, 'admin', {
       key: second.key,
@@ -403,7 +415,7 @@ describe('Admin media GraphQL HTTP lifecycle', () => {
     expect(updateLicense.payload.errors).toBeUndefined();
     const listResult = await executeJson(`
       query Images($identity: String!) {
-        adminImages(identity: $identity) { ${IMAGE_FIELDS} }
+        adminImages(cityId: "sp", identity: $identity) { ${IMAGE_FIELDS} }
       }
     `, 'admin', { identity: MEDIA_STATION_FIXTURE.identity });
     expect(listResult.payload.data?.['adminImages']).toMatchObject([
@@ -421,7 +433,7 @@ describe('Admin media GraphQL HTTP lifecycle', () => {
     expect(referencedLicenseDelete.payload.errors?.[0]?.extensions?.['code']).toBe('CONFLICT');
 
     const deleteFirst = await executeJson(`
-      mutation DeleteImage($key: String!) { deleteAdminImage(key: $key) }
+      mutation DeleteImage($key: String!) { deleteAdminImage(cityId: "sp", key: $key) }
     `, 'admin', { key: first.key });
     expect(deleteFirst.payload.data?.['deleteAdminImage']).toBe(true);
     expect(removeImageWithRestore).toHaveBeenCalledWith(
@@ -435,7 +447,7 @@ describe('Admin media GraphQL HTTP lifecycle', () => {
     ).toBe(true);
 
     const deleteSecond = await executeJson(`
-      mutation DeleteImage($key: String!) { deleteAdminImage(key: $key) }
+      mutation DeleteImage($key: String!) { deleteAdminImage(cityId: "sp", key: $key) }
     `, 'admin', { key: second.key });
     expect(deleteSecond.payload.data?.['deleteAdminImage']).toBe(true);
     const deleteLicense = await executeJson(`
@@ -508,7 +520,7 @@ describe('Admin media GraphQL HTTP lifecycle', () => {
     const form = new FormData();
     form.set('operations', JSON.stringify({
       query: `mutation Upload($file: File!, $metadata: AdminImageInput!) {
-        uploadAdminImage(file: $file, metadata: $metadata) { ${IMAGE_FIELDS} }
+        uploadAdminImage(cityId: "sp", file: $file, metadata: $metadata) { ${IMAGE_FIELDS} }
       }`,
       variables: { file: null, metadata },
     }));

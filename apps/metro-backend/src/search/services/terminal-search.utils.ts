@@ -1,3 +1,6 @@
+import type { TransitServiceArea } from '@metro/shared/cities';
+import { commonServiceArea } from '../../cities/service-area-catalog';
+import { getStopServiceArea } from './bus-search-document';
 import type { BusTerminalSummary } from '@metro/shared/bus-terminal-contracts';
 import {
   normalizeTerminalSearchText,
@@ -8,6 +11,7 @@ import type { SearchResult, StopDocument } from './typesense.types';
 export interface TerminalSearchHit {
   type: 'busTerminal';
   document: BusTerminalSummary;
+  serviceArea?: TransitServiceArea;
   score?: number;
   highlights?: Record<string, unknown>;
 }
@@ -53,9 +57,13 @@ export function aggregateTerminalSearchHits(
       continue;
     }
     const previous = terminals.get(terminal.id);
-    if (!previous || (hit.score ?? 0) > (previous.score ?? 0)) {
-      terminals.set(terminal.id, { type: 'busTerminal', document: terminal, score: hit.score });
-    }
+    const area = getStopServiceArea(hit.document as StopDocument);
+    terminals.set(terminal.id, {
+      type: 'busTerminal',
+      document: terminal,
+      score: (previous?.score ?? 0) > (hit.score ?? 0) ? previous?.score : hit.score,
+      serviceArea: previous ? commonServiceArea([previous.serviceArea, area]) : area,
+    });
   }
   // Search spelling aliases may match even when the stop index uses expanded names.
   const tokens = normalized.split(/\s+/);

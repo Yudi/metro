@@ -1,14 +1,14 @@
+import { DEFAULT_CITY, type TransitCity } from '@metro/shared/cities';
 import {
   AGENCIES_DATA,
   TransitAgency,
   findOlhoVivoGtfsDirection,
   formatBusFare,
-  formatScheduledBusDepartureTime,
   getAgencyIconPath,
   getOlhoVivoDestination,
-  isArtespRoute,
+  getTransitTimeDifferenceMinutes,
   sortBusRoutesByAgency,
-  supportsSptransRealtime,
+  supportsBusPredictions,
 } from '@metro/shared/utils';
 import type {
   BusRouteGraphQL,
@@ -24,11 +24,11 @@ import type {
 
 export const VISIBLE_VEHICLE_COUNT = 2;
 
-export function getNextArrivalEstimate(lines: LineWithVehicles[]): string | null {
+export function getNextArrivalEstimate(lines: LineWithVehicles[], timeZone = DEFAULT_CITY.timeZone): string | null {
   const now = new Date();
   const minutes = lines.flatMap((line) =>
     line.vs.flatMap((vehicle) => {
-      const estimate = vehicle.t ? getArrivalMinutes(vehicle.t, now) : null;
+      const estimate = vehicle.t ? getArrivalMinutes(vehicle.t, now, timeZone) : null;
       return estimate === null ? [] : [estimate];
     }),
   );
@@ -36,8 +36,8 @@ export function getNextArrivalEstimate(lines: LineWithVehicles[]): string | null
   return formatArrivalDuration(Math.min(...minutes));
 }
 
-export function getMinutesUntilArrival(arrivalTime: string): string {
-  const minutes = getArrivalMinutes(arrivalTime, new Date());
+export function getMinutesUntilArrival(arrivalTime: string, timeZone = DEFAULT_CITY.timeZone): string {
+  const minutes = getArrivalMinutes(arrivalTime, new Date(), timeZone);
   if (minutes === null) return arrivalTime;
   return minutes === 0 ? 'Chegando' : `Em ${formatArrivalDuration(minutes)}`;
 }
@@ -48,11 +48,8 @@ function formatArrivalDuration(minutes: number): string {
     : `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}min`;
 }
 
-function getArrivalMinutes(arrivalTime: string, now: Date): number | null {
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(arrivalTime)) return null;
-  const [hours, minutes] = arrivalTime.split(':').map(Number);
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
-  return (hours * 60 + minutes - currentMinutes + 1440) % 1440;
+function getArrivalMinutes(arrivalTime: string, now: Date, timeZone: string): number | null {
+  return getTransitTimeDifferenceMinutes(arrivalTime, { now, timeZone, serviceDayRolloverMinutes: 0 });
 }
 
 export function getVisibleVehicles(
@@ -72,30 +69,19 @@ export function getHiddenVehiclesLabel(line: LineWithVehicles): string {
   return `Mostrar mais ${hiddenVehicleCount} ${vehicleLabel}`;
 }
 
-export function getRouteFareLabel(route: BusRouteGraphQL): string | null {
+export function getRouteFareLabel(route: BusRouteGraphQL, city: TransitCity = DEFAULT_CITY): string | null {
   const fares = route.fares ?? [];
   if (fares.length > 0) {
     return fares.map((fare) => formatBusFare(fare)).join(', ');
   }
 
-  return supportsSptransRealtime(route) ? null : 'Tarifa não informada';
-}
-
-export function getRouteAgencyLabel(route: BusRouteGraphQL): string {
-  const agency = route.sourceAgency?.trim().toLowerCase();
-  if (agency === 'artesp' || isArtespRoute(route)) return 'Artesp';
-  if (agency === 'sptrans' || !agency) return 'SPTrans';
-  return agency.toUpperCase();
+  return supportsBusPredictions(route, city) ? null : 'Tarifa não informada';
 }
 
 export function getScheduledDepartureKey(
   departure: ScheduledBusDepartureGraphQL,
 ): string {
   return `${departure.routeId}:${departure.tripId}:${departure.directionId}:${departure.departureTime}`;
-}
-
-export function getScheduledDepartureTime(departureTime: string): string {
-  return formatScheduledBusDepartureTime(departureTime);
 }
 
 export function getAgencyLogo(name: string): string | null {
@@ -138,11 +124,12 @@ export function getRailDirectionForLine(
 export function findRailConnectionByShortName(
   connections: Map<string, RouteRailConnectionGraphQL>,
   routeShortName: string,
+  city: TransitCity = DEFAULT_CITY,
 ): RouteRailConnectionGraphQL | undefined {
   const normalizedRoute = normalizeRouteCode(routeShortName);
   return Array.from(connections.values()).find(
     (connection) =>
-      !/^artesp[:/]/i.test(connection.routeId) &&
+      supportsBusPredictions(connection, city) &&
       normalizeRouteCode(connection.routeShortName) === normalizedRoute,
   );
 }
@@ -200,7 +187,7 @@ export function findRouteForArrivalLine(
 ): BusRouteGraphQL | undefined {
   const normalizedRouteCode = normalizeRouteCode(line.c);
   const candidates = routes.filter((route) =>
-    supportsSptransRealtime(route) && normalizeRouteCode(route.shortName) === normalizedRouteCode,
+    supportsBusPredictions(route) && normalizeRouteCode(route.shortName) === normalizedRouteCode,
   );
   const destination = normalizeName(getOlhoVivoDestination(line));
   const exact = candidates.filter((route) => route.destination && normalizeName(route.destination) === destination);

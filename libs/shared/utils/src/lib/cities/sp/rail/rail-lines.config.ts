@@ -2,14 +2,17 @@ import type {
   RailLineInfo,
   RailLineTrafficHand,
 } from '../../../rail/rail-line.utils';
-import { TransitAgency } from '../transit/transit-agency.utils';
+import { type RailAgency, TransitAgency } from '../transit/transit-agency.utils';
 import {
   L1_STATIONS,
   L2_STATIONS,
   L3_STATIONS,
+  L4_STATIONS,
   L5_STATIONS,
   L6_STATIONS,
   L7_STATIONS,
+  L8_STATIONS,
+  L9_STATIONS,
   L10_STATIONS,
   L11_STATIONS,
   L12_STATIONS,
@@ -17,11 +20,6 @@ import {
   L15_STATIONS,
   L17_STATIONS,
 } from './stations/rail-stations.entity';
-import {
-  L4_STATIONS,
-  L8_STATIONS,
-  L9_STATIONS,
-} from './viamobilidade-stations';
 
 /**
  * Static line metadata for São Paulo's metro and metropolitan rail network.
@@ -219,11 +217,23 @@ export const RAIL_LINE_TRAFFIC_HANDS: Readonly<
 };
 
 /** Mapping used when a station record supplies only its numeric line code. */
-export const LINE_AGENCY_MAPPING: Record<number, TransitAgency> =
+export const LINE_AGENCY_MAPPING: Record<number, RailAgency> =
   RAIL_LINES.reduce(
     (acc, line) => {
       acc[line.code] = line.agency;
       return acc;
     },
-    {} as Record<number, TransitAgency>,
+    {} as Record<number, RailAgency>,
   );
+
+/** Date-only values use the network calendar. The end date is exclusive. */
+export const TEMPORARY_OPERATION = {
+  from: '2026-07-24',
+  until: '2026-10-23',
+  lineCodes: [11, 12, 13],
+  agency: TransitAgency.CPTM,
+} as const;
+
+export function isTemporaryOperationDate(date: string): boolean {
+  return date >= TEMPORARY_OPERATION.from && date < TEMPORARY_OPERATION.until;
+}

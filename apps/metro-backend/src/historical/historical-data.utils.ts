@@ -1,9 +1,13 @@
+import { transitConfig } from '../cities/transit-city';
+import { serviceDate } from '@metro/shared/cities/clock';
 import {
   Prisma,
   historical_incident_event_type,
 } from '../../generated/prisma/client';
 import {
   getRailLineByCode,
+  TEMPORARY_OPERATION,
+  isTemporaryOperationDate,
   isActualCptmLine,
   isKnownRailLineCode,
   isSpecialCptmLine,
@@ -25,26 +29,10 @@ export const DEFAULT_HISTORY_LIMIT = 100;
 export const MAX_HISTORY_LIMIT = 500;
 export const BACKEND_LIFECYCLE_SOURCE = 'backend_lifecycle';
 export const RAIL_STATUS_SOURCE = 'rail_status';
-const CPTM_TEMPORARY_START_DATE = '2026-07-24';
-const CPTM_TEMPORARY_END_DATE_EXCLUSIVE = '2026-10-23';
-
-const saoPauloDate = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/Sao_Paulo',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
 
 export function getHeadwayOperationalWindowKey(observedAt: Date): string {
-  return `${getSaoPauloDate(observedAt)}:${getHeadwayBucket(observedAt.getTime())}`;
-}
-
-function getSaoPauloDate(observedAt: Date): string {
-  const parts = saoPauloDate.formatToParts(observedAt);
-  const part = (type: string) =>
-    parts.find((value) => value.type === type)?.value;
-
-  return `${part('year')}-${part('month')}-${part('day')}`;
+  const timeZone = transitConfig.city.timeZone;
+  return `${serviceDate(observedAt, timeZone)}:${getHeadwayBucket(observedAt.getTime(), timeZone)}`;
 }
 
 const NON_INCIDENT_RAIL_STATUS_CODES = new Set<RailStatusCode>([
@@ -320,14 +308,9 @@ export function getRailAgency(
 ): string | undefined {
   const lineNumber =
     typeof lineCode === 'number' ? lineCode : parseRailLineNumber(lineCode);
-  if (lineNumber !== undefined && [11, 12, 13].includes(lineNumber)) {
-    const date = getSaoPauloDate(observedAt);
-    if (
-      date >= CPTM_TEMPORARY_START_DATE &&
-      date < CPTM_TEMPORARY_END_DATE_EXCLUSIVE
-    ) {
-      return 'cptm';
-    }
+  if (lineNumber !== undefined && TEMPORARY_OPERATION.lineCodes.some((code) => code === lineNumber)) {
+    const date = serviceDate(observedAt, transitConfig.city.timeZone);
+    if (isTemporaryOperationDate(date)) return TEMPORARY_OPERATION.agency;
   }
   return lineNumber === undefined
     ? undefined

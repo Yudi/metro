@@ -1,3 +1,4 @@
+import { SAO_PAULO_CITY } from '@metro/shared/cities';
 import {
   type FavoriteRailLineOption,
   type RailLineStatus,
@@ -6,10 +7,13 @@ import {
   getTransitTimeDifferenceMinutes,
   getContrastColor,
   getRailLineByCode,
-  getSptransStopCode,
+  getRealtimeStopCode,
   getBusRouteDisplayId,
-  hasArtespStopData,
-  isArtespRoute,
+  busRouteAgencyLabel,
+  busAgencyForRoute,
+  busStopAgencyLabels,
+  hasScheduledStopData,
+  hasScheduledDepartures,
   formatBusFare,
   formatScheduledBusDepartureTime,
   normalizeHexColor,
@@ -20,8 +24,6 @@ import type {
   BusRouteInsight,
   BusRouteGraphQL,
   BusStopInsight,
-  LiteAgencyKey,
-  LiteAgencyDisplay,
 } from './dashboard.types';
 
 export function routeColor(route: BusRouteInsight | BusRouteGraphQL): string {
@@ -51,7 +53,7 @@ export function formatLineLabel(line: FavoriteRailLineOption): string {
 }
 
 export function formatTrainTime(value: string): string {
-  return formatTransitTime(value, { locale: 'pt-BR' });
+  return formatTransitTime(value, SAO_PAULO_CITY);
 }
 
 export function getBusDestination(line: LiteArrivalLine): string {
@@ -72,16 +74,16 @@ export function getScheduledDepartureTimeParts(departureTime: string): {
     : { time: label, day: null };
 }
 
-export function hasArtespScheduleData(stop: BusStopInsight): boolean {
-  return hasArtespStopData(stop);
+export function hasScheduledServiceData(stop: BusStopInsight): boolean {
+  return hasScheduledStopData(stop, SAO_PAULO_CITY);
 }
 
-export function hasSptransRealtimeData(stop: BusStopInsight): boolean {
-  return getSptransStopCode(stop) !== null;
+export function hasBusPredictions(stop: BusStopInsight): boolean {
+  return getRealtimeStopCode(stop, SAO_PAULO_CITY) !== null;
 }
 
 export function formatScheduledDepartureTime(departureTime: string): string {
-  return formatScheduledBusDepartureTime(departureTime);
+  return formatScheduledBusDepartureTime(departureTime, new Date(), SAO_PAULO_CITY);
 }
 
 export function getScheduledDepartureKey(
@@ -97,77 +99,31 @@ export function routeFareLabel(
     return route.fares.map((fare) => formatBusFare(fare)).join(', ');
   }
 
-  return isArtespRoute(route) ? 'Tarifa não informada' : null;
+  return hasScheduledDepartures(route, SAO_PAULO_CITY) ? 'Tarifa não informada' : null;
 }
 
 export function routeDisplayId(route: BusRouteInsight): string {
   return getBusRouteDisplayId(route);
 }
 
-export function getBusRouteAgencyLabel(
-  route: BusRouteInsight | BusRouteGraphQL,
-): string {
-  const agency = route.sourceAgency?.trim().toLowerCase();
-  if (agency === 'artesp' || isArtespRoute(route)) {
-    return 'Artesp';
-  }
-  if (agency === 'sptrans' || !agency) {
-    return 'SPTrans';
-  }
-  return agency.toUpperCase();
+export function getBusRouteAgencyLabel(route: BusRouteInsight | BusRouteGraphQL): string {
+  return busRouteAgencyLabel(route, SAO_PAULO_CITY);
 }
 
-export function getBusRouteAgencyKey(
-  route: BusRouteInsight | BusRouteGraphQL,
-): LiteAgencyKey | null {
-  const agency = route.sourceAgency?.trim().toLowerCase();
-  if (agency === 'artesp' || isArtespRoute(route)) {
-    return 'artesp';
-  }
-  if (agency === 'sptrans' || !agency) {
-    return 'sptrans';
-  }
-  return null;
+export function getBusRouteAgencyKey(route: BusRouteInsight | BusRouteGraphQL): string | null {
+  return busAgencyForRoute(route, SAO_PAULO_CITY)?.id ?? null;
 }
 
-export function getBusStopAgencies(stop: BusStopInsight): LiteAgencyDisplay[] {
-  const sourceAgency = stop.sourceAgency?.trim();
-  const normalizedAgency = sourceAgency?.toLowerCase();
-  const listedAgencies = (stop.agencies ?? []).map((agency) =>
-    agency.trim().toLowerCase(),
-  );
-  const hasArtesp =
-    normalizedAgency === 'artesp' ||
-    listedAgencies.includes('artesp') ||
-    (stop.mergedStopIds ?? []).some((id) => /^artesp[:/]/i.test(id));
-  const hasSptrans =
-    normalizedAgency === 'sptrans' || listedAgencies.includes('sptrans');
-  const agencies: LiteAgencyDisplay[] = [];
-
-  if (hasSptrans) {
-    agencies.push({ key: 'sptrans', label: 'SPTrans' });
-  }
-  if (hasArtesp) {
-    agencies.push({ key: 'artesp', label: 'Artesp' });
-  }
-  if (
-    agencies.length === 0 &&
-    sourceAgency &&
-    normalizedAgency !== 'sptrans' &&
-    normalizedAgency !== 'artesp'
-  ) {
-    agencies.push({ key: null, label: sourceAgency });
-  }
-
-  return agencies;
+export function getBusStopAgencies(stop: BusStopInsight) {
+  return busStopAgencyLabels(stop, SAO_PAULO_CITY);
 }
 
-export function getAgencyLogoPath(agency: LiteAgencyKey): string {
+export function getAgencyLogoPath(agency: string): string {
   return `/public/shared/agencies/${agency}.svg`;
 }
 
 export function getMinutesUntilArrival(arrivalTime: string): string {
-  const diffMins = getTransitTimeDifferenceMinutes(arrivalTime);
+  const diffMins = getTransitTimeDifferenceMinutes(arrivalTime, SAO_PAULO_CITY);
   if (diffMins === null) {
     return arrivalTime;
   }

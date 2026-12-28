@@ -1,6 +1,7 @@
+import { busAgencyIds } from '../../cities/transit-city';
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { BusRouteRow } from './bus-catalog.utils';
+import type { BusRouteRow, BusStopRow } from './bus-catalog.utils';
 
 export interface GeometryData {
   type: string;
@@ -120,27 +121,9 @@ export class PostGISService {
     minLng: number,
     maxLng: number,
     limit = 100,
-  ): Promise<
-    Array<{
-      id: number;
-      stop_id: string;
-      stop_name: string;
-      stop_desc: string | null;
-      stop_lat: number;
-      stop_lon: number;
-    }>
-  > {
-    const result = await this.prisma.$queryRaw<
-      Array<{
-        id: number;
-        stop_id: string;
-        stop_name: string;
-        stop_desc: string | null;
-        stop_lat: number;
-        stop_lon: number;
-      }>
-    >`
-      SELECT id, stop_id, stop_name, stop_desc, stop_lat, stop_lon
+  ): Promise<BusStopRow[]> {
+    const result = await this.prisma.$queryRaw<BusStopRow[]>`
+      SELECT id, stop_id, stop_name, stop_desc, stop_lat, stop_lon, source_agency, source_id, platform_code
       FROM "public"."Gtfs_Stop"
       WHERE stop_lat BETWEEN ${minLat} AND ${maxLat}
       AND stop_lon BETWEEN ${minLng} AND ${maxLng}
@@ -157,27 +140,9 @@ export class PostGISService {
   async searchStops(
     searchTerm: string,
     limit = 50,
-  ): Promise<
-    Array<{
-      id: number;
-      stop_id: string;
-      stop_name: string;
-      stop_desc: string | null;
-      stop_lat: number;
-      stop_lon: number;
-    }>
-  > {
-    const result = await this.prisma.$queryRaw<
-      Array<{
-        id: number;
-        stop_id: string;
-        stop_name: string;
-        stop_desc: string | null;
-        stop_lat: number;
-        stop_lon: number;
-      }>
-    >`
-      SELECT id, stop_id, stop_name, stop_desc, stop_lat, stop_lon
+  ): Promise<BusStopRow[]> {
+    const result = await this.prisma.$queryRaw<BusStopRow[]>`
+      SELECT id, stop_id, stop_name, stop_desc, stop_lat, stop_lon, source_agency, source_id, platform_code
       FROM "public"."Gtfs_Stop"
       WHERE stop_name ILIKE ${`%${searchTerm}%`}
       OR stop_id ILIKE ${`%${searchTerm}%`}
@@ -226,7 +191,7 @@ export class PostGISService {
         ) fare
       ) fares ON TRUE
       ORDER BY
-        CASE WHEN LOWER(COALESCE(route.source_agency, '')) = 'sptrans' THEN 0 ELSE 1 END,
+        array_position(${busAgencyIds}::text[], LOWER(route.source_agency)),
         route.route_short_name,
         route.route_id
       LIMIT ${limit}

@@ -1,6 +1,9 @@
+import { CityContextService } from '@metro/shared/cities/angular';
+import { routeAgencyIdentity } from '../../../../shared/route-agency';
 import { NgOptimizedImage } from '@angular/common';
 import {
   Component,
+  inject,
   input,
   output,
   ChangeDetectionStrategy,
@@ -13,11 +16,8 @@ import { SelectedRoute, SelectedStop, SelectedBikeStation } from '../map.types';
 import {
   formatBusFare,
   getBusAgencyOrder,
-  getAgencyIconPath,
-  getRouteAgency,
-  isArtespRoute,
+  hasScheduledDepartures,
   normalizeHexColor,
-  TransitAgency,
 } from '@metro/shared/utils';
 
 interface AgencyIdentity {
@@ -32,6 +32,7 @@ interface AgencyIdentity {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapSelectionsPanelComponent {
+  private readonly city = inject(CityContextService).city;
   readonly selectedRoutes = input.required<Map<string, SelectedRoute>>();
   readonly selectedStops = input.required<Map<string, SelectedStop>>();
   readonly selectedBikeStations = input<Map<string, SelectedBikeStation>>(
@@ -52,11 +53,11 @@ export class MapSelectionsPanelComponent {
           getBusAgencyOrder({
             routeId: a.route.routeId ?? a.route.id,
             sourceAgency: a.route.sourceAgency,
-          }) -
+          }, this.city()) -
             getBusAgencyOrder({
               routeId: b.route.routeId ?? b.route.id,
               sourceAgency: b.route.sourceAgency,
-            }) || a.index - b.index,
+            }, this.city()) || a.index - b.index,
       )
       .map(({ route }) => route);
   }
@@ -115,44 +116,19 @@ export class MapSelectionsPanelComponent {
       return route.fares.map((fare) => formatBusFare(fare)).join(', ');
     }
 
-    return isArtespRoute({
+    return hasScheduledDepartures({
       routeId: route.routeId ?? route.id,
       sourceAgency: route.sourceAgency,
-    })
+    }, this.city())
       ? 'Tarifa não informada'
       : null;
   }
 
   getAgencyIdentity(route: SelectedRoute): AgencyIdentity | null {
-    let agency: TransitAgency | undefined;
-    const sourceAgency = route.sourceAgency?.trim().toLowerCase();
-
-    if (
-      isArtespRoute({
-        routeId: route.routeId ?? route.id,
-        sourceAgency,
-      })
-    ) {
-      agency = TransitAgency.ARTESP;
-    } else if (sourceAgency && this.isTransitAgency(sourceAgency)) {
-      agency = sourceAgency;
-    } else if (!sourceAgency) {
-      agency = getRouteAgency(route.shortName);
-      if (!agency) {
-        agency = TransitAgency.SPTRANS;
-      }
-    }
-
-    if (agency) {
-      return {
-        iconPath: getAgencyIconPath(agency),
-      };
-    }
-
-    return sourceAgency ? { iconPath: null } : null;
-  }
-
-  private isTransitAgency(value: string): value is TransitAgency {
-    return Object.values(TransitAgency).includes(value as TransitAgency);
+    return routeAgencyIdentity({
+      routeId: route.routeId ?? route.id,
+      sourceAgency: route.sourceAgency,
+      railReference: route.shortName,
+    }, this.city());
   }
 }

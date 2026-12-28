@@ -1,3 +1,4 @@
+import { CityContextService } from '@metro/shared/cities/angular';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -17,7 +18,6 @@ import {
   type NextTrainArrival,
 } from '../../next-train-websocket.service';
 import {
-  DEFAULT_TRANSIT_TIME_ZONE,
   formatTransitTime,
   getRailLineById,
   getTerminalForDestination,
@@ -87,7 +87,7 @@ import type {
 export class NextTrainCardComponent implements OnInit, OnDestroy {
   private readonly nextTrainService = inject(NextTrainWebsocketService);
   private readonly breathingService = inject(BreathingAnimationService);
-  private readonly transitTimeZone = DEFAULT_TRANSIT_TIME_ZONE;
+  private readonly city = inject(CityContextService).city;
 
   readonly lineCode = input.required<ExtendedNextTrainLineCode>();
 
@@ -398,7 +398,7 @@ export class NextTrainCardComponent implements OnInit, OnDestroy {
       return 'Trem na plataforma';
     }
     return formatTransitTime(train.arrivalTime, {
-      timeZone: this.transitTimeZone,
+      timeZone: this.city().timeZone,
     });
   }
 
@@ -408,7 +408,7 @@ export class NextTrainCardComponent implements OnInit, OnDestroy {
     }
 
     return formatTransitTime(timestamp, {
-      timeZone: this.transitTimeZone,
+      timeZone: this.city().timeZone,
     });
   }
 
@@ -584,7 +584,7 @@ export class NextTrainCardComponent implements OnInit, OnDestroy {
   }
 
   getScheduledArrivalDisplay(service: ScheduledServiceForDisplay): string {
-    return formatScheduledServiceTime(service, this.transitTimeZone);
+    return formatScheduledServiceTime(service, this.city().timeZone);
   }
 
   getScheduledLocation(service: ScheduledServiceForDisplay): string {
@@ -602,7 +602,7 @@ export class NextTrainCardComponent implements OnInit, OnDestroy {
   getScheduledDepartureDisplay(
     departure: ScheduledDepartureForDisplay,
   ): string {
-    return formatScheduledDepartureTime(departure, this.transitTimeZone);
+    return formatScheduledDepartureTime(departure, this.city().timeZone);
   }
 
   getScheduledDepartureTooltip(
@@ -636,7 +636,7 @@ export class NextTrainCardComponent implements OnInit, OnDestroy {
     }
     // Always show time in HH:mm format
     return formatTransitTime(train.arrivalTime, {
-      timeZone: this.transitTimeZone,
+      timeZone: this.city().timeZone,
     });
   }
 

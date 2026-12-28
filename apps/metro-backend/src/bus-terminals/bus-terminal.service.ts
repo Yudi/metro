@@ -1,3 +1,4 @@
+import { getBusStopDisplayId } from '@metro/shared/utils';
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import type {
   BusTerminalDetail,
@@ -48,8 +49,7 @@ function compareStrings(left: string, right: string): number {
 
 function mapTerminalStop(row: BusTerminalRow): BusTerminalStop {
   const sourceAgency = normalizeBusSourceAgency(row.source_agency, row.stop_id);
-  const sourceId = row.source_id?.trim() ||
-    (sourceAgency === 'artesp' ? row.stop_id.replace(/^artesp:/i, '') : row.stop_id);
+  const sourceId = getBusStopDisplayId({ stopId: row.stop_id, sourceId: row.source_id });
   const terminalStop = parseBusTerminalStop(
     row.stop_name,
     row.stop_desc,

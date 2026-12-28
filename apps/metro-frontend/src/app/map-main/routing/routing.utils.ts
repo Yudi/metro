@@ -1,3 +1,5 @@
+import { DEFAULT_CITY, type TransitCity } from '@metro/shared/cities';
+import { localDateTimeToIso, localTime, serviceDate } from '@metro/shared/cities/clock';
 import type {
   RoutingGeometry,
   RoutingItinerary,
@@ -6,7 +8,7 @@ import type {
   RoutingStep,
 } from '@metro/shared/routing-contracts';
 
-const SAO_PAULO_TIME_ZONE = 'America/Sao_Paulo';
+type JourneyCity = Pick<TransitCity, 'timeZone' | 'locale'>;
 
 export const ROUTING_PREFERENCES: readonly {
   value: RoutingPreference;
@@ -178,54 +180,47 @@ export function groupConsecutiveRoutingSteps(
   return grouped;
 }
 
-export function formatSaoPauloTime(value: string | undefined): string {
+export function formatJourneyClock(value: string | undefined, city: JourneyCity = DEFAULT_CITY): string {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('pt-BR', {
-    timeZone: SAO_PAULO_TIME_ZONE,
+  return new Intl.DateTimeFormat(city.locale, {
+    timeZone: city.timeZone,
     hour: '2-digit',
     minute: '2-digit',
   }).format(date);
 }
 
-/** Mark later service days relative to the requested São Paulo date. */
-export function formatSaoPauloJourneyTime(
+/** Mark later service days relative to the requested local departure date. */
+export function formatJourneyTime(
   value: string | undefined,
-  reference?: string | null,
+  reference: string | null | undefined,
+  city: JourneyCity = DEFAULT_CITY,
 ): string {
-  const time = formatSaoPauloTime(value);
+  const time = formatJourneyClock(value, city);
   if (!value || !reference) return time;
   const date = new Date(value);
   const referenceDate = new Date(reference);
   if (Number.isNaN(date.getTime()) || Number.isNaN(referenceDate.getTime())) return time;
-  const day = formatSaoPauloDateTimeInput(date).slice(0, 10);
-  const referenceDay = formatSaoPauloDateTimeInput(referenceDate).slice(0, 10);
+  const day = serviceDate(date, city.timeZone);
+  const referenceDay = serviceDate(referenceDate, city.timeZone);
   const daysLater = (Date.parse(`${day}T00:00:00Z`) - Date.parse(`${referenceDay}T00:00:00Z`)) / 86_400_000;
   return daysLater > 0 ? `${time} (+${daysLater})` : time;
 }
 
-export function formatSaoPauloDateTimeInput(date: Date): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: SAO_PAULO_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date);
-  const value = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value ?? '';
-  return `${value('year')}-${value('month')}-${value('day')}T${value('hour')}:${value('minute')}`;
+export function formatJourneyDateTimeInput(
+  date: Date,
+  city: JourneyCity = DEFAULT_CITY,
+): string {
+  return localTime(date, city.timeZone).toPlainDateTime().toString({ smallestUnit: 'minute' });
 }
 
-export function formatSaoPauloDateTime(value: string | undefined): string {
+export function formatJourneyDateTime(value: string | undefined, city: JourneyCity = DEFAULT_CITY): string {
   if (!value) return 'Agora';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Horário inválido';
-  return new Intl.DateTimeFormat('pt-BR', {
-    timeZone: SAO_PAULO_TIME_ZONE,
+  return new Intl.DateTimeFormat(city.locale, {
+    timeZone: city.timeZone,
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
@@ -233,63 +228,13 @@ export function formatSaoPauloDateTime(value: string | undefined): string {
   }).format(date);
 }
 
-/** Converts the map's São Paulo wall-clock input into a UTC ISO instant. */
-export function saoPauloDateTimeToIso(value: string): string | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
-  if (!match) return null;
-
-  const [, yearValue, monthValue, dayValue, hourValue, minuteValue] = match;
-  const target = {
-    year: Number(yearValue),
-    month: Number(monthValue),
-    day: Number(dayValue),
-    hour: Number(hourValue),
-    minute: Number(minuteValue),
-  };
-  const targetAsUtc = Date.UTC(
-    target.year,
-    target.month - 1,
-    target.day,
-    target.hour,
-    target.minute,
-  );
-  const calendarDate = new Date(targetAsUtc);
-  if (
-    calendarDate.getUTCFullYear() !== target.year ||
-    calendarDate.getUTCMonth() !== target.month - 1 ||
-    calendarDate.getUTCDate() !== target.day ||
-    target.hour > 23 ||
-    target.minute > 59
-  ) {
-    return null;
-  }
-
-  let candidate = targetAsUtc;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: SAO_PAULO_TIME_ZONE,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).formatToParts(new Date(candidate));
-    const part = (type: Intl.DateTimeFormatPartTypes) =>
-      Number(parts.find((item) => item.type === type)?.value);
-    const renderedAsUtc = Date.UTC(
-      part('year'),
-      part('month') - 1,
-      part('day'),
-      part('hour'),
-      part('minute'),
-    );
-    const difference = targetAsUtc - renderedAsUtc;
-    if (difference === 0) return new Date(candidate).toISOString();
-    candidate += difference;
-  }
-
-  return null;
+export function journeyDateTimeToIso(
+  value: string,
+  city: JourneyCity = DEFAULT_CITY,
+): string | null {
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)
+    ? localDateTimeToIso(value, city.timeZone)
+    : null;
 }
 
 export function formatRoutingStep(step: RoutingStep): string {

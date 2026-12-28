@@ -13,6 +13,7 @@ export * from './lib/rail/rail-station-favorite.utils';
 export * from './lib/rail/stations/station-image-identity.utils';
 export * from './lib/rail/rail-favorite-view.utils';
 export * from './lib/cities/sp/rail/rail-special-lines.config';
+export { TEMPORARY_OPERATION, isTemporaryOperationDate } from './lib/cities/sp/rail/rail-lines.config';
 export * from './lib/rail/rail-status.types';
 export * from './lib/rail/rail-status-line.utils';
 export * from './lib/cities/sp/rail/viamobilidade-stations';

@@ -32,7 +32,8 @@ import {
 import { GeolocationService } from '@metro/shared/geolocation';
 import { firebaseIsAdmin } from '@metro/shared/firebase';
 import { SearchTypes } from '@metro/shared/utils';
-import { CityContextService } from '../cities/city-context.service';
+import { cityApps } from '../cities/city-apps';
+import { CityContextService } from '@metro/shared/cities/angular';
 import {
   matchDestinations,
   searchDestinations,
@@ -100,6 +101,7 @@ export class OmniboxDialogComponent {
     optional: true,
   });
   readonly cityContext = inject(CityContextService);
+  readonly searchExample = computed(() => cityApps[this.cityContext.id()].presentation.searchExample);
   readonly geolocation = inject(GeolocationService);
   private readonly search = inject(TypesenseSearchService);
   private readonly destroyRef = inject(DestroyRef);

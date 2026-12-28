@@ -69,7 +69,9 @@ assert.deepEqual(Object.keys(position.fields), [
   "latitude",
   "longitude",
   "recordedAt",
+  "destination",
 ]);
+assert.equal(position.fields.destination.id, 5);
 const positionsExample = {
   positions: [
     {
@@ -77,6 +79,13 @@ const positionsExample = {
       latitude: -23.55,
       longitude: -46.63,
       recordedAt: "2026-09-28T03:00:00.000Z",
+      destination: "Terminal Central",
+    },
+    {
+      plate: "DEF4G56",
+      latitude: -23.96,
+      longitude: -46.33,
+      recordedAt: "2026-09-28T03:01:00.000Z",
     },
   ],
 };

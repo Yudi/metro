@@ -1,3 +1,4 @@
+import { CityContextService } from '@metro/shared/cities/angular';
 import { SkeletonComponent } from '../shared/components/skeleton/skeleton.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -81,6 +82,7 @@ const WEB_URL_PATTERN = /^https?:\/\/\S+$/i;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminImagesComponent {
+  readonly cityContext = inject(CityContextService);
   private readonly api = inject(AdminApiService);
   private readonly apiUrl = inject(API_BASE_URL);
   private readonly previewUrl = inject(ADMIN_IMAGE_PREVIEW_URL);
@@ -156,10 +158,13 @@ export class AdminImagesComponent {
   private searchGeneration = 0;
   private copyrightsGeneration = 0;
   private readonly resourceRequests = new Subject<{ query: string; after: string | null }>();
-  private readonly sessionRevision = this.api.sessionRevision;
+  private readonly sessionRevision = computed(
+    () => `${this.cityContext.id()}:${this.api.sessionRevision()}`,
+  );
 
   constructor() {
     let observedRevision = this.sessionRevision();
+    let observedCity = this.cityContext.id();
     effect(() => {
       const revision = this.sessionRevision();
       if (revision === observedRevision) return;
@@ -184,6 +189,12 @@ export class AdminImagesComponent {
       this.deletingKey.set(null);
       this.clearSelectedFile();
       this.resetForm();
+      if (observedCity !== this.cityContext.id()) {
+        observedCity = this.cityContext.id();
+        this.search.reset('', { emitEvent: false });
+        this.resourceRequests.next({ query: '', after: null });
+        void this.loadCopyrights();
+      }
     });
 
     merge(
@@ -399,14 +410,9 @@ export class AdminImagesComponent {
   }
 
   resourceKindLabel(resource: MediaResource): string {
-    switch (resource.kind) {
-      case 'station':
-        return 'Estação';
-      case 'stop':
-        return 'Parada';
-      case 'terminal':
-        return 'Terminal';
-    }
+    const kind = { station: 'Estação', stop: 'Parada', terminal: 'Terminal' }[resource.kind];
+    const area = this.cityContext.otherAreaName(resource.serviceArea);
+    return area ? `${kind} · ${area}` : kind;
   }
 
   resourceScopeSummary(resource: MediaResource): string {
@@ -607,7 +613,7 @@ export class AdminImagesComponent {
     resource: MediaResource,
     mode: EditorMode,
     key: string | null,
-    sessionRevision: number,
+    sessionRevision: string,
   ): boolean {
     return (
       sessionRevision === this.sessionRevision() &&

@@ -112,6 +112,7 @@ export class TypesenseIndexingFacade {
           id: stop.id,
           stop_id: stop.stop_id,
           stop_name: stop.stop_name,
+          serviceAreaId: stop.serviceAreaId,
           stop_desc: stop.stop_desc || '',
           stop_lat: stop.stop_lat,
           stop_lon: stop.stop_lon,

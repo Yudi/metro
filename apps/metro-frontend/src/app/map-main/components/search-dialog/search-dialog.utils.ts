@@ -28,6 +28,7 @@ export function mapTypesenseResult(
       type: 'route' as SearchResultType,
       description: isRailLine ? route.route_short_name : route.isCircular ? 'Circular' : route.destination ?? route.route_long_name,
       routeData: route,
+      serviceArea: route.serviceArea ?? undefined,
       latitude: undefined,
       longitude: undefined,
       source: route.source || 'gtfs',
@@ -47,6 +48,7 @@ export function mapTypesenseResult(
         ? `Plataformas ${terminal.platformCodes.join(', ')}`
         : 'Linhas e pontos de embarque',
       terminalData: terminal,
+      serviceArea: terminal.serviceArea,
     };
   }
 

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { transitConfig } from '../cities/transit-city';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { Temporal } from '@js-temporal/polyfill';
@@ -21,10 +22,10 @@ export async function verifyMotis(url: string, transferRulesPath: string, tests:
   const config = new ConfigService({
     ROUTING_ENABLED: true,
     MOTIS_URL: url, MOTIS_TRANSFER_RULES_PATH: transferRulesPath,
-    MOTIS_ESTIMATED_FEED_TAGS: 'sptrans,preferred,artesp', MOTIS_REQUEST_TIMEOUT_MS: 180_000,
+    MOTIS_ESTIMATED_FEED_TAGS: transitConfig.estimatedFeedTags.join(','), MOTIS_REQUEST_TIMEOUT_MS: 180_000,
   });
   const service = new RoutingService(new MotisRoutingClient(new HttpService(), config), config, new MotisTransferRulesLoader(config));
-  const now = Temporal.Now.zonedDateTimeISO('America/Sao_Paulo');
+  const now = Temporal.Now.zonedDateTimeISO(transitConfig.city.timeZone);
   let departure = now.add({ minutes: 15 });
   if (departure.hour < 7 || departure.hour >= 22) {
     departure = now.with({ hour: 12, minute: 0, second: 0, millisecond: 0 });

@@ -1,3 +1,6 @@
+import type { TransitServiceArea } from '@metro/shared/cities';
+import { commonServiceArea } from '../../cities/service-area-catalog';
+import { busAgencyIds, railRoutePatterns, transitConfig } from '../../cities/transit-city';
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -31,6 +34,8 @@ import {
   mapBusStop,
 } from '../../geography/services/bus-catalog.utils';
 
+type StopAreas = ReadonlyMap<string, TransitServiceArea | undefined>;
+
 @Injectable()
 export class SearchService {
   private readonly logger = new Logger(SearchService.name);
@@ -48,8 +53,8 @@ export class SearchService {
 
     await this.typesenseService.beginFullRebuild();
     try {
-      await this.indexRoutes();
-      await this.indexStops();
+      const stopAreas = await this.indexRoutes();
+      await this.indexStops(stopAreas);
       await this.indexRailLines();
       await this.indexRailStations();
       await this.indexBikeStations();
@@ -64,11 +69,16 @@ export class SearchService {
     }
   }
 
-  async indexRoutes(): Promise<void> {
+  async indexRoutes(): Promise<StopAreas> {
     try {
       // Rail routes are indexed through the selected rail catalog.
-      const routes = await this.prisma.$queryRaw<BusRouteRow[]>`
+      const routes = await this.prisma.$queryRaw<Array<BusRouteRow & { stop_ids: string[] }>>`
         SELECT r.*,
+          ARRAY(
+            SELECT membership.stop_id
+            FROM public.stop_route_membership membership
+            WHERE membership.route_id = r.route_id
+          ) AS stop_ids,
           COALESCE((
             SELECT jsonb_agg(fare ORDER BY fare->>'currency', (fare->>'price')::numeric)
             FROM (
@@ -80,12 +90,20 @@ export class SearchService {
           ), '[]'::jsonb) AS fares
         FROM public."Gtfs_Route" r
         WHERE r.route_type NOT IN (1, 2)
-          AND r.route_id NOT LIKE 'METRÔ%' AND r.route_id NOT LIKE 'CPTM%'
-        ORDER BY CASE r.source_agency WHEN 'sptrans' THEN 0 ELSE 1 END, r.route_id
+          AND NOT (r.route_id LIKE ANY(${railRoutePatterns}::text[]))
+        ORDER BY array_position(${busAgencyIds}::text[], r.source_agency), r.route_id
       `;
 
+      // Resolve each route once during rebuild. A shared or ambiguous stop
+      // stays unclassified unless its address supplies a municipality.
+      const stopAreas = new Map<string, TransitServiceArea | undefined>();
       const routeDocuments: RouteDocument[] = routes.map((row) => {
         const route = mapBusRoute(row);
+        const area = transitConfig.areas.forRoute(route.longName);
+        for (const stopId of row.stop_ids ?? []) {
+          if (!stopAreas.has(stopId)) stopAreas.set(stopId, area);
+          else if (stopAreas.get(stopId)?.id !== area?.id) stopAreas.set(stopId, undefined);
+        }
         return {
           id: route.routeId,
           route_id: route.routeId,
@@ -106,6 +124,7 @@ export class SearchService {
       this.logger.debug(
         `Indexed ${routeDocuments.length} bus routes (excluded GTFS rail)`,
       );
+      return stopAreas;
     } catch (error) {
       this.logger.error(
         `Failed to index routes: ${formatTypesenseError(error)}`,
@@ -114,7 +133,7 @@ export class SearchService {
     }
   }
 
-  async indexStops(): Promise<void> {
+  async indexStops(stopAreas: StopAreas = new Map()): Promise<void> {
     try {
       const stops = await this.prisma.$queryRaw<BusStopRow[]>`
         SELECT s.*, COALESCE(members.ids, ARRAY[s.stop_id]) AS merged_stop_ids
@@ -140,7 +159,11 @@ export class SearchService {
 
       const stopDocuments: StopDocument[] = stopsToIndex.map((row) => {
         const stop = mapBusStop(row, serviceInfo.get(row.stop_id));
+        const area = commonServiceArea(
+          stop.mergedStopIds.map((id) => stopAreas.get(id)),
+        );
         return {
+          serviceAreaId: area?.id,
           id: stop.stopId,
           stop_id: stop.stopId,
           sourceAgency: stop.sourceAgency,

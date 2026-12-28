@@ -1,3 +1,4 @@
+import { CityContextService } from '@metro/shared/cities/angular';
 import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 import { BusInformationComponent } from '../bus-information/bus-information.component';
 import { routeNoticeView } from '../bus-information/bus-notice-view';
@@ -40,18 +41,20 @@ import {
   type VehiclePosition,
 } from '../../realtime/realtime-websocket.service';
 import {
-  TransitAgency,
-  getAgencyIconPath,
+  busAgencyForRoute,
+  busRouteAgencyLabel,
+  formatScheduledBusDepartureTime,
+  getScheduledStopAgency,
   groupScheduledBusDepartures,
   getLineCodesFromColorNames,
   getLineColors,
   getBusRouteIdentity,
-  getSptransStopCode,
-  hasArtespStopData,
-  isArtespRoute,
+  getRealtimeStopCode,
+  hasScheduledStopData,
+  hasScheduledDepartures,
   getOlhoVivoDestination,
   sortBusRoutesByAgency,
-  supportsSptransRealtime,
+  supportsBusPredictions,
 } from '@metro/shared/utils';
 
 import {
@@ -68,10 +71,8 @@ import {
   getStationSpacing,
   getRailDirectionForLine,
   getRailDirections,
-  getRouteAgencyLabel,
   getRouteFareLabel,
   getScheduledDepartureKey,
-  getScheduledDepartureTime,
   getUniqueRouteIds,
   getVisibleVehicles,
   normalizeRouteCode,
@@ -106,6 +107,7 @@ const ROUTE_LOADING_MESSAGE_DELAY_MS = 250;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StopArrivalsComponent {
+  private readonly city = inject(CityContextService).city;
   stop =
     input.required<
       Omit<BusStopGraphQL, 'id' | 'latitude' | 'longitude' | 'isSubwayStation'>
@@ -134,9 +136,11 @@ export class StopArrivalsComponent {
       [
         ...new Set(
           this.routes()
-            .filter((route) => supportsSptransRealtime(route))
-            .map((route) => route.shortName.trim().toUpperCase())
-            .filter((code) => /^[0-9A-Z]{4}-\d{2}$/.test(code)),
+            .filter((route) => supportsBusPredictions(route, this.city()))
+            .flatMap((route) => {
+              const code = route.shortName.trim().toUpperCase();
+              return busAgencyForRoute(route, this.city())?.noticeCode?.test(code) ? [code] : [];
+            }),
         ),
       ].sort(),
     {
@@ -169,9 +173,8 @@ export class StopArrivalsComponent {
   readonly expandedScheduleRoutes = signal<Set<string>>(new Set());
   expandedArrivalLines = signal<Set<string>>(new Set());
 
-  readonly artespLogo = getAgencyIconPath(TransitAgency.ARTESP);
   readonly displayRoutes = computed(() =>
-    sortBusRoutesByAgency(this.routes()).map((route) => ({
+    sortBusRoutesByAgency(this.routes(), this.city()).map((route) => ({
       ...route,
       color: getRouteColor(route),
       textColor: getRouteTextColor(route),
@@ -209,11 +212,9 @@ export class StopArrivalsComponent {
       expanded: this.expandedScheduleRoutes().has(group.routeId),
     })),
   );
-  readonly hasRealtimeSupport = computed(
-    () => getSptransStopCode(this.stop()) !== null,
-  );
-  private readonly realtimeStopCode = computed(() => getSptransStopCode(this.stop()));
-  readonly hasArtespSchedules = computed(() => hasArtespStopData(this.stop()));
+  private readonly realtimeStopCode = computed(() => getRealtimeStopCode(this.stop(), this.city()));
+  readonly hasRealtimeSupport = computed(() => this.realtimeStopCode() !== null);
+  readonly scheduledAgency = computed(() => getScheduledStopAgency(this.stop(), this.city()));
 
   readonly stationLineBadges = computed(() => {
     const badges = new Map<
@@ -282,7 +283,7 @@ export class StopArrivalsComponent {
       return {
         route,
         arrivals,
-        nextArrival: getNextArrivalEstimate(arrivals),
+        nextArrival: getNextArrivalEstimate(arrivals, this.city().timeZone),
         directionLabel: this.getRouteDirectionLabel(route, arrivals),
         schedules: this.scheduledGroups().filter((group) => {
           const scheduledRoute = this.getScheduledDepartureRoute(group.next);
@@ -292,8 +293,8 @@ export class StopArrivalsComponent {
         }),
         notices: this.noticesByRoute().get(normalizeRouteCode(route.shortName)) ?? [],
         directions: this.getRouteDirectionsWithRail(route),
-        hasRealtime: supportsSptransRealtime(route) && this.hasRealtimeSupport(),
-        hasSchedules: isArtespRoute(route) && this.hasArtespSchedules(),
+        hasRealtime: supportsBusPredictions(route, this.city()) && this.hasRealtimeSupport(),
+        hasSchedules: hasScheduledDepartures(route, this.city()) && !!this.scheduledAgency(),
       };
     });
   });
@@ -403,7 +404,7 @@ export class StopArrivalsComponent {
       const stop = this.stop();
 
       this.expandedScheduleRoutes.set(new Set());
-      if (!stop?.stopId || !hasArtespStopData(stop)) {
+      if (!stop?.stopId || !hasScheduledStopData(stop, this.city())) {
         this.scheduledDepartures.set([]);
         this.scheduledDeparturesLoading.set(false);
         this.scheduledDeparturesError.set(false);
@@ -477,7 +478,7 @@ export class StopArrivalsComponent {
     const connectionMap = new Map<string, RouteRailConnectionGraphQL>();
     for (const connection of connections) {
       connectionMap.set(connection.routeId, connection);
-      if (!/^artesp[:/]/i.test(connection.routeId)) {
+      if (supportsBusPredictions(connection, this.city())) {
         connectionMap.set(connection.routeShortName, connection);
       }
     }
@@ -495,7 +496,7 @@ export class StopArrivalsComponent {
    * Calculate minutes until arrival
    */
   getMinutesUntilArrival(arrivalTime: string): string {
-    return getMinutesUntilArrival(arrivalTime);
+    return getMinutesUntilArrival(arrivalTime, this.city().timeZone);
   }
 
   /**
@@ -559,7 +560,7 @@ export class StopArrivalsComponent {
     // The line keeps its color even when its live destination cannot be matched
     // to a particular indexed direction. Arrival assignment stays conservative.
     return findRouteForArrivalLine(line, this.routes()) ?? this.routes().find(
-      (route) => supportsSptransRealtime(route) &&
+      (route) => supportsBusPredictions(route, this.city()) &&
         normalizeRouteCode(route.shortName) === normalizeRouteCode(line.c),
     );
   }
@@ -616,21 +617,21 @@ export class StopArrivalsComponent {
       return byIdentity;
     }
 
-    return isArtespRoute(route)
+    return !supportsBusPredictions(route, this.city())
       ? null
       : (this.railConnections().get(route.shortName) ?? null);
   }
 
   formatRouteFare(route: BusRouteGraphQL): string | null {
-    return getRouteFareLabel(route);
+    return getRouteFareLabel(route, this.city());
   }
 
   formatRouteAgency(route: BusRouteGraphQL): string {
-    return getRouteAgencyLabel(route);
+    return busRouteAgencyLabel(route, this.city());
   }
 
   formatScheduledDepartureTime(departureTime: string): string {
-    return getScheduledDepartureTime(departureTime);
+    return formatScheduledBusDepartureTime(departureTime, new Date(), this.city());
   }
 
   getScheduledDepartureKey(departure: ScheduledBusDepartureGraphQL): string {
@@ -684,7 +685,7 @@ export class StopArrivalsComponent {
   ): RouteRailConnectionStationGraphQL[] {
     const connection =
       this.railConnections().get(line.c) ??
-      findRailConnectionByShortName(this.railConnections(), line.c);
+      findRailConnectionByShortName(this.railConnections(), line.c, this.city());
 
     if (!connection) {
       return [];

@@ -1,4 +1,4 @@
-import { CityContextService } from '../../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
 import { isPlatformBrowser } from '@angular/common';
 import { Service, PLATFORM_ID, inject, signal } from '@angular/core';
 import { MapViewStateDatabase } from './map-view-state.database';

@@ -43,7 +43,8 @@ describe('BusStopServiceOptimized', () => {
     const sql = sqlText(prisma.$queryRaw);
     expect(sql).not.toContain('ST_MakeEnvelope');
     expect(sql).not.toContain('stop_lat BETWEEN');
-    expect(prisma.$queryRaw.mock.calls[0].slice(1)).toEqual([25_000]);
+    expect(sql).toContain('array_position');
+    expect(prisma.$queryRaw.mock.calls[0].slice(1)).toEqual([['sptrans', 'artesp'], 25_000]);
   });
 
   it('uses the indexed geography column for bounded map queries', async () => {
@@ -90,6 +91,7 @@ describe('BusStopServiceOptimized', () => {
       '%100\\%\\_term%',
       '100\\%\\_term%',
       '%100\\%\\_term%',
+      ['sptrans', 'artesp'],
       10,
     ]);
   });

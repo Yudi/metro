@@ -1,4 +1,5 @@
-import { CityContextService } from '../../../cities/city-context.service';
+import { CityContextService } from '@metro/shared/cities/angular';
+import { createAddressPriority } from '@metro/shared/cities';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
@@ -71,6 +72,7 @@ export class AddressSearchService {
     prioritizeLat: number = this.cityContext.city().map.center.latitude,
     prioritizeLon: number = this.cityContext.city().map.center.longitude,
   ): Observable<AddressSearchResult[]> {
+    const priority = createAddressPriority(this.cityContext.city());
     const params = new HttpParams()
       .set('q', query)
       .set('lat', String(prioritizeLat))
@@ -81,7 +83,7 @@ export class AddressSearchService {
       .pipe(
         map((response) =>
           response.features
-            .map((feature, index) => this.toResult(feature, index))
+            .map((feature, index) => this.toResult(feature, index, priority))
             .sort((a, b) => a.priority - b.priority || a.index - b.index)
             .map((result) => ({
               id: result.id,
@@ -100,6 +102,7 @@ export class AddressSearchService {
   private toResult(
     feature: PhotonFeature,
     index: number,
+    priority: ReturnType<typeof createAddressPriority>,
   ): RankedAddressSearchResult {
     const properties = feature.properties;
     const [longitude, latitude] = feature.geometry.coordinates;
@@ -117,7 +120,7 @@ export class AddressSearchService {
       longitude,
       city,
       state,
-      priority: this.getPriority(city, state),
+      priority: priority(city, state),
       index,
     };
   }
@@ -145,23 +148,6 @@ export class AddressSearchService {
       .join(', ');
   }
 
-  private getPriority(city: string | undefined, state: string | undefined) {
-    const normalizedCity = this.normalize(city);
-
-    if (normalizedCity === 'sao paulo') {
-      return 0;
-    }
-
-    if (
-      normalizedCity &&
-      this.cityContext.city().searchPriorityCities.includes(normalizedCity)
-    ) {
-      return 1;
-    }
-
-    return this.normalize(state) === 'sao paulo' ? 2 : 3;
-  }
-
   private toLocationType(type: string | undefined): AddressLocationType {
     switch (type) {
       case 'house':
@@ -176,17 +162,5 @@ export class AddressSearchService {
       default:
         return 'other';
     }
-  }
-
-  private normalize(value: string | undefined): string | null {
-    if (!value) {
-      return null;
-    }
-
-    return value
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .trim();
   }
 }

@@ -1,3 +1,4 @@
+import { CityContextService } from '@metro/shared/cities/angular';
 import { TransitListSkeletonComponent } from '../shared/components/skeleton/transit-list-skeleton.component';
 import { CommonModule } from '@angular/common';
 import {
@@ -194,6 +195,7 @@ function isExplicitTargetSearch(
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationTriggerEditorComponent implements OnChanges {
+  private readonly city = inject(CityContextService).city;
   readonly trigger = input<NotificationTrigger | null>(null);
   readonly busy = input(false);
   readonly saveError = input<string | null>(null);
@@ -678,7 +680,7 @@ export class NotificationTriggerEditorComponent implements OnChanges {
         start: window.start,
         end: window.end,
       })),
-      timezone: NOTIFICATION_TIMEZONE,
+      timezone: this.city().timeZone,
       smart: this.isSmartKind() ? value.smart : false,
       leadMinutes: value.leadMinutes,
       arrivalLeadMinutes: value.arrivalLeadMinutes,
@@ -690,7 +692,7 @@ export class NotificationTriggerEditorComponent implements OnChanges {
       statusMode: value.statusMode,
       lineNameFormat: value.lineNameFormat,
     };
-    const validationError = validateNotificationTrigger(input);
+    const validationError = validateNotificationTrigger(input, this.city());
     if (validationError) {
       this.formError.set(validationError);
       return;

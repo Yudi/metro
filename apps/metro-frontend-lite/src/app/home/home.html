@@ -1,7 +1,7 @@
-<nav aria-label="Páginas de São Paulo">
-  <h2>São Paulo</h2>
+<nav [attr.aria-label]="'Páginas de ' + cityContext.city().name">
+  <h2>{{ cityContext.city().name }}</h2>
   <ul>
-    @for (link of links; track link.route) {
+    @for (link of links(); track link.route) {
     <li><a [routerLink]="link.route">{{ link.label }}</a></li>
     }
   </ul>

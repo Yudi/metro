@@ -22,7 +22,8 @@ describe('application city routes', () => {
         center: { latitude: -22.9056, longitude: -47.0608 },
         zoom: 12,
       },
-      searchPriorityCities: ['campinas'],
+      state: { code: 'SP', name: 'São Paulo' },
+      serviceArea: { id: 'campinas', name: 'Campinas', municipalities: ['Campinas'] },
     } as const;
     const cityRoute = createCityRoute(fixtureCity, [{ path: 'painel' }]);
 

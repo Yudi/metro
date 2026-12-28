@@ -1,8 +1,9 @@
+import { railRoutePatterns } from '../../cities/transit-city';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { QueryOptimizationService } from './query-optimization.service';
 import { BusRoute, BusShape } from '../entities/geography.entity';
-import { mapBusRoute } from './bus-catalog.utils';
+import { mapBusRoute, type BusRouteRow } from './bus-catalog.utils';
 
 /**
  * Optimized Bus Route Service
@@ -31,22 +32,12 @@ export class BusRouteServiceOptimized {
 
   async getSubwayRoutes(): Promise<BusRoute[]> {
     // Optimized query: Get routes and shapes in one go using JOIN
-    const routesWithShapes = await this.prisma.$queryRaw<
-      Array<{
-        id: number;
-        route_id: string;
-        route_short_name: string;
-        route_long_name: string;
-        route_type: number;
-        route_color: string;
-        route_text_color: string;
-        shape_id: string | null;
-        coordinates: number[][] | null;
-      }>
-    >`
+    const routesWithShapes = await this.prisma.$queryRaw<BusRouteRow[]>`
       SELECT DISTINCT ON (r.route_id)
         r.id,
         r.route_id,
+        r.source_agency,
+        r.source_id,
         r.route_short_name,
         r.route_long_name,
         r.route_type,
@@ -54,21 +45,14 @@ export class BusRouteServiceOptimized {
         r.route_text_color,
         t.shape_id,
         ST_AsGeoJSON(s.geom)::json->'coordinates' as coordinates
-      FROM "SPTrans_Route" r
-      LEFT JOIN "SPTrans_Trip" t ON r.route_id = t.route_id
-      LEFT JOIN "SPTrans_Shape" s ON t.shape_id = s.shape_id AND s.geom IS NOT NULL
-      WHERE (r.route_id LIKE 'METRÔ%' OR r.route_id LIKE 'CPTM%')
+      FROM public."Gtfs_Route" r
+      LEFT JOIN public."Gtfs_Trip" t ON r.route_id = t.route_id
+      LEFT JOIN public."Gtfs_Shape" s ON t.shape_id = s.shape_id AND s.geom IS NOT NULL
+      WHERE r.route_type IN (1, 2) OR r.route_id LIKE ANY(${railRoutePatterns}::text[])
       ORDER BY r.route_id, t.shape_id
     `;
 
-    return routesWithShapes.map((route) =>
-      mapBusRoute({
-        ...route,
-        source_agency: 'sptrans',
-        source_id: route.route_id,
-        fares: [],
-      }),
-    );
+    return routesWithShapes.map(mapBusRoute);
   }
 
   async getBusShape(shapeId: string): Promise<BusShape | null> {

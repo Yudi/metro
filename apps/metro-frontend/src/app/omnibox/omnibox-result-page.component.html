@@ -2,7 +2,7 @@
   <div class="search-area" [class.search-area--dialog-open]="searchOpen()">
     <app-transit-search-field
       label="Linhas, paradas e páginas"
-      placeholder="Ex.: 477A, Pinheiros ou favoritos"
+      [placeholder]="searchExample()"
       [query]="query()"
       (activated)="openSearch()"
       (queryChange)="openSearch($event)"

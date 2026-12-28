@@ -1,3 +1,5 @@
+import { transitConfig } from '../cities/transit-city';
+import { localTime } from '@metro/shared/cities/clock';
 import { Injectable } from '@nestjs/common';
 import {
   RailRealtimeSourcePort,
@@ -267,19 +269,26 @@ function normalized(value: string): string {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
 }
 
-/** Resolve a local source clock to the nearest São Paulo date, including midnight. */
+/** Resolve a local source clock to the nearest service date, including midnight. */
 export function predictionInstant(
   value: string | undefined,
   checkedAt: number,
   horizon = LIVE_HORIZON_MS,
   pastTolerance = 60_000,
+  timeZone = transitConfig.city.timeZone,
 ): number | undefined {
   if (!value || !/^\d{2}:\d{2}(?::\d{2})?$/.test(value)) return undefined;
   const [hour, minute, second = 0] = value.split(':').map(Number);
   if (hour > 23 || minute > 59 || second > 59) return undefined;
-  const localDate = new Date(checkedAt - 3 * 60 * 60_000).toISOString().slice(0, 10);
-  const sameDay = Date.parse(`${localDate}T${value.length === 5 ? `${value}:00` : value}-03:00`);
-  const candidates = [-1, 0, 1].map((offset) => sameDay + offset * 86_400_000)
+  if (!Number.isFinite(checkedAt)) return undefined;
+  const localDate = localTime(checkedAt, timeZone).toPlainDate();
+  const candidates = [-1, 0, 1]
+    .map((days) => localDate.add({ days }).toZonedDateTime({
+      timeZone,
+      plainTime: { hour, minute, second },
+    }))
+    .filter((candidate) => candidate.hour === hour && candidate.minute === minute)
+    .map((candidate) => candidate.epochMilliseconds)
     .filter((time) => time >= checkedAt - pastTolerance && time <= checkedAt + horizon);
   return candidates.length === 1 ? candidates[0] : undefined;
 }

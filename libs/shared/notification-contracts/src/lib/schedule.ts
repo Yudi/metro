@@ -15,10 +15,11 @@ export function notificationEligibility(
   trigger: NotificationTriggerInput,
   now: Date,
   important = false,
+  timeZone = NOTIFICATION_TIMEZONE,
 ): NotificationEligibility | null {
   if (!trigger.enabled) return null;
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: NOTIFICATION_TIMEZONE,
+    timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

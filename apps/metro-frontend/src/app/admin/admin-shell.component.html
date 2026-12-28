@@ -8,7 +8,7 @@
       <mat-nav-list>
         <a
           mat-list-item
-          routerLink="/sp/admin/administradores"
+          routerLink="administradores"
           routerLinkActive="navigation-active"
           ariaCurrentWhenActive="page"
         >
@@ -17,16 +17,17 @@
         </a>
         <a
           mat-list-item
-          routerLink="/sp/admin/imagens"
+          routerLink="imagens"
           routerLinkActive="navigation-active"
           ariaCurrentWhenActive="page"
         >
           <mat-icon matListItemIcon aria-hidden="true">image</mat-icon>
           <span matListItemTitle>Imagens</span>
+          <span matListItemLine>{{ city.city().name }}</span>
         </a>
         <a
           mat-list-item
-          routerLink="/sp/admin/direitos-autorais"
+          routerLink="direitos-autorais"
           routerLinkActive="navigation-active"
           ariaCurrentWhenActive="page"
         >

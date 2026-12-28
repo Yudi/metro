@@ -1,8 +1,7 @@
+import { transitConfig } from '../cities/transit-city';
 import type { NotificationSnapshot } from './notification-message';
 import type { RailStatusCode } from '@metro/shared/utils';
 import { Temporal } from '@js-temporal/polyfill';
-
-const NOTIFICATION_TIME_ZONE = 'America/Sao_Paulo';
 
 export interface SnapshotCacheEntry {
   snapshots: NotificationSnapshot[];
@@ -105,7 +104,7 @@ export function compareArrivalSemantic(
 }
 
 /**
- * Convert a public HH:mm prediction into the next Sao Paulo instant.
+ * Convert a public HH:mm prediction into the next local service instant.
  *
  * Predictions are clock times without a date. A next-day interpretation is
  * accepted only for a late-evening rollover into 00:00–06:00; all other past
@@ -123,9 +122,9 @@ export function parseArrivalPrediction(
   try {
     const current = Temporal.Instant.fromEpochMilliseconds(
       nowMs,
-    ).toZonedDateTimeISO(NOTIFICATION_TIME_ZONE);
+    ).toZonedDateTimeISO(transitConfig.city.timeZone);
     let candidate = Temporal.ZonedDateTime.from({
-      timeZone: NOTIFICATION_TIME_ZONE,
+      timeZone: transitConfig.city.timeZone,
       year: current.year,
       month: current.month,
       day: current.day,

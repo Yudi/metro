@@ -1,3 +1,5 @@
+import { CityContextService } from '@metro/shared/cities/angular';
+import { routeAgencyIdentity } from '../shared/route-agency';
 import { SkeletonComponent } from '../shared/components/skeleton/skeleton.component';
 import { TransitListSkeletonComponent } from '../shared/components/skeleton/transit-list-skeleton.component';
 import { isPlatformBrowser, NgOptimizedImage } from '@angular/common';
@@ -20,12 +22,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { FavoritesService } from '@metro/shared/api';
 import {
-  AGENCIES_DATA,
   FavoriteTypes,
   createFavoriteRailLineOptions,
   getContrastColor,
-  getAgencyIconPath,
-  getRouteAgency,
   getRailLineByCode,
   getRailLineById,
   getRailStationIdentityFromFavoriteKey,
@@ -42,9 +41,8 @@ import {
   matchBusDirectionFavorite,
   parseBusDirectionFavorite,
   parseBusLineFavorite,
-  isArtespRoute,
+  hasScheduledDepartures,
   sortBusRoutesByAgency,
-  TransitAgency,
 } from '@metro/shared/utils';
 import { catchError, of } from 'rxjs';
 import { BikeStationsService } from '../map-main/geography/bike-stations.service';
@@ -82,6 +80,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FavoritesComponent {
+  private readonly city = inject(CityContextService).city;
   private readonly favoritesService = inject(FavoritesService);
   private readonly http = inject(HttpClient);
   private readonly platformId = inject(PLATFORM_ID);
@@ -102,7 +101,7 @@ export class FavoritesComponent {
   readonly mergedRailStations = signal<MergedRailStationFavorite[]>([]);
 
   readonly busRoutes = computed(() =>
-    sortBusRoutesByAgency([...this.busRoutesById().values()]),
+    sortBusRoutesByAgency([...this.busRoutesById().values()], this.city()),
   );
   readonly busStops = computed(() => [...this.busStopsById().values()]);
   readonly railLines = computed(() => [...this.railLinesById().values()]);
@@ -317,7 +316,7 @@ export class FavoritesComponent {
   }
 
   getRoutesForStop(stopId: string): BusRouteGraphQL[] {
-    return sortBusRoutesByAgency(this.busRoutesByStopId().get(stopId) ?? []);
+    return sortBusRoutesByAgency(this.busRoutesByStopId().get(stopId) ?? [], this.city());
   }
 
   isRailStationLineSelected(
@@ -582,10 +581,6 @@ export class FavoritesComponent {
     };
   }
 
-  private isTransitAgency(value: string): value is TransitAgency {
-    return Object.values(TransitAgency).includes(value as TransitAgency);
-  }
-
   routeFareLabel(
     route:
       | BusRouteGraphQL
@@ -599,7 +594,7 @@ export class FavoritesComponent {
       return route.fares.map((fare) => formatBusFare(fare)).join(', ');
     }
 
-    return isArtespRoute(route) ? 'Tarifa não informada' : null;
+    return hasScheduledDepartures(route, this.city()) ? 'Tarifa não informada' : null;
   }
 
   stopDisplayId(stop: { stopId: string; sourceId?: string }): string {
@@ -611,30 +606,7 @@ export class FavoritesComponent {
     shortName?: string;
     sourceAgency?: string;
   }): AgencyIdentity | null {
-    let agency: TransitAgency | undefined;
-    const sourceAgency = route.sourceAgency?.trim().toLowerCase();
-
-    if (isArtespRoute({ routeId: route.routeId, sourceAgency })) {
-      agency = TransitAgency.ARTESP;
-    } else if (sourceAgency && this.isTransitAgency(sourceAgency)) {
-      agency = sourceAgency;
-    } else if (!sourceAgency) {
-      agency = route.shortName ? getRouteAgency(route.shortName) : undefined;
-      if (!agency) {
-        agency = TransitAgency.SPTRANS;
-      }
-    }
-
-    if (agency) {
-      return {
-        name: AGENCIES_DATA[agency].shortName,
-        iconPath: getAgencyIconPath(agency),
-      };
-    }
-
-    return sourceAgency
-      ? { name: sourceAgency.toUpperCase(), iconPath: null }
-      : null;
+    return routeAgencyIdentity({ ...route, railReference: route.shortName }, this.city());
   }
 
   private pruneBusRouteState(stopIds: string[]): void {

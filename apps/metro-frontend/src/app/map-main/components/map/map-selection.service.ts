@@ -1,3 +1,4 @@
+import { CityContextService } from '@metro/shared/cities/angular';
 import { Service, inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom, Observable } from 'rxjs';
@@ -7,9 +8,9 @@ import {
   matchBusDirectionFavorite,
   parseBusDirectionFavorite,
   getRailLineById,
-  isArtespRoute,
+  usesRouteIdForVehicles,
   SpecialRailService,
-  supportsSptransRealtime,
+  supportsBusPredictions,
 } from '@metro/shared/utils';
 import { LoggerService } from '@metro/shared/api';
 import { BikeStationsService } from '../../geography/bike-stations.service';
@@ -54,6 +55,7 @@ interface BusDirectionCandidate {
 
 @Service()
 export class MapSelectionService {
+  private readonly city = inject(CityContextService).city;
   private readonly snackBar = inject(MatSnackBar);
   private readonly mapState = inject(MapStateService);
   private readonly dataLoader = inject(MapDataLoaderService);
@@ -624,10 +626,10 @@ export class MapSelectionService {
     }
 
     if (
-      isArtespRoute({
+      usesRouteIdForVehicles({
         routeId,
         sourceAgency: 'sourceAgency' in route ? route.sourceAgency : undefined,
-      })
+      }, this.city())
     ) {
       this.realtimeService.subscribeToRoute(routeId);
       this.logger.info(`Subscribed to real-time for route: ${routeId}`);
@@ -648,12 +650,12 @@ export class MapSelectionService {
     }
 
     if (
-      !supportsSptransRealtime({
+      !supportsBusPredictions({
         routeId,
         sourceAgency: 'sourceAgency' in route ? route.sourceAgency : undefined,
         supportsRealtime:
           'supportsRealtime' in route ? route.supportsRealtime : undefined,
-      })
+      }, this.city())
     ) {
       this.logger.debug(`Realtime unavailable for bus route: ${routeId}`);
       return;
@@ -672,7 +674,7 @@ export class MapSelectionService {
       return;
     }
 
-    if (isArtespRoute({ routeId, sourceAgency: route?.sourceAgency })) {
+    if (usesRouteIdForVehicles({ routeId, sourceAgency: route?.sourceAgency }, this.city())) {
       this.realtimeService.unsubscribeFromRoute(routeId);
       this.logger.info(`Unsubscribed from real-time for route: ${routeId}`);
       return;
@@ -692,11 +694,11 @@ export class MapSelectionService {
     }
 
     if (
-      !supportsSptransRealtime({
+      !supportsBusPredictions({
         routeId,
         sourceAgency: route?.sourceAgency,
         supportsRealtime: route?.supportsRealtime,
-      })
+      }, this.city())
     ) {
       return;
     }

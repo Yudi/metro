@@ -3,6 +3,7 @@ export const TYPESENSE_SEARCH_QUERY = `
       search(input: $input) {
         __typename
         ... on SearchBusTerminal {
+          serviceArea { id name }
           id
           name
           aliases
@@ -12,6 +13,7 @@ export const TYPESENSE_SEARCH_QUERY = `
           platformCodes
         }
         ... on SearchBusRoute {
+          serviceArea { id name }
           favoriteCode
           destination
           isCircular
@@ -30,6 +32,7 @@ export const TYPESENSE_SEARCH_QUERY = `
           }
         }
         ... on SearchBusStop {
+          serviceArea { id name }
           stop_id
           stop_name
           stop_desc
@@ -66,6 +69,7 @@ export const TYPESENSE_NEARBY_STOPS_QUERY = `
       nearbyStops(input: $input) {
         __typename
         ... on SearchBusStop {
+          serviceArea { id name }
           stop_id
           stop_name
           stop_desc

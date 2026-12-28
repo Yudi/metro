@@ -1,3 +1,4 @@
+import { busAgencyIds } from '../../cities/transit-city';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BusFare, BusRoute } from '../entities/geography.entity';
 import { BusRouteRow, mapBusRoute, parseBusFares } from './bus-catalog.utils';
@@ -77,7 +78,7 @@ export class QueryOptimizationRouteFacade {
         ORDER BY
           expanded.requested_stop_id,
           route.route_id,
-          CASE WHEN LOWER(COALESCE(route.source_agency, '')) = 'sptrans' THEN 0 ELSE 1 END
+          array_position(${busAgencyIds}::text[], LOWER(route.source_agency))
       ),
       -- Calculate fares once per route across the whole batch.
       unique_routes AS MATERIALIZED (

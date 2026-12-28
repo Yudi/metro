@@ -8,7 +8,9 @@ import {
   Router,
 } from '@angular/router';
 import { filter, map, of } from 'rxjs';
-import { cityPath, DEFAULT_CITY, getCity } from '@metro/shared/cities';
+import { cityFromUrl, cityPath, cityWebsiteUrl } from './lib/city-registry';
+import { otherServiceAreaName } from './lib/service-area';
+import type { TransitServiceArea } from './lib/city';
 
 /** The selected route city, also available to root services and overlay dialogs. */
 @Injectable({ providedIn: 'root' })
@@ -38,14 +40,20 @@ export class CityContextService {
         '',
     },
   );
-  readonly city = computed(
-    () => getCity(this.url().split(/[/?#]/)[1] ?? '') ?? DEFAULT_CITY,
-  );
+  readonly city = computed(() => cityFromUrl(this.url()));
   readonly id = computed(() => this.city().id);
   readonly center = computed<[number, number]>(() => [
     this.city().map.center.longitude,
     this.city().map.center.latitude,
   ]);
+
+  otherAreaName(area?: TransitServiceArea | null): string | undefined {
+    return otherServiceAreaName(this.city(), area);
+  }
+
+  fullAppUrl(path = ''): string {
+    return cityWebsiteUrl('app', this.city(), path);
+  }
 
   path(path = ''): string {
     return cityPath(path, this.id());

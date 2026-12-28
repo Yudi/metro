@@ -1,9 +1,13 @@
 import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
-export const GTFS_ROUTES_COLLECTION_NAME = 'metro-sptrans-gtfs-routes';
-export const GTFS_STOPS_COLLECTION_NAME = 'metro-sptrans-gtfs-stops';
-export const GPKG_LINES_COLLECTION_NAME = 'metro-rail-lines';
-export const GPKG_STATIONS_COLLECTION_NAME = 'metro-rail-stations';
-export const BIKE_STATIONS_COLLECTION_NAME = 'metro-bike-stations';
+import { transitConfig } from '../../cities/transit-city';
+
+export const {
+  busRoutes: GTFS_ROUTES_COLLECTION_NAME,
+  busStops: GTFS_STOPS_COLLECTION_NAME,
+  railLines: GPKG_LINES_COLLECTION_NAME,
+  railStations: GPKG_STATIONS_COLLECTION_NAME,
+  bikeStations: BIKE_STATIONS_COLLECTION_NAME,
+} = transitConfig.searchCollections;
 
 export const GTFS_ROUTES_SCHEMA = {
   name: GTFS_ROUTES_COLLECTION_NAME,
@@ -28,6 +32,7 @@ export const GTFS_STOPS_SCHEMA = {
   fields: [
     { name: 'stop_id', type: 'string', sort: true },
     { name: 'stop_name', type: 'string' },
+    { name: 'serviceAreaId', type: 'string', optional: true, index: false },
     { name: 'stop_desc', type: 'string', optional: true },
     { name: 'stop_lat', type: 'float' },
     { name: 'stop_lon', type: 'float' },

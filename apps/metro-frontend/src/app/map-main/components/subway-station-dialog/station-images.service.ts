@@ -1,3 +1,4 @@
+import { CityContextService } from '@metro/shared/cities/angular';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { API_BASE_URL } from '@metro/shared/api';
@@ -17,6 +18,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class StationImagesService {
+  private readonly cityContext = inject(CityContextService);
   private readonly http = inject(HttpClient);
   private readonly apiUrl = inject(API_BASE_URL);
   private readonly manifest = signal<StationImageManifest | null>(null);
@@ -62,7 +64,7 @@ export class StationImagesService {
     lineId?: string | number | null,
   ): StationHeaderImage | undefined {
     const stations = this.manifest()?.stations;
-    const identity = getRailStationImageIdentityKey(stationName, lineId);
+    const identity = getRailStationImageIdentityKey(stationName, lineId, this.cityContext.id());
     if (!stations || !identity || !Object.prototype.hasOwnProperty.call(stations, identity))
       return undefined;
     const images = stations[identity];
@@ -74,11 +76,11 @@ export class StationImagesService {
     if (!isTerminalImageIdentity(terminalId)) return undefined;
     const images = this.manifest()?.terminals?.[terminalId];
     if (!images) return undefined;
-    return this.headerImage(selectStopImage(images, stopId ? getImageStopId(stopId) : undefined), 'terminal');
+    return this.headerImage(selectStopImage(images, stopId ? getImageStopId(stopId, undefined, undefined, this.cityContext.city()) : undefined), 'terminal');
   }
 
   stopImage(stopId: string, terminalId?: string, sourceAgency?: string, sourceId?: string): StationHeaderImage | undefined {
-    const identity = getImageStopId(stopId, sourceAgency, sourceId);
+    const identity = getImageStopId(stopId, sourceAgency, sourceId, this.cityContext.city());
     const images = this.manifest()?.stops?.[`stop:${identity}`];
     if (images?.length) {
       return this.headerImage(selectStopImage(images, identity), 'stop');

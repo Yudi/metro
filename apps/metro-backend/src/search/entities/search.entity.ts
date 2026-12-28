@@ -1,3 +1,4 @@
+import { ServiceAreaType } from '../../common/graphql/service-area.type';
 import { BusFare } from '../../geography/entities/geography.entity';
 import type { BusTerminalSummary } from '@metro/shared/bus-terminal-contracts';
 import {
@@ -49,6 +50,7 @@ export class SearchBusRoute implements SearchResult {
 
   // concrete fields
   @Field() type!: 'busRoute';
+  @Field(() => ServiceAreaType, { nullable: true }) serviceArea?: ServiceAreaType;
   @Field() route_id!: string;
   @Field() sourceAgency!: string;
   @Field() sourceId!: string;
@@ -82,6 +84,7 @@ export class SearchBusStop implements SearchResult {
 
   // concrete fields
   @Field() type!: 'busStop';
+  @Field(() => ServiceAreaType, { nullable: true }) serviceArea?: ServiceAreaType;
   @Field() stop_id!: string;
   @Field() sourceAgency!: string;
   @Field() sourceId!: string;
@@ -107,6 +110,7 @@ export class SearchBusTerminal implements SearchResult, BusTerminalSummary {
   @Field(() => Float, { nullable: true }) score?: number;
   @Field(() => [SearchHighlight], { nullable: true }) highlights?: SearchHighlight[] | null;
   @Field() type!: 'busTerminal';
+  @Field(() => ServiceAreaType, { nullable: true }) serviceArea?: ServiceAreaType;
   @Field() name!: string;
   @Field(() => [String]) aliases!: string[];
   @Field(() => Float) latitude!: number;

@@ -64,6 +64,7 @@ export interface SpecialRailLineStatus {
   statusCode: RailStatusCode;
   statusLabel: string;
   statusColor: RailStatusColor;
+  isHoliday?: boolean | null;
   nextDepartures: SpecialRailDeparture[];
   issues: SpecialRailIssue[];
 }

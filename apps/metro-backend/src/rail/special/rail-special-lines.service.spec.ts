@@ -24,6 +24,7 @@ describe('RailSpecialLinesService', () => {
     expect(statuses.find((line) => line.code === '10X')).toEqual(
       expect.objectContaining({
         statusCode: 'OperacaoEncerrada',
+        isHoliday: true,
         nextDepartures: [],
       }),
     );
@@ -42,9 +43,20 @@ describe('RailSpecialLinesService', () => {
         nextDepartures: expect.arrayContaining([
           { label: 'Santo André', time: '07:00' },
           { label: 'Tamanduateí', time: '07:10' },
+          { label: 'Brás', time: '07:58' },
         ]),
       }),
     );
+  });
+
+  it('includes the last Brás-bound train after the last short trip', () => {
+    const lines = service.getSpecialLinesStatus(
+      [],
+      new Date('2026-07-08T19:31:00-03:00'),
+      { isHoliday: false },
+    );
+    expect(lines.find((line) => line.code === '10X')?.nextDepartures)
+      .toEqual([{ label: 'Santo André', time: '19:32' }]);
   });
 
   it('uses an external Expresso Aeroporto disruption instead of the schedule', () => {

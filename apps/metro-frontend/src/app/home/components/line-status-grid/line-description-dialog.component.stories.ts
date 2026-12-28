@@ -14,7 +14,7 @@ import {
 } from './line-description-dialog.component';
 
 const EXPRESSO_LINHA_10_SOURCE_URL =
-  'https://www.cptm.sp.gov.br/dx/api/dam/v1/collections/05321fd9-3791-4689-a8ac-9e2adde39c4b/items/996297d1-45bf-4a2c-adb2-23cf38c61c9a/renditions/9bb7e05d-a547-40da-9b30-181dc8154c8d?binary=true';
+  'https://www.cptm.sp.gov.br/dx/api/dam/v1/collections/05321fd9-3791-4689-a8ac-9e2adde39c4b/items/2b28f9b0-8fb9-42b5-9cc1-477b41c6e7d4/renditions/ce1d67c7-b6e0-4ff1-80c1-1fe0adad504d?binary=true';
 
 function formatWholeHour(time: string): string {
   const [hour = time] = time.split(':');
@@ -75,21 +75,8 @@ export const Paese: Story = {
 export const ExpressoLinha10: Story = {
   decorators: storyProviders({
     title: '10X - Expresso Linha 10',
-    description: 'Dias úteis, nos picos da manhã e da tarde.',
-    scheduleSections: [
-      {
-        title: 'Santo André → Tamanduateí',
-        description:
-          'Ida com parada em São Caetano; retorno de Tamanduateí para Santo André.',
-        times: EXPRESSO_LINHA_10_SCHEDULE.departures.santoAndre,
-      },
-      {
-        title: 'Tamanduateí → Santo André',
-        description:
-          'Ida com parada em São Caetano; retorno de Santo André para Tamanduateí.',
-        times: EXPRESSO_LINHA_10_SCHEDULE.departures.tamanduatei,
-      },
-    ],
+    description: 'Nos dias úteis, o Expresso liga Santo André a Tamanduateí ou ao Brás. As paradas variam conforme o sentido e o período.',
+    scheduleSections: EXPRESSO_LINHA_10_SCHEDULE.routes,
     note: 'Horários programados sujeitos às condições operacionais.',
     link: {
       label: 'Fonte: CPTM',
@@ -131,21 +118,8 @@ export const AeromovelGru: Story = {
 export const ExpressoLinha10ComAlteracao: Story = {
   decorators: storyProviders({
     title: '10X - Expresso Linha 10',
-    description: 'Dias úteis, nos picos da manhã e da tarde.',
-    scheduleSections: [
-      {
-        title: 'Santo André → Tamanduateí',
-        description:
-          'Ida com parada em São Caetano; retorno de Tamanduateí para Santo André.',
-        times: EXPRESSO_LINHA_10_SCHEDULE.departures.santoAndre,
-      },
-      {
-        title: 'Tamanduateí → Santo André',
-        description:
-          'Ida com parada em São Caetano; retorno de Santo André para Tamanduateí.',
-        times: EXPRESSO_LINHA_10_SCHEDULE.departures.tamanduatei,
-      },
-    ],
+    description: 'Nos dias úteis, o Expresso liga Santo André a Tamanduateí ou ao Brás. As paradas variam conforme o sentido e o período.',
+    scheduleSections: EXPRESSO_LINHA_10_SCHEDULE.routes,
     issues: [
       {
         code: 10,

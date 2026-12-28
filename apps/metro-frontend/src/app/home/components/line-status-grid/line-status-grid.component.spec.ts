@@ -206,7 +206,7 @@ describe('LineStatusGridComponent', () => {
     expect(component.regularLines().map((line) => line.code)).toEqual([1, 3]);
   });
 
-  it('opens the Expresso Linha 10 dialog with the hardcoded schedule groups', () => {
+  it('opens the Expresso Linha 10 dialog with the weekday routes', () => {
     component.specialLineClick(
       createSpecialLine({
         code: '10X',
@@ -219,17 +219,8 @@ describe('LineStatusGridComponent', () => {
     expect(dialogOpen).toHaveBeenCalledWith(LineDescriptionDialogComponent, {
       data: expect.objectContaining({
         title: '10X - Expresso Linha 10',
-        description: 'Dias úteis, nos picos da manhã e da tarde.',
-        scheduleSections: [
-          expect.objectContaining({
-            title: 'Santo André → Tamanduateí',
-            times: EXPRESSO_LINHA_10_SCHEDULE.departures.santoAndre,
-          }),
-          expect.objectContaining({
-            title: 'Tamanduateí → Santo André',
-            times: EXPRESSO_LINHA_10_SCHEDULE.departures.tamanduatei,
-          }),
-        ],
+        description: 'Nos dias úteis, o Expresso liga Santo André a Tamanduateí ou ao Brás. As paradas variam conforme o sentido e o período.',
+        scheduleSections: EXPRESSO_LINHA_10_SCHEDULE.routes,
       }),
     });
   });

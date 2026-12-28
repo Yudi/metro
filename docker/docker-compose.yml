@@ -201,7 +201,7 @@ services:
       - backend
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.4.12-alpine
     expose:
       - 6379
     volumes:
@@ -219,7 +219,7 @@ services:
       start_period: 5s
 
   db:
-    image: postgis/postgis:17-3.5
+    image: postgis/postgis:19-3.7
     #    ports:
     #      - 5432:5432
     command:
@@ -255,7 +255,11 @@ services:
       retries: 5
       start_period: 10s
     volumes:
-      - /media/zfs-docker/yudi-metro/db:/var/lib/postgresql/data
+      - type: bind
+        source: /media/zfs-docker/yudi-metro/db19
+        target: /var/lib/postgresql
+        bind:
+          create_host_path: false
       - /media/zfs-docker/yudi-metro/shared_import_data:/tmp/shared_import # Named volume for production COPY operations
     networks:
       - backend

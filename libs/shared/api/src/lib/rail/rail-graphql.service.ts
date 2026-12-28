@@ -220,6 +220,7 @@ export class RailGraphqlService {
           statusCode
           statusLabel
           statusColor
+          isHoliday
           nextDepartures {
             label
             time

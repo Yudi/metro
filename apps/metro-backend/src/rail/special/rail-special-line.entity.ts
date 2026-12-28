@@ -49,6 +49,12 @@ export class SpecialRailLine {
   @Field(() => String, { description: 'Status indicator color' })
   statusColor!: RailStatusColor;
 
+  @Field(() => Boolean, {
+    nullable: true,
+    description: 'Whether the current service date is a holiday',
+  })
+  isHoliday?: boolean;
+
   @Field(() => [SpecialRailDeparture], {
     description: 'Next departures for services with fixed schedules',
   })

@@ -52,11 +52,14 @@ export class RailSpecialLinesService {
         options.isHoliday ?? false,
         expressoAeroportoStatus,
       ),
-      this.buildExpressoLinha10Status(
-        regularLines,
-        saoPauloNow,
-        options.isHoliday ?? false,
-      ),
+      {
+        ...this.buildExpressoLinha10Status(
+          regularLines,
+          saoPauloNow,
+          options.isHoliday ?? false,
+        ),
+        isHoliday: options.isHoliday ?? false,
+      },
       this.buildAeromovelGruStatus(saoPauloNow),
     ];
   }
@@ -194,23 +197,12 @@ export class RailSpecialLinesService {
       });
     }
 
-    const nextSantoAndre = this.findNextDeparture(
-      EXPRESSO_LINHA_10_SCHEDULE.departures.santoAndre,
-      now,
-    );
-    const nextTamanduatei = this.findNextDeparture(
-      EXPRESSO_LINHA_10_SCHEDULE.departures.tamanduatei,
-      now,
-    );
-
     const nextDepartures: SpecialRailDeparture[] = [];
-
-    if (nextSantoAndre) {
-      nextDepartures.push({ label: 'Santo André', time: nextSantoAndre });
-    }
-
-    if (nextTamanduatei) {
-      nextDepartures.push({ label: 'Tamanduateí', time: nextTamanduatei });
+    for (const { origin, times } of EXPRESSO_LINHA_10_SCHEDULE.departuresByOrigin) {
+      const time = this.findNextDeparture(times, now);
+      if (time) {
+        nextDepartures.push({ label: origin, time });
+      }
     }
 
     return this.buildSpecialLine({

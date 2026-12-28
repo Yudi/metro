@@ -23,7 +23,7 @@ services:
 
   # Creates volume permissions/assets; no Docker socket or host provisioning.
   routing-init:
-    image: ${MOTIS_WORKER_IMAGE:-ghcr.io/yudi/metro/metro-routing-worker:latest}
+    image: ghcr.io/yudi/metro/metro-routing-worker:latest
     command: ["init"]
     volumes:
       - routing-state:/routing/state
@@ -35,7 +35,7 @@ services:
     logging: *default-logging
 
   routing-worker:
-    image: ${MOTIS_WORKER_IMAGE:-ghcr.io/yudi/metro/metro-routing-worker:latest}
+    image: ghcr.io/yudi/metro/metro-routing-worker:latest
     command: ["watch"]
     init: true
     environment:

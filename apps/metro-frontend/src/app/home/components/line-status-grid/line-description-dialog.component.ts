@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import {
   MatDialogModule,
   MatDialogRef,
@@ -9,13 +9,19 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { FavoritesService } from '@metro/shared/api';
 import { Router } from '@angular/router';
-import { SpecialRailIssue } from '@metro/shared/utils';
-import { ScheduledDeparturesComponent } from '../../../shared/components/scheduled-departures/scheduled-departures.component';
+import {
+  getExpressoLinha10DefaultPeriod,
+  getExpressoLinha10DepartureTime,
+  SpecialRailIssue,
+} from '@metro/shared/utils';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { CityContextService } from '@metro/shared/cities/angular';
 
 export interface LineScheduleSection {
-  title: string;
-  description?: string;
+  period: 'Manhã' | 'Tarde';
+  origin: string;
+  destination: string;
+  stops: readonly string[];
   times: readonly string[];
 }
 
@@ -27,6 +33,7 @@ export interface LineDescriptionDialogData {
   issues?: SpecialRailIssue[];
   details?: string[];
   scheduleSections?: readonly LineScheduleSection[];
+  isHoliday?: boolean;
   note?: string;
   link?: {
     label: string;
@@ -41,7 +48,7 @@ export interface LineDescriptionDialogData {
     MatDialogModule,
     MatButtonModule,
     MatIconModule,
-    ScheduledDeparturesComponent,
+    MatButtonToggleModule,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">{{ data.title }}</h2>
@@ -55,20 +62,44 @@ export interface LineDescriptionDialogData {
       }
 
       @if (data.scheduleSections?.length) {
+        <mat-button-toggle-group
+          aria-label="Período das partidas"
+          [value]="period()"
+          (change)="period.set($event.value)"
+          hideSingleSelectionIndicator
+        >
+          <mat-button-toggle value="Manhã">Manhã</mat-button-toggle>
+          <mat-button-toggle value="Tarde">Tarde</mat-button-toggle>
+        </mat-button-toggle-group>
+
         <div class="schedule-list">
-          @for (section of data.scheduleSections; track section.title) {
+          @for (section of visibleRoutes(); track section.origin + section.destination) {
             <section class="schedule-section">
               <div class="schedule-section-header">
-                <h3>{{ section.title }}</h3>
-                @if (section.description) {
-                  <p>{{ section.description }}</p>
+                <h3>{{ section.origin }} → {{ section.destination }}</h3>
+                @if (section.stops.length === 1) {
+                  <p>Com parada em {{ section.stops[0] }}</p>
+                } @else if (section.stops.length > 1) {
+                  <p>Com paradas em {{ section.stops.join(' e ') }}</p>
+                } @else {
+                  <p>Sem paradas intermediárias</p>
                 }
               </div>
-
-              <app-scheduled-departures
-                [times]="section.times"
-                [ariaLabel]="'Partidas na faixa de ' + section.title + ': '"
-              />
+              <ul [attr.aria-label]="'Partidas de ' + section.origin + ' para ' + section.destination">
+                @for (departure of section.departures; track $index) {
+                  <li
+                    [class.past-departure]="departure.past"
+                    [class.next-departure]="departure.next"
+                  >
+                    @if (departure.next) {
+                      <span class="cdk-visually-hidden">Próxima partida: </span>
+                    } @else if (departure.past) {
+                      <span class="cdk-visually-hidden">Horário passado: </span>
+                    }
+                    <span class="departure-time">{{ departure.time }}</span>
+                  </li>
+                }
+              </ul>
             </section>
           }
         </div>
@@ -173,20 +204,52 @@ export interface LineDescriptionDialogData {
       color: var(--mat-sys-on-surface);
     }
 
-    .schedule-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
+    mat-button-toggle-group {
+      flex-shrink: 0;
+    }
+
+    mat-button-toggle {
+      flex: 1;
     }
 
     .schedule-section {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-      padding: 0.9rem;
-      border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
-      background: var(--mat-sys-surface-container-lowest);
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .schedule-section + .schedule-section {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--mat-sys-outline-variant);
+    }
+
+    .schedule-section ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(3.6rem, 1fr));
+      gap: 0.375rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .schedule-section li {
+      padding-block: 0.25rem;
+      border-radius: 6px;
+      text-align: center;
+      color: var(--mat-sys-on-primary-container);
+      background: var(--mat-sys-primary-container);
+    }
+
+    .schedule-section .past-departure {
+      background: var(--mat-sys-surface-container);
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .schedule-section .next-departure {
+      background: var(--mat-sys-primary);
+      color: var(--mat-sys-on-primary);
+      font-weight: 700;
     }
 
     .schedule-section-header {
@@ -285,16 +348,45 @@ export interface LineDescriptionDialogData {
       .line-description-content {
         min-width: 0;
       }
-
-      .schedule-section {
-        padding: 0.8rem;
-      }
     }
   `,
 })
 export class LineDescriptionDialogComponent {
   readonly dialogRef = inject(MatDialogRef<LineDescriptionDialogComponent>);
   readonly data = inject<LineDescriptionDialogData>(MAT_DIALOG_DATA);
+  readonly period = signal<LineScheduleSection['period']>(
+    getExpressoLinha10DefaultPeriod(new Date(), this.data.isHoliday),
+  );
+  private readonly departureTime = signal(
+    getExpressoLinha10DepartureTime(new Date(), this.data.isHoliday),
+  );
+  readonly visibleRoutes = computed(() => {
+    const currentTime = this.departureTime();
+    const routes = this.data.scheduleSections?.filter((route) => route.period === this.period());
+    return routes?.map((route) => {
+      const nextTime = currentTime === null
+        ? undefined
+        : route.times.find((time) => time >= currentTime);
+      return {
+        ...route,
+        departures: route.times.map((time) => ({
+          time,
+          past: currentTime !== null && time < currentTime,
+          next: time === nextTime,
+        })),
+      };
+    });
+  });
+
+  constructor() {
+    if (this.data.scheduleSections?.length) {
+      const timer = setInterval(() => {
+        this.departureTime.set(getExpressoLinha10DepartureTime(new Date(), this.data.isHoliday));
+      }, 1000);
+      inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    }
+  }
+
   private readonly favoritesService = inject(FavoritesService);
   private readonly router = inject(Router);
   private readonly cityContext = inject(CityContextService);

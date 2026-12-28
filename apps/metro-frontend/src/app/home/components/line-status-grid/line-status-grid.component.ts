@@ -30,7 +30,7 @@ const CPTM_TRANSFER_INTERVALS_URL =
   'https://www.cptm.sp.gov.br/cptm/sua-viagem/transferencias-e-intervalos';
 
 const EXPRESSO_LINHA_10_SOURCE_URL =
-  'https://www.cptm.sp.gov.br/dx/api/dam/v1/collections/05321fd9-3791-4689-a8ac-9e2adde39c4b/items/996297d1-45bf-4a2c-adb2-23cf38c61c9a/renditions/9bb7e05d-a547-40da-9b30-181dc8154c8d?binary=true';
+  'https://www.cptm.sp.gov.br/dx/api/dam/v1/collections/05321fd9-3791-4689-a8ac-9e2adde39c4b/items/2b28f9b0-8fb9-42b5-9cc1-477b41c6e7d4/renditions/ce1d67c7-b6e0-4ff1-80c1-1fe0adad504d?binary=true';
 
 function formatWholeHour(time: string): string {
   const [hour = time] = time.split(':');
@@ -53,21 +53,6 @@ const SPECIAL_INFO_CARD_DETAILS: Record<string, string[]> = {
   ],
 };
 
-const EXPRESSO_LINHA_10_SCHEDULE_SECTIONS: LineScheduleSection[] = [
-  {
-    title: 'Santo André → Tamanduateí',
-    description:
-      'Ida com parada em São Caetano; retorno de Tamanduateí para Santo André.',
-    times: EXPRESSO_LINHA_10_SCHEDULE.departures.santoAndre,
-  },
-  {
-    title: 'Tamanduateí → Santo André',
-    description:
-      'Ida com parada em São Caetano; retorno de Santo André para Tamanduateí.',
-    times: EXPRESSO_LINHA_10_SCHEDULE.departures.tamanduatei,
-  },
-];
-
 const SPECIAL_LINE_DIALOG_INFO: Record<
   string,
   {
@@ -88,8 +73,8 @@ const SPECIAL_LINE_DIALOG_INFO: Record<
     url: CPTM_TRANSFER_INTERVALS_URL,
   },
   [SPECIAL_RAIL_LINE_CODES.EXPRESSO_LINHA_10]: {
-    description: 'Dias úteis, nos picos da manhã e da tarde.',
-    scheduleSections: EXPRESSO_LINHA_10_SCHEDULE_SECTIONS,
+    description: 'Nos dias úteis, o Expresso liga Santo André a Tamanduateí ou ao Brás. As paradas variam conforme o sentido e o período.',
+    scheduleSections: EXPRESSO_LINHA_10_SCHEDULE.routes,
     note: 'Horários programados sujeitos às condições operacionais.',
     linkLabel: 'Fonte: CPTM',
     url: EXPRESSO_LINHA_10_SOURCE_URL,
@@ -299,6 +284,7 @@ export class LineStatusGridComponent {
           description: dialogInfo.description,
           details: [...(dialogInfo.details ?? [])],
           scheduleSections: dialogInfo.scheduleSections,
+          isHoliday: line.isHoliday ?? undefined,
           note: dialogInfo.note,
           issues: line.issues,
           link: { label: dialogInfo.linkLabel, url: dialogInfo.url },

@@ -22,6 +22,7 @@ COPY docker/motis ./docker/motis
 COPY docker/docker-compose.yml ./docker/docker-compose.yml
 COPY apps/metro-backend/src/routing ./apps/metro-backend/src/routing
 COPY apps/metro-backend/tsconfig*.json ./apps/metro-backend/
+COPY apps/metro-backend/src/cities ./apps/metro-backend/src/cities
 COPY libs/shared/routing-contracts ./libs/shared/routing-contracts
 COPY libs/shared/train-composition ./libs/shared/train-composition
 COPY libs/shared/utils ./libs/shared/utils

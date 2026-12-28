@@ -14,7 +14,10 @@ export enum TransitAgency {
   ARTESP = 'artesp',
 }
 
-export type RailAgency = Exclude<TransitAgency, TransitAgency.SPTRANS | TransitAgency.ARTESP>;
+export type RailAgency = Exclude<
+  TransitAgency,
+  TransitAgency.SPTRANS | TransitAgency.ARTESP
+>;
 
 /**
  * Temporary switch for the live data still sourced through the former CPTM
@@ -58,15 +61,15 @@ export const AGENCIES_DATA: AgenciesData = {
         },
         {
           number: '+5511973332252',
-          title: 'SMS Denúncia 24h',
+          title: 'SMS Segurança 24h',
           description: 'Para ocorrências de segurança ou emergências',
-          whatsapp: false,
+          whatsapp: true,
           sms: true,
         },
       ],
       site: 'https://www.metro.sp.gov.br/',
       additionalInformation:
-        'Para registrar ocorrências de baixa urgência, contate a Central de Informações ou use o aplicativo Metrô Conecta.',
+        'Comunique ocorrências pelo Metrô Conecta ou pelo SMS Segurança, conforme a natureza do relato. Em caso de necessidade de auxílio imediato, procure um funcionário do Metrô. Para informações, solicitações e reclamações, utilize a Central de Informações ou o Fale Conosco.',
     },
   },
   [TransitAgency.MOTIVA]: {
